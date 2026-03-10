@@ -105,6 +105,17 @@ function RootDocument({ children }: { children: React.ReactNode }) {
           >
             Preview
           </Link>
+          <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">
+            by{' '}
+            <a
+              href="https://www.artimgashi.dev"
+              target="_blank"
+              rel="noopener noreferrer"
+              className="text-slate-500 underline-offset-2 transition-colors hover:text-slate-800 hover:underline dark:text-slate-400 dark:hover:text-slate-200"
+            >
+              artimgashi.dev
+            </a>
+          </span>
         </div>
         {children}
         <TanStackRouterDevtools position="bottom-right" />
