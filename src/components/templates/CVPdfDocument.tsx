@@ -22,6 +22,7 @@ const styles = StyleSheet.create({
   },
   row: {
     flexDirection: 'row',
+    flex: 1,
   },
   modernSidebar: {
     width: '32%',
@@ -29,11 +30,13 @@ const styles = StyleSheet.create({
     color: '#f8fafc',
     padding: 12,
     gap: 6,
+    height: '100%',
   },
   modernMain: {
     width: '68%',
     padding: 12,
     gap: 10,
+    height: '100%',
   },
   name: {
     fontSize: 16,
@@ -266,12 +269,17 @@ export function CVPdfDocument({ state }: CVPdfDocumentProps) {
     ...(state.selectedTemplate === 'minimal' ? styles.pageMinimal : null),
   }
 
+  const layout =
+    state.selectedTemplate === 'classic'
+      ? <ClassicLayout state={state} />
+      : state.selectedTemplate === 'minimal'
+        ? <MinimalLayout state={state} />
+        : <ModernLayout state={state} />
+
   return (
     <Document>
       <Page size="A4" style={pageStyle}>
-        {state.selectedTemplate === 'classic' ? <ClassicLayout state={state} /> : null}
-        {state.selectedTemplate === 'minimal' ? <MinimalLayout state={state} /> : null}
-        {state.selectedTemplate === 'modern' ? <ModernLayout state={state} /> : null}
+        {layout}
       </Page>
     </Document>
   )

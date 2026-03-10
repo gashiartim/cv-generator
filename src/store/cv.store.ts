@@ -187,6 +187,11 @@ export const cvActions = {
     persistState(next)
   },
 
+  replaceState(next: CVState) {
+    cvStore.setState(() => next)
+    persistState(next)
+  },
+
   setPersonalField<K extends keyof CVPersonal>(field: K, value: CVPersonal[K]) {
     updateState((prev) => ({
       ...prev,

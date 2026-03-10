@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import { Outlet, createFileRoute } from '@tanstack/react-router'
 import { Eye } from 'lucide-react'
+import { DevAutofillPanel } from '~/components/builder/DevAutofillPanel'
 import { StepNav } from '~/components/builder/StepNav'
 import { PreviewPane } from '~/components/builder/PreviewPane'
 import { MobilePreviewModal } from '~/components/builder/MobilePreviewModal'
@@ -25,6 +26,7 @@ function BuilderLayout() {
     <div className="mx-auto max-w-6xl p-4">
       <div className="grid grid-cols-1 gap-6 lg:grid-cols-5">
         <div className="space-y-6 lg:col-span-3">
+          {import.meta.env.DEV ? <DevAutofillPanel /> : null}
           <StepNav />
           <Outlet />
         </div>
