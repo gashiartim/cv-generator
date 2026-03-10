@@ -151,7 +151,9 @@ function ModernLayout({ state }: CVPdfDocumentProps) {
 
         <View style={{ marginTop: 10, gap: 4 }}>
           <Text style={styles.sectionTitle}>Skills</Text>
-          {state.skills.length ? state.skills.map((skill) => <Text key={skill}>{skill}</Text>) : <Text>Skill</Text>}
+          {state.skills.length
+            ? state.skills.map((skill) => <Text key={skill.id}>{skill.name}</Text>)
+            : <Text>Skill</Text>}
         </View>
       </View>
 
@@ -210,7 +212,7 @@ function ClassicLayout({ state }: CVPdfDocumentProps) {
 
       <View style={styles.section}>
         <Text style={styles.sectionTitle}>Skills</Text>
-        <Text>{state.skills.join(', ') || 'Skill, Skill, Skill'}</Text>
+        <Text>{state.skills.map((s) => s.name).join(', ') || 'Skill, Skill, Skill'}</Text>
       </View>
     </View>
   )
@@ -245,9 +247,9 @@ function MinimalLayout({ state }: CVPdfDocumentProps) {
         <View style={styles.section}>
           <Text style={styles.sectionTitle}>Skills</Text>
           <View style={styles.chipRow}>
-            {(state.skills.length ? state.skills : ['Skill']).map((skill) => (
-              <Text key={skill} style={styles.chip}>
-                {skill}
+            {(state.skills.length ? state.skills : [{ id: '0', name: 'Skill', category: 'technical' as const }]).map((skill) => (
+              <Text key={skill.id} style={styles.chip}>
+                {skill.name}
               </Text>
             ))}
           </View>

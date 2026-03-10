@@ -8,10 +8,14 @@ export const Route = createFileRoute('/preview')({
   component: PreviewPage,
 })
 
-const templates: Array<{ id: CVTemplate; label: string }> = [
-  { id: 'modern', label: 'Modern' },
-  { id: 'classic', label: 'Classic' },
-  { id: 'minimal', label: 'Minimal' },
+const templates: Array<{ id: CVTemplate; label: string; description: string }> = [
+  { id: 'modern', label: 'Modern', description: 'Dark sidebar, clean two-column' },
+  { id: 'classic', label: 'Classic', description: 'Serif, centered header' },
+  { id: 'minimal', label: 'Minimal', description: 'Clean whitespace, light tags' },
+  { id: 'executive', label: 'Executive', description: 'Navy sidebar, gold accents' },
+  { id: 'technical', label: 'Technical', description: 'Skills by category, monospace' },
+  { id: 'creative', label: 'Creative', description: 'Coral gradient, bold style' },
+  { id: 'academic', label: 'Academic', description: 'Serif, publications section' },
 ]
 
 function PreviewPage() {
@@ -36,42 +40,47 @@ function PreviewPage() {
     <div className="mx-auto max-w-5xl space-y-6 p-4">
       <div className="flex flex-wrap items-center justify-between gap-4">
         <div>
-          <h1 className="text-xl font-semibold">Preview Your CV</h1>
-          <p className="text-sm text-slate-500">
+          <h1 className="text-xl font-semibold text-slate-900 dark:text-white">Preview Your CV</h1>
+          <p className="text-sm text-slate-500 dark:text-slate-400">
             Switch templates and download when ready.
           </p>
         </div>
         <div className="flex items-center gap-3">
           <Link
             to="/builder/personal"
-            className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50"
+            className="rounded-lg border border-slate-200 px-4 py-2 text-sm text-slate-600 hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
           >
             Edit CV
           </Link>
           <button
             type="button"
             onClick={handleDownload}
-            className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800"
+            className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
           >
             Download PDF
           </button>
         </div>
       </div>
 
-      <div className="flex gap-2">
+      {/* Template picker */}
+      <div className="grid grid-cols-2 gap-2 sm:grid-cols-4 md:grid-cols-7">
         {templates.map((t) => (
           <button
             key={t.id}
             type="button"
             onClick={() => cvActions.setSelectedTemplate(t.id)}
+            title={t.description}
             className={[
-              'rounded-lg px-4 py-2 text-sm transition-colors',
+              'flex flex-col items-center gap-1 rounded-xl border px-3 py-2.5 text-center text-xs transition-all',
               state.selectedTemplate === t.id
-                ? 'bg-slate-900 text-white'
-                : 'bg-slate-100 text-slate-600 hover:bg-slate-200',
+                ? 'border-slate-900 bg-slate-900 text-white shadow-md dark:border-white dark:bg-white dark:text-slate-900'
+                : 'border-slate-200 bg-white text-slate-600 hover:border-slate-400 hover:bg-slate-50 dark:border-slate-700 dark:bg-slate-800 dark:text-slate-300 dark:hover:border-slate-500 dark:hover:bg-slate-700',
             ].join(' ')}
           >
-            {t.label}
+            <span className="font-semibold">{t.label}</span>
+            <span className={`text-[10px] leading-tight ${state.selectedTemplate === t.id ? 'text-slate-300 dark:text-slate-600' : 'text-slate-400 dark:text-slate-500'}`}>
+              {t.description}
+            </span>
           </button>
         ))}
       </div>

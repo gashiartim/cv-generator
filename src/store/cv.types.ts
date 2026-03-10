@@ -1,4 +1,19 @@
-export type CVTemplate = 'modern' | 'classic' | 'minimal'
+export type CVTemplate =
+  | 'modern'
+  | 'classic'
+  | 'minimal'
+  | 'executive'
+  | 'technical'
+  | 'creative'
+  | 'academic'
+
+export type SkillCategory = 'technical' | 'soft' | 'languages' | 'tools' | 'other'
+
+export type CVSkill = {
+  id: string
+  name: string
+  category: SkillCategory
+}
 
 export type CVPersonal = {
   name: string
@@ -7,6 +22,7 @@ export type CVPersonal = {
   location: string
   linkedin: string
   website: string
+  title: string
 }
 
 export type CVExperience = {
@@ -26,6 +42,26 @@ export type CVEducation = {
   field: string
   startDate: string
   endDate: string
+  gpa?: string
+  honors?: string
+}
+
+export type CVCertification = {
+  id: string
+  name: string
+  issuer: string
+  date: string
+  credentialId?: string
+  url?: string
+}
+
+export type CVPublication = {
+  id: string
+  title: string
+  journal: string
+  date: string
+  authors: string
+  doi?: string
 }
 
 export type CVState = {
@@ -33,6 +69,8 @@ export type CVState = {
   summary: string
   experience: CVExperience[]
   education: CVEducation[]
-  skills: string[]
+  skills: CVSkill[]
+  certifications: CVCertification[]
+  publications: CVPublication[]
   selectedTemplate: CVTemplate
 }

@@ -1,15 +1,18 @@
 import type {
+  CVCertification,
   CVEducation,
   CVExperience,
   CVPersonal,
+  CVPublication,
+  CVSkill,
   CVState,
+  SkillCategory,
 } from '~/store/cv.types'
 
-function createId() {
+export function createId() {
   if (typeof crypto !== 'undefined' && 'randomUUID' in crypto) {
     return crypto.randomUUID()
   }
-
   return Math.random().toString(36).slice(2, 10)
 }
 
@@ -21,6 +24,7 @@ export function createEmptyPersonal(): CVPersonal {
     location: '',
     linkedin: '',
     website: '',
+    title: '',
   }
 }
 
@@ -44,6 +48,38 @@ export function createEmptyEducation(): CVEducation {
     field: '',
     startDate: '',
     endDate: '',
+    gpa: '',
+    honors: '',
+  }
+}
+
+export function createEmptySkill(category: SkillCategory = 'technical'): CVSkill {
+  return {
+    id: createId(),
+    name: '',
+    category,
+  }
+}
+
+export function createEmptyCertification(): CVCertification {
+  return {
+    id: createId(),
+    name: '',
+    issuer: '',
+    date: '',
+    credentialId: '',
+    url: '',
+  }
+}
+
+export function createEmptyPublication(): CVPublication {
+  return {
+    id: createId(),
+    title: '',
+    journal: '',
+    date: '',
+    authors: '',
+    doi: '',
   }
 }
 
@@ -54,6 +90,8 @@ export function createDefaultCVState(): CVState {
     experience: [createEmptyExperience()],
     education: [createEmptyEducation()],
     skills: [],
+    certifications: [],
+    publications: [],
     selectedTemplate: 'modern',
   }
 }

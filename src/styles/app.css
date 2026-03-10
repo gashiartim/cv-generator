@@ -28,3 +28,40 @@
     outline: none !important;
   }
 }
+
+@layer utilities {
+  /* Smooth focus transitions for form inputs */
+  input, textarea, select {
+    transition: border-color 0.15s ease, box-shadow 0.15s ease;
+  }
+
+  /* Page-level transitions */
+  .fade-in {
+    animation: fadeIn 0.2s ease-out;
+  }
+
+  @keyframes fadeIn {
+    from { opacity: 0; transform: translateY(4px); }
+    to   { opacity: 1; transform: translateY(0); }
+  }
+}
+
+/* Print: hide UI chrome, show only the CV template */
+@media print {
+  nav,
+  header,
+  [data-no-print],
+  .sticky {
+    display: none !important;
+  }
+
+  body {
+    background: white !important;
+  }
+
+  article {
+    border: none !important;
+    border-radius: 0 !important;
+    box-shadow: none !important;
+  }
+}

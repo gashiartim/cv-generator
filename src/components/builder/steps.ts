@@ -24,6 +24,11 @@ export const builderSteps = [
     title: 'Skills',
     path: '/builder/skills',
   },
+  {
+    id: 'certifications',
+    title: 'Certifications',
+    path: '/builder/certifications',
+  },
 ] as const
 
 export type BuilderStepId = (typeof builderSteps)[number]['id']

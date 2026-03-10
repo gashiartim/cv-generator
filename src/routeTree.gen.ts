@@ -18,6 +18,7 @@ import { Route as BuilderSkillsRouteImport } from './routes/builder/skills'
 import { Route as BuilderPersonalRouteImport } from './routes/builder/personal'
 import { Route as BuilderExperienceRouteImport } from './routes/builder/experience'
 import { Route as BuilderEducationRouteImport } from './routes/builder/education'
+import { Route as BuilderCertificationsRouteImport } from './routes/builder/certifications'
 
 const PreviewRoute = PreviewRouteImport.update({
   id: '/preview',
@@ -64,11 +65,17 @@ const BuilderEducationRoute = BuilderEducationRouteImport.update({
   path: '/education',
   getParentRoute: () => BuilderRouteRoute,
 } as any)
+const BuilderCertificationsRoute = BuilderCertificationsRouteImport.update({
+  id: '/certifications',
+  path: '/certifications',
+  getParentRoute: () => BuilderRouteRoute,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
   '/builder': typeof BuilderRouteRouteWithChildren
   '/preview': typeof PreviewRoute
+  '/builder/certifications': typeof BuilderCertificationsRoute
   '/builder/education': typeof BuilderEducationRoute
   '/builder/experience': typeof BuilderExperienceRoute
   '/builder/personal': typeof BuilderPersonalRoute
@@ -79,6 +86,7 @@ export interface FileRoutesByFullPath {
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/preview': typeof PreviewRoute
+  '/builder/certifications': typeof BuilderCertificationsRoute
   '/builder/education': typeof BuilderEducationRoute
   '/builder/experience': typeof BuilderExperienceRoute
   '/builder/personal': typeof BuilderPersonalRoute
@@ -91,6 +99,7 @@ export interface FileRoutesById {
   '/': typeof IndexRoute
   '/builder': typeof BuilderRouteRouteWithChildren
   '/preview': typeof PreviewRoute
+  '/builder/certifications': typeof BuilderCertificationsRoute
   '/builder/education': typeof BuilderEducationRoute
   '/builder/experience': typeof BuilderExperienceRoute
   '/builder/personal': typeof BuilderPersonalRoute
@@ -104,6 +113,7 @@ export interface FileRouteTypes {
     | '/'
     | '/builder'
     | '/preview'
+    | '/builder/certifications'
     | '/builder/education'
     | '/builder/experience'
     | '/builder/personal'
@@ -114,6 +124,7 @@ export interface FileRouteTypes {
   to:
     | '/'
     | '/preview'
+    | '/builder/certifications'
     | '/builder/education'
     | '/builder/experience'
     | '/builder/personal'
@@ -125,6 +136,7 @@ export interface FileRouteTypes {
     | '/'
     | '/builder'
     | '/preview'
+    | '/builder/certifications'
     | '/builder/education'
     | '/builder/experience'
     | '/builder/personal'
@@ -204,10 +216,18 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuilderEducationRouteImport
       parentRoute: typeof BuilderRouteRoute
     }
+    '/builder/certifications': {
+      id: '/builder/certifications'
+      path: '/certifications'
+      fullPath: '/builder/certifications'
+      preLoaderRoute: typeof BuilderCertificationsRouteImport
+      parentRoute: typeof BuilderRouteRoute
+    }
   }
 }
 
 interface BuilderRouteRouteChildren {
+  BuilderCertificationsRoute: typeof BuilderCertificationsRoute
   BuilderEducationRoute: typeof BuilderEducationRoute
   BuilderExperienceRoute: typeof BuilderExperienceRoute
   BuilderPersonalRoute: typeof BuilderPersonalRoute
@@ -217,6 +237,7 @@ interface BuilderRouteRouteChildren {
 }
 
 const BuilderRouteRouteChildren: BuilderRouteRouteChildren = {
+  BuilderCertificationsRoute: BuilderCertificationsRoute,
   BuilderEducationRoute: BuilderEducationRoute,
   BuilderExperienceRoute: BuilderExperienceRoute,
   BuilderPersonalRoute: BuilderPersonalRoute,

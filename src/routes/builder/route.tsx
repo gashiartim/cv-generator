@@ -1,6 +1,9 @@
+import { useState } from 'react'
 import { Outlet, createFileRoute } from '@tanstack/react-router'
+import { Eye } from 'lucide-react'
 import { StepNav } from '~/components/builder/StepNav'
 import { PreviewPane } from '~/components/builder/PreviewPane'
+import { MobilePreviewModal } from '~/components/builder/MobilePreviewModal'
 import { useHydrateCVStore } from '~/store/cv.store'
 
 export const Route = createFileRoute('/builder')({
@@ -9,6 +12,7 @@ export const Route = createFileRoute('/builder')({
 
 function BuilderLayout() {
   useHydrateCVStore()
+  const [mobilePreviewOpen, setMobilePreviewOpen] = useState(false)
 
   return (
     <div className="mx-auto max-w-6xl p-4">
@@ -23,6 +27,22 @@ function BuilderLayout() {
           </div>
         </div>
       </div>
+
+      {/* Mobile floating preview button */}
+      <button
+        type="button"
+        onClick={() => setMobilePreviewOpen(true)}
+        className="fixed bottom-6 right-6 z-40 flex items-center gap-2 rounded-full bg-slate-900 px-5 py-3 text-sm font-semibold text-white shadow-lg transition-all hover:bg-slate-800 active:scale-95 lg:hidden"
+        aria-label="Preview CV"
+      >
+        <Eye size={16} />
+        Preview
+      </button>
+
+      <MobilePreviewModal
+        open={mobilePreviewOpen}
+        onClose={() => setMobilePreviewOpen(false)}
+      />
     </div>
   )
 }
