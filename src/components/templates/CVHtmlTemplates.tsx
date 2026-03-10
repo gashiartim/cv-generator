@@ -26,7 +26,7 @@ function ModernTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'template'
   const skillNames = state.skills.length ? state.skills : [{ id: '0', name: 'Skill', category: 'technical' as const }]
 
   return (
-    <article className={`grid min-h-[620px] grid-cols-3 overflow-hidden rounded-xl border border-slate-200 bg-white ${sizeClass}`}>
+    <article className={`grid h-full w-full grid-cols-3 overflow-hidden rounded-xl border border-slate-200 bg-white ${sizeClass}`}>
       <aside className="col-span-1 bg-slate-900 p-4 text-slate-100">
         <h2 className="text-lg font-bold leading-tight">{state.personal.name || 'Your Name'}</h2>
         {state.personal.title && (
@@ -124,7 +124,7 @@ function ClassicTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'template
   const skillNames = state.skills.map((s) => s.name)
 
   return (
-    <article className={`min-h-[620px] rounded-xl border border-stone-200 bg-white p-6 font-serif text-stone-900 ${sizeClass}`}>
+    <article className={`h-full w-full rounded-xl border border-stone-200 bg-white p-6 font-serif text-stone-900 ${sizeClass}`}>
       <header className="border-b border-stone-300 pb-3 text-center">
         <h2 className="text-2xl font-semibold tracking-wide">{state.personal.name || 'Your Name'}</h2>
         {state.personal.title && (
@@ -208,7 +208,7 @@ function MinimalTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'template
   const skillNames = state.skills.length ? state.skills : [{ id: '0', name: 'Skill', category: 'technical' as const }]
 
   return (
-    <article className={`min-h-[620px] rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-zinc-900 ${sizeClass}`}>
+    <article className={`h-full w-full rounded-xl border border-zinc-200 bg-zinc-50 p-6 text-zinc-900 ${sizeClass}`}>
       <header className="space-y-0.5">
         <h2 className="text-2xl font-semibold tracking-tight">{state.personal.name || 'Your Name'}</h2>
         {state.personal.title && (
@@ -284,7 +284,7 @@ function ExecutiveTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'templa
   const skillNames = state.skills.map((s) => s.name)
 
   return (
-    <article className={`grid min-h-[620px] grid-cols-3 overflow-hidden rounded-xl border border-slate-300 bg-white font-serif ${sizeClass}`}>
+    <article className={`grid h-full w-full grid-cols-3 overflow-hidden rounded-xl border border-slate-300 bg-white font-serif ${sizeClass}`}>
       {/* Sidebar */}
       <aside className="col-span-1 bg-[#1a2d4e] p-5 text-white">
         <h2 className="text-xl font-bold leading-tight">{state.personal.name || 'Your Name'}</h2>
@@ -412,7 +412,7 @@ function TechnicalTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'templa
   }
 
   return (
-    <article className={`min-h-[620px] overflow-hidden rounded-xl border border-slate-200 bg-white ${sizeClass}`}>
+    <article className={`h-full w-full overflow-hidden rounded-xl border border-slate-200 bg-white ${sizeClass}`}>
       {/* Teal accent header */}
       <header className="border-b-4 border-teal-500 bg-slate-900 px-6 py-4 text-white">
         <h2 className="text-xl font-bold">{state.personal.name || 'Your Name'}</h2>
@@ -543,7 +543,7 @@ function CreativeTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'templat
   const skillNames = state.skills.length ? state.skills : [{ id: '0', name: 'Skill', category: 'technical' as const }]
 
   return (
-    <article className={`min-h-[620px] overflow-hidden rounded-xl border border-orange-100 bg-white ${sizeClass}`}>
+    <article className={`h-full w-full overflow-hidden rounded-xl border border-orange-100 bg-white ${sizeClass}`}>
       {/* Header with coral gradient */}
       <header className="relative overflow-hidden bg-gradient-to-r from-orange-500 to-rose-500 px-6 py-5 text-white">
         <h2 className="text-2xl font-extrabold tracking-tight">{state.personal.name || 'Your Name'}</h2>
@@ -650,7 +650,7 @@ function AcademicTemplate({ state, compact }: Omit<CVHtmlTemplateProps, 'templat
   const skillNames = state.skills.map((s) => s.name)
 
   return (
-    <article className={`min-h-[620px] rounded-xl border border-slate-200 bg-white p-6 font-serif text-slate-900 ${sizeClass}`}>
+    <article className={`h-full w-full rounded-xl border border-slate-200 bg-white p-6 font-serif text-slate-900 ${sizeClass}`}>
       <header className="border-b-2 border-slate-900 pb-4 text-center">
         <h2 className="text-2xl font-bold tracking-wide">{state.personal.name || 'Your Name'}</h2>
         {state.personal.title && (

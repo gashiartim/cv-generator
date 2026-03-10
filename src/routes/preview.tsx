@@ -93,10 +93,14 @@ function PreviewPage() {
       </div>
 
       <Suspense fallback={<div className="py-12 text-center text-sm text-slate-400">Loading preview...</div>}>
-        <CVHtmlTemplate
-          state={state}
-          template={state.selectedTemplate}
-        />
+        <div className="mx-auto w-full max-w-[860px]">
+          <div className="aspect-[210/297] w-full overflow-hidden">
+            <CVHtmlTemplate
+              state={state}
+              template={state.selectedTemplate}
+            />
+          </div>
+        </div>
       </Suspense>
     </div>
   )

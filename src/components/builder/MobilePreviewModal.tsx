@@ -57,8 +57,10 @@ export function MobilePreviewModal({ open, onClose }: MobilePreviewModalProps) {
 
       {/* Scrollable preview area */}
       <div className="flex-1 overflow-y-auto p-4">
-        <div className="origin-top-left scale-[0.7]" style={{ width: '143%' }}>
-          <CVHtmlTemplate state={state} template={state.selectedTemplate} />
+        <div className="mx-auto w-full max-w-md">
+          <div className="aspect-[210/297] w-full overflow-hidden">
+            <CVHtmlTemplate state={state} template={state.selectedTemplate} />
+          </div>
         </div>
       </div>
     </div>

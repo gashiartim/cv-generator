@@ -36,8 +36,10 @@ export function PreviewPane() {
         ))}
       </div>
       {/* The CV template itself always renders on white — it's a document, intentionally not dark */}
-      <div className="origin-top-left scale-[0.55] p-2" style={{ width: '182%' }}>
-        <CVHtmlTemplate state={state} template={state.selectedTemplate} compact />
+      <div className="bg-slate-100 p-2 dark:bg-slate-900">
+        <div className="aspect-[210/297] w-full overflow-hidden">
+          <CVHtmlTemplate state={state} template={state.selectedTemplate} compact />
+        </div>
       </div>
     </div>
   )
