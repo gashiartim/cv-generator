@@ -13,7 +13,15 @@ import type { QueryClient } from '@tanstack/react-query'
 import { DefaultCatchBoundary } from '~/components/DefaultCatchBoundary'
 import { NotFound } from '~/components/NotFound'
 import appCss from '~/styles/app.css?url'
-import { seo } from '~/utils/seo'
+import { 
+  generateSEO, 
+  seoPresets, 
+  generateWebsiteSchema,
+  generateSoftwareApplicationSchema,
+  generateHowToSchema,
+  generateFAQSchema,
+  jsonLdScript,
+} from '~/utils/seo'
 
 export const Route = createRootRouteWithContext<{
   queryClient: QueryClient
@@ -27,10 +35,37 @@ export const Route = createRootRouteWithContext<{
         name: 'viewport',
         content: 'width=device-width, initial-scale=1',
       },
-      ...seo({
-        title: 'CraftCV — Free AI-Powered CV Generator',
-        description:
-          'Build a professional CV in minutes. Pick a template, fill in your details, and download a polished PDF — completely free.',
+      {
+        name: 'theme-color',
+        content: '#0f172a',
+      },
+      {
+        name: 'msapplication-TileColor',
+        content: '#0f172a',
+      },
+      {
+        name: 'apple-mobile-web-app-capable',
+        content: 'yes',
+      },
+      {
+        name: 'apple-mobile-web-app-status-bar-style',
+        content: 'black-translucent',
+      },
+      {
+        name: 'apple-mobile-web-app-title',
+        content: 'CraftCV',
+      },
+      {
+        name: 'application-name',
+        content: 'CraftCV',
+      },
+      {
+        name: 'format-detection',
+        content: 'telephone=no',
+      },
+      ...generateSEO({
+        ...seoPresets.home,
+        url: '/',
       }),
     ],
     links: [
@@ -54,6 +89,26 @@ export const Route = createRootRouteWithContext<{
       },
       { rel: 'manifest', href: '/site.webmanifest', color: '#ffffff' },
       { rel: 'icon', href: '/favicon.ico' },
+      // Preconnect to external domains
+      { rel: 'preconnect', href: 'https://www.artimgashi.dev' },
+    ],
+    script: [
+      {
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify(generateWebsiteSchema()),
+      },
+      {
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify(generateSoftwareApplicationSchema()),
+      },
+      {
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify(generateHowToSchema()),
+      },
+      {
+        type: 'application/ld+json',
+        innerHTML: JSON.stringify(generateFAQSchema()),
+      },
     ],
   }),
   errorComponent: (props) => {
@@ -77,11 +132,11 @@ function RootComponent() {
 
 function RootDocument({ children }: { children: React.ReactNode }) {
   return (
-    <html>
+    <html lang="en">
       <head>
         <HeadContent />
       </head>
-      <body>
+      <body className="antialiased">
         <div className="flex items-center gap-4 border-b border-slate-200 px-4 py-3 dark:border-slate-800">
           <Link
             to="/"

@@ -3,8 +3,15 @@ import { Suspense, useCallback } from 'react'
 import { useHydrateCVStore, useCVStore, cvActions } from '~/store/cv.store'
 import { CVHtmlTemplate } from '~/components/templates/CVHtmlTemplates'
 import type { CVTemplate } from '~/store/cv.types'
+import { generateSEO, seoPresets } from '~/utils/seo'
 
 export const Route = createFileRoute('/preview')({
+  head: () => ({
+    meta: generateSEO({
+      ...seoPresets.preview,
+      url: '/preview',
+    }),
+  }),
   component: PreviewPage,
 })
 

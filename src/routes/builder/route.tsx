@@ -5,8 +5,15 @@ import { StepNav } from '~/components/builder/StepNav'
 import { PreviewPane } from '~/components/builder/PreviewPane'
 import { MobilePreviewModal } from '~/components/builder/MobilePreviewModal'
 import { useHydrateCVStore } from '~/store/cv.store'
+import { generateSEO, seoPresets } from '~/utils/seo'
 
 export const Route = createFileRoute('/builder')({
+  head: () => ({
+    meta: generateSEO({
+      ...seoPresets.builder,
+      url: '/builder/personal',
+    }),
+  }),
   component: BuilderLayout,
 })
 

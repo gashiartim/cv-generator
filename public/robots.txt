@@ -1,0 +1,11 @@
+User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: https://craftcv.artimgashi.dev/sitemap.xml
+
+# Disallow private routes (none in this app, all pages are public)
+
+# Crawl rate optimization
+User-agent: *
+Crawl-delay: 1
