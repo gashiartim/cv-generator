@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDate } from '~/render/format/dates'
 import { displayUrl, linkHref } from '~/render/format/links'
@@ -10,10 +11,10 @@ const isFilled = (entry: CertificationEntry) => hasText(entry.name, entry.issuer
 
 function CertificationsBody({
   content,
-  parts: { Entry, EntryHeader, Detail },
-}: SectionBodyProps<'certifications', 'Entry' | 'EntryHeader' | 'Detail'>) {
+  parts: { EntryHeader, Detail },
+}: SectionBodyProps<'certifications', 'EntryHeader' | 'Detail'>) {
   return filledEntries(content.entries, isFilled).map((entry) => (
-    <Entry key={entry.id}>
+    <Fragment key={entry.id}>
       <EntryHeader
         title={entry.name}
         subtitle={entry.issuer}
@@ -21,7 +22,7 @@ function CertificationsBody({
         link={hasText(entry.url) ? { href: linkHref(entry.url), text: displayUrl(entry.url) } : undefined}
       />
       {hasText(entry.credentialId) ? <Detail>Credential ID: {entry.credentialId.trim()}</Detail> : null}
-    </Entry>
+    </Fragment>
   ))
 }
 

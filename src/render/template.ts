@@ -43,9 +43,14 @@ export type EntryHeaderProps = {
  * The look primitives that a template gives to the section renderers.
  * Section renderers map the data of one section type to these parts, so a
  * template sets the look of all section types without a switch on the type.
+ * Parts set only the look: `SectionList` adds the page-break rules around them,
+ * and puts all parts of all sections as siblings in one flow (no wrapper per
+ * section or entry), because react-pdf keeps an element with its following siblings only.
  */
 export interface SectionParts {
-  Entry: ComponentType<{ children: ReactNode }>
+  /** The title of a section, for example "Experience". */
+  SectionTitle: ComponentType<{ children: string }>
+  /** The heading of one entry. Space between entries is the top margin of this part. */
   EntryHeader: ComponentType<EntryHeaderProps>
   Paragraph: ComponentType<{ text: RichText }>
   /** A short secondary line, for example the authors or a grade. */

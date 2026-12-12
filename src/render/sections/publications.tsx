@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDate } from '~/render/format/dates'
 import { displayUrl, doiHref, linkHref } from '~/render/format/links'
@@ -18,10 +19,10 @@ function publicationLink(entry: PublicationEntry): EntryLink | undefined {
 
 function PublicationsBody({
   content,
-  parts: { Entry, EntryHeader, Detail },
-}: SectionBodyProps<'publications', 'Entry' | 'EntryHeader' | 'Detail'>) {
+  parts: { EntryHeader, Detail },
+}: SectionBodyProps<'publications', 'EntryHeader' | 'Detail'>) {
   return filledEntries(content.entries, isFilled).map((entry) => (
-    <Entry key={entry.id}>
+    <Fragment key={entry.id}>
       <EntryHeader
         title={entry.title}
         subtitle={entry.venue}
@@ -29,7 +30,7 @@ function PublicationsBody({
         link={publicationLink(entry)}
       />
       {hasText(entry.authors) ? <Detail>{entry.authors.trim()}</Detail> : null}
-    </Entry>
+    </Fragment>
   ))
 }
 
