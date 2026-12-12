@@ -1,3 +1,4 @@
+import type { RefObject } from 'react'
 import { useSectionListActions } from '~/editor/actions/section-actions'
 import { useReorderableList } from '~/editor/reorder/use-reorderable-list'
 import { SectionPanel } from '~/editor/sections/SectionPanel'
@@ -19,7 +20,14 @@ export function SectionList() {
     focusAfterRemove: 'neighbour',
   })
   return (
-    <div className="flex flex-col gap-4">
+    // The focus comes here when the last section is deleted.
+    <div
+      ref={list.listRef as RefObject<HTMLDivElement>}
+      tabIndex={-1}
+      role="group"
+      aria-label="Sections"
+      className="flex flex-col gap-4"
+    >
       {sections.map((section, index) => (
         <SectionPanel
           key={section.id}
