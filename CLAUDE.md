@@ -71,7 +71,7 @@ The new templates (ADR 0001, 0002). A template is written one time with `@react-
 - `~/render` (`index.ts`) is the light API, with no PDF library: `CVRenderer` (`render(cv) → Promise<PdfBytes>`), `PdfBytes`, `cvFileName(cv)`.
 - `render/browser.ts` (`createBrowserRenderer`) and `preview/pdfjs-reader.ts` import the PDF libraries. Load them only with a dynamic `import()`, as `preview/browser-adapters.ts` does (`browserRenderer`, `browserPdfReader`). `preview/module-boundary.test.ts` checks this.
 - `render-cv.tsx` — `renderCV(cv, getTemplate)`: selects the template, resolves the theme, puts the template's pages in a `<Document>`.
-- `template.ts` — the `Template` interface (`id`, `name`, `defaultFontPairId`, `baseTokens`, `Pages`) and `SectionParts` (the look primitives: `Entry`, `EntryHeader`, `Paragraph`, `Detail`, `BulletList`, `InlineList`).
+- `template.ts` — the `Template` interface (`id`, `name`, `defaultFontPairId`, `baseTokens`, `Pages`) and `SectionParts` (the look primitives: `SectionTitle`, `EntryHeader`, `Paragraph`, `Detail`, `BulletList`, `InlineList`).
 - `sections/` — one renderer per section type (`hasContent`, `Body`), in `sections/registry.tsx`. A renderer maps section data to `SectionParts`, so templates have no switch on the section type. A section that is hidden or has no content is left out with its title.
 - `theme/resolve-theme.ts` — the one place where style options and paper size change tokens: it scales the template's `baseTokens` (`BaseTokens`, the look at normal density) for the density and adds page size, accent colour and fonts (`Theme`). Templates read `Theme` only.
 - `format/` — look-independent text: dates, links, `contactItems` (which contact fields show, in which order, with which link). Templates set only the look.
@@ -80,7 +80,7 @@ The new templates (ADR 0001, 0002). A template is written one time with `@react-
 - `DownloadPdfButton` gets the renderer and a `save(bytes, fileName)` function (`downloadPdf` in the browser), passed in at the route.
 - `/demo/preview` shows the Preview with the example CVs (`src/examples/`) until the editor exists.
 
-To add a template: write `src/render/templates/<id>/` with a `Template` object and its base tokens (compose `sectionsToShow` and `SectionBody` from `sections/registry.tsx` with your own `SectionParts`), and add it to `templates` in `templates/registry.ts`. The render tests (`render-cv.test.ts`) run for each template in the registry: reading order of the example CV, links, empty CV, long CV. A template with a different reading order (for example two columns) adds its own expected order.
+To add a template: write `src/render/templates/<id>/` with a `Template` object and its base tokens (compose `SectionList` from `sections/section-list.tsx` with your own `SectionParts`; `SectionList` renders titles, entry headings and text as one flat flow and keeps each title and entry heading on the page with the content that follows, so do not wrap a section or an entry in its own `View` and do not add page-break props in a template), and add it to `templates` in `templates/registry.ts`. The render tests (`render-cv.test.ts`) run for each template in the registry: reading order of the example CV, links, empty CV, long CV. A template with a different reading order (for example two columns) adds its own expected order.
 
 To add a section type to the render module: write `sections/<type>.tsx` and add it to `sectionRenderers`. The `SectionRenderers` mapped type fails the type check until you do.
 
