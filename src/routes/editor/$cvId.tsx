@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { PageView } from '~/app/analytics'
 import { OpenCV } from '~/editor/session/OpenCV'
 import { StatusMessage } from '~/ui/StatusMessage'
 import { primaryButtonClass } from '~/ui/styles'
@@ -11,16 +12,19 @@ export const Route = createFileRoute('/editor/$cvId')({
 function EditorForCV() {
   const { cvId } = Route.useParams()
   return (
-    <OpenCV
-      cvId={cvId}
-      notFound={
-        <StatusMessage title="This CV is not in this browser">
-          <p>CraftCV keeps CVs only in the browser where you made them.</p>
-          <Link to="/cvs" className={`${primaryButtonClass} mt-4`}>
-            Go to your CVs
-          </Link>
-        </StatusMessage>
-      }
-    />
+    <>
+      <PageView page="editor" />
+      <OpenCV
+        cvId={cvId}
+        notFound={
+          <StatusMessage title="This CV is not in this browser">
+            <p>CraftCV keeps CVs only in the browser where you made them.</p>
+            <Link to="/cvs" className={`${primaryButtonClass} mt-4`}>
+              Go to your CVs
+            </Link>
+          </StatusMessage>
+        }
+      />
+    </>
   )
 }

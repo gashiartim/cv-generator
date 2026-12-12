@@ -5,7 +5,12 @@ import type { Clock, CVChangeFeed, CVChangeNotice, PageLifecycle } from '~/edito
 import { createSaveTracker } from '~/editor/state/save-tracker'
 import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
 import { createLazyTemplateCatalog } from '~/render'
-import { startBrowserStorage, type BrowserStorage } from '~/storage'
+import {
+  requestBrowserPersistentStorage,
+  startBrowserStorage,
+  type BrowserStorage,
+  type PersistentStorageResult,
+} from '~/storage'
 
 /**
  * The app edge: the browser implementations of the app services. Use it in
@@ -76,6 +81,14 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
     templates: createLazyTemplateCatalog(),
+    requestPersistentStorage: requestPersistentStorageOnce,
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
+}
+
+/** One request for persistent storage per page load, made by the first caller (a CV opened). */
+let persistence: Promise<PersistentStorageResult> | null = null
+function requestPersistentStorageOnce(): Promise<PersistentStorageResult> {
+  persistence ??= requestBrowserPersistentStorage()
+  return persistence
 }

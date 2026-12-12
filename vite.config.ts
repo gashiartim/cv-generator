@@ -12,7 +12,19 @@ export default defineConfig({
   },
   plugins: [
     tailwindcss(),
-    tanstackStart(),
+    tanstackStart({
+      // Only the landing page is rendered ahead of time (for search engines).
+      // The CV list and the editor stay client-side: their data is in the
+      // browser. No link crawl and no auto-discovery, so no other page is added.
+      pages: [{ path: '/' }],
+      prerender: {
+        enabled: true,
+        crawlLinks: false,
+        autoStaticPathsDiscovery: false,
+        failOnError: true,
+      },
+      sitemap: { enabled: false },
+    }),
     viteReact(),
   ],
 })

@@ -40,6 +40,7 @@ export function testServices(overrides: Partial<AppServices> = {}): AppServices 
     pageLifecycle: { onHide: () => () => undefined },
     saveTracker: createSaveTracker(),
     templates: { list: async () => TEST_TEMPLATES },
+    requestPersistentStorage: vi.fn(async () => 'persisted' as const),
     ...overrides,
   } as AppServices & { repository: InMemoryCVRepository }
 }

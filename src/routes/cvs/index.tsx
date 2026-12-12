@@ -1,4 +1,5 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
+import { PageView } from '~/app/analytics'
 import { CVListScreen, type CVLinkProps, type LinkProps } from '~/cv-list'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
@@ -17,5 +18,10 @@ function NewCVLink(props: LinkProps) {
 }
 
 function CVListPage() {
-  return <CVListScreen CVLink={CVLink} NewCVLink={NewCVLink} />
+  return (
+    <>
+      <PageView page="cv-list" />
+      <CVListScreen CVLink={CVLink} NewCVLink={NewCVLink} />
+    </>
+  )
 }

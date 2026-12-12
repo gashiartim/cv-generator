@@ -9,7 +9,6 @@ import type { StoredCVContext } from '~/storage/stored-cv'
 export type BrowserStorage = {
   repository: CVRepository
   legacyMove: LegacyCVMoveResult
-  persistence: PersistentStorageResult
 }
 
 /** How long the app waits for the database before it shows an error. */
@@ -33,9 +32,10 @@ function legacySource(): LegacyCVSource {
 
 /**
  * The edge of the storage module: the one place that uses the browser
- * globals. It opens the IndexedDB repository, moves the old `localStorage`
- * CV into it, and asks for persistent storage. Call it in the browser only
- * (not in a loader or in server code). Rejects when IndexedDB cannot be opened
+ * globals. It opens the IndexedDB repository and moves the old `localStorage`
+ * CV into it. It does not ask for persistent storage: that is a separate step
+ * (`requestBrowserPersistentStorage`). Call it in the browser only (not in a
+ * loader or in server code). Rejects when IndexedDB cannot be opened
  * (`CVDatabaseTimeoutError` when the open takes too long).
  */
 export async function startBrowserStorage(): Promise<BrowserStorage> {
@@ -44,8 +44,16 @@ export async function startBrowserStorage(): Promise<BrowserStorage> {
     newId: createId,
     locale: navigator.language,
   }
-  const persistence = requestPersistentStorage(navigator.storage)
   const repository = new IndexedDBCVRepository(await openCVDatabase(indexedDB, { deadline: openDeadline }), context)
   const legacyMove = await moveLegacyCV({ source: legacySource(), repository, context })
-  return { repository, legacyMove, persistence: await persistence }
+  return { repository, legacyMove }
+}
+
+/**
+ * Asks the browser to keep the app data (ADR 0001). Separate from the start,
+ * because some browsers (Firefox) show a permission prompt: call it only after
+ * the user has created or opened a CV, never for a first visit. Never throws.
+ */
+export function requestBrowserPersistentStorage(): Promise<PersistentStorageResult> {
+  return requestPersistentStorage(typeof navigator === 'undefined' ? undefined : navigator.storage)
 }
