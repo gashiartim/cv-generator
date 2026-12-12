@@ -3,6 +3,7 @@ import type { ReactNode } from 'react'
 import { useEntryListActions } from '~/editor/actions/entry-actions'
 import { DeleteButton, DragHandle, MoveButtons, reorderItemClass } from '~/editor/reorder/ItemControls'
 import { useReorderableList, type FocusTarget } from '~/editor/reorder/use-reorderable-list'
+import { entryAnchor } from '~/editor/shell/anchors'
 import { CollapsiblePanel } from '~/editor/ui/CollapsiblePanel'
 import { descriptionClass, secondaryButtonClass } from '~/ui/styles'
 
@@ -58,6 +59,7 @@ export function EntryList<Entry extends { id: string }>({
             return (
               <li
                 key={entry.id}
+                id={entryAnchor(entry.id)}
                 {...list.itemProps(entry.id, index)}
                 className={`rounded-xl border border-slate-200 bg-slate-50/60 p-2 dark:border-slate-700 dark:bg-slate-900/40 ${reorderItemClass}`}
               >

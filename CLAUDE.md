@@ -54,6 +54,14 @@ To add a section type: write `sections/<type>.ts` with a `SectionDefinition` (or
 
 To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `from: N`, `to: N + 1`) and a frozen snapshot type of version N+1 (as `migrations/v3-shape.ts`). Append the step to `migrations/migrations.ts`, increase `CURRENT_SCHEMA_VERSION` in `model/cv.ts`, update `readCV` and the defaults, and add a test for the step. A step must not import from `model/`, `sections/` or `operations/` (`module-boundary.test.ts` checks this). Do not change an old step.
 
+### Hints (`src/hints`) and the Hints panel (`src/editor/hints`)
+
+Non-blocking suggestions (glossary: Hint). A hint blocks no edit and no download, marks no field as an error, and has no score and no severity. `src/hints` is pure: no React, no browser, no storage; it imports `~/cv` only (`module-boundary.test.ts` checks this). Import from `~/hints` (`index.ts`).
+
+- `findHints(cv, { pageCount })` runs the ordered list `hintRules` in `hint-rules.ts` (`runHintRules(rules, cv, facts)` knows no rule). A `HintRule` is `{ id, check(cv, facts) => Hint[] }`; one module per rule in `rules/`. A `Hint` is `{ id, ruleId, message, target }`; `id` is stable (rule id + the id of the entry, bullet or section). A `HintTarget` is `document` (the whole CV, no link), `contact-details` (with a field) or `section` (with an optional entry and bullet), with a `label` for the link text. Rules look at visible sections only.
+- To add a hint: write `rules/<rule>.ts` and its table test, and add it to `hintRules`. A new kind of target needs an entry in `editor/hints/hint-anchors.ts` (a mapped type: the type check fails until it has one).
+- `editor/hints/HintsPanel.tsx` (last entry of `form-panels.ts`) shows the list with `useHints()` (the CV and `usePageCount()`). The count is in the panel subtitle, so it shows when the panel is closed. The list is not a live region. "Go to …" calls `focusFirstAnchor` (`reveal-and-focus.ts`): it opens each closed `CollapsiblePanel` around the place, then focuses the field. The ids come from `shell/anchors.ts` (`contactFieldAnchor`, `entryAnchor`, `bulletAnchor`, `sectionAnchor`); `TextField` takes an optional `id`, `EntryList` and `BulletListEditor` set the anchor id on their item.
+
 ### Render module (`src/render`) and Preview (`src/preview`)
 
 The templates (ADR 0001, 0002). A template is written one time with `@react-pdf/renderer`; the Preview draws the real PDF pages on canvas.
@@ -120,7 +128,7 @@ How the next issues extend the editor (each one adds files and appends to a regi
 - More section editors (#8 Education, Projects, Certifications, Publications; #9 Skills, Languages, Custom): one `sections/<type>/<type>-editor.tsx` each, plus one line in `sections/registry.ts`. A nested list (skills in a group) uses `useReorderableList`; new `~/cv` operations go in a new `operations/` file and are appended to `~/cv` `index.ts`.
 - Section controls (#10): one component per control (show / hide, rename and reset, move with `controls.moveProps` and `controls.handleProps`, delete with `controls.remove()`), appended to `sections/section-panel-actions.ts`; the add-section part is a new panel appended to `shell/form-panels.ts`. `SectionList` already gives drag, the focus after a move or delete and the removal report.
 - CV list (#11): a new route that mounts `BrowserServicesBoundary`, a new `src/cv-list/` module that uses `useStorageServices()` and `useDocumentServices()`. A CV delete reports a `Removal` with `useReportRemoval()`.
-- Hints (#16): a pure `src/hints/` module and a hints panel appended to `shell/form-panels.ts`; it reads `usePageCount()` and links to `anchors.ts` ids.
+- Hints (#16): done (see Hints above).
 - Undo (#17): one new provider component (for example `src/ui/removal/UndoRemovals.tsx`) that shows the message and calls `removal.restore()`, and one line in `src/app/removal-host.ts`.
 
 Tests: `state/editor-store.test.ts` and `state/editor-store-sessions.test.ts` (two tabs, quick reopen; fake timers, `InMemoryCVRepository`), `session/session.test.ts`, `actions/actions.test.tsx`, and component tests with `// @vitest-environment happy-dom` and Testing Library (`fields/*.test.tsx`, `editor.test.tsx`, with `testServices()`).
