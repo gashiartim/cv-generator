@@ -7,7 +7,7 @@ import { createGalleryExample, gallerySource, hasOwnContent, inTemplate } from '
 import { useDesignActions } from '~/editor/design/use-design-actions'
 import { renderedTemplate, useTemplateList } from '~/editor/design/use-template-list'
 import { useCVSelector } from '~/editor/state/editor-store-context'
-import { createSerialRenderer, TemplateThumbnail, type PdfReader } from '~/preview'
+import { createTaskQueue, TemplateThumbnail, type PdfReader, type TaskQueue } from '~/preview'
 import type { CVRenderer, TemplateSummary } from '~/render'
 import { descriptionClass } from '~/ui/styles'
 
@@ -37,10 +37,11 @@ type TemplateOptionProps = {
   source: CV
   renderer: CVRenderer
   reader: PdfReader
+  queue: TaskQueue
   onSelect: (id: TemplateId) => void
 }
 
-function TemplateOption({ template, name, checked, source, renderer, reader, onSelect }: TemplateOptionProps) {
+function TemplateOption({ template, name, checked, source, renderer, reader, queue, onSelect }: TemplateOptionProps) {
   const cv = useMemo(() => inTemplate(source, template.id), [source, template.id])
   const labelId = useId()
   return (
@@ -55,7 +56,7 @@ function TemplateOption({ template, name, checked, source, renderer, reader, onS
         className="sr-only"
       />
       <span className="block border-b border-slate-200 dark:border-slate-700">
-        <TemplateThumbnail cv={cv} renderer={renderer} reader={reader} />
+        <TemplateThumbnail cv={cv} renderer={renderer} reader={reader} queue={queue} />
       </span>
       <span className="flex min-h-10 items-center justify-between gap-2 px-3 py-2">
         <span id={labelId} className="text-sm font-semibold text-slate-900 dark:text-white">
@@ -82,7 +83,7 @@ export function TemplateGallery() {
   const { source, ownContent } = useGallerySource()
   const { renderer, reader } = useDocumentServices()
   // One render at a time for all thumbnails.
-  const thumbnailRenderer = useMemo(() => createSerialRenderer(renderer), [renderer])
+  const queue = useMemo(() => createTaskQueue(), [])
   const { selectTemplate } = useDesignActions()
   const name = useId()
   const descriptionId = `${name}-description`
@@ -112,8 +113,9 @@ export function TemplateGallery() {
               name={name}
               checked={renderedTemplate(list.value, templateId)?.id === template.id}
               source={source}
-              renderer={thumbnailRenderer}
+              renderer={renderer}
               reader={reader}
+              queue={queue}
               onSelect={selectTemplate}
             />
           ))}

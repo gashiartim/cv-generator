@@ -63,6 +63,7 @@ function PublicationsEditor({ section }: SectionEditorProps<'publications'>) {
       sectionId={section.id}
       entries={section.content.entries}
       addLabel="Add publication"
+      noun="publication"
       emptyText="No publications yet. Add a paper, article or book."
       entryTitle={(entry, index) => entryTitleFrom(index, 'title', entry.title)}
       entrySubtitle={(entry) => formatDateRange(entry.date, null)}

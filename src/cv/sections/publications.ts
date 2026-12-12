@@ -1,6 +1,6 @@
 import type { CVDate } from '~/cv/model/cv-date'
 import { isRecord, readId, readString } from '~/cv/read/guards'
-import { readDate } from '~/cv/read/read-parts'
+import { readDate, readLinkUrl } from '~/cv/read/read-parts'
 import { defineEntryListSection } from '~/cv/sections/section-definition'
 
 export type PublicationEntry = {
@@ -35,7 +35,7 @@ export const publicationsSection = defineEntryListSection({
           venue: readString(raw.venue),
           date: readDate(raw.date),
           doi: readString(raw.doi),
-          url: readString(raw.url),
+          url: readLinkUrl(raw.url),
         }
       : null,
 })

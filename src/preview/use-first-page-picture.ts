@@ -10,28 +10,34 @@ export type FirstPagePicture = {
   failed: boolean
 }
 
+const NOTHING_DONE = Symbol('nothing done')
+
 /**
  * Renders the CV, opens the PDF and draws page 1 at `pixelWidth`, as one task
- * of the queue, when `enabled` is true. It does it again only when the CV is
- * saved again (new `updatedAt`). A task that is no longer needed is cancelled.
+ * of the queue, while `visible` is true. It does it again only when `version`
+ * changes (the caller says what a change of the CV is). A task that is no
+ * longer needed (new version, not visible, unmount) is cancelled; it runs
+ * again when the element is visible again.
  */
 export function useFirstPagePicture(
   cv: CV,
-  { renderer, reader, queue, pixelWidth, enabled }: {
+  { version, renderer, reader, queue, pixelWidth, visible }: {
+    version: unknown
     renderer: CVRenderer
     reader: PdfReader
     queue: TaskQueue
     pixelWidth: number
-    enabled: boolean
+    visible: boolean
   },
 ): FirstPagePicture {
   const [state, setState] = useState<FirstPagePicture>({ picture: null, failed: false })
   const cvRef = useRef(cv)
   cvRef.current = cv
-  const version = `${cv.id}@${cv.updatedAt}`
+  /** The version of the last finished task (drawn or failed). */
+  const done = useRef<unknown>(NOTHING_DONE)
 
   useEffect(() => {
-    if (!enabled) return
+    if (!visible || Object.is(done.current, version)) return
     const controller = new AbortController()
     queue
       .run(async (signal) => {
@@ -46,14 +52,18 @@ export function useFirstPagePicture(
       }, controller.signal)
       .then(
         (picture) => {
-          if (!controller.signal.aborted) setState({ picture, failed: false })
+          if (controller.signal.aborted) return
+          done.current = version
+          setState({ picture, failed: false })
         },
         () => {
-          if (!controller.signal.aborted) setState((current) => ({ ...current, failed: true }))
+          if (controller.signal.aborted) return
+          done.current = version
+          setState((current) => ({ ...current, failed: true }))
         },
       )
     return () => controller.abort()
-  }, [version, enabled, renderer, reader, queue, pixelWidth])
+  }, [version, visible, renderer, reader, queue, pixelWidth])
 
   return state
 }

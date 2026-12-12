@@ -15,13 +15,17 @@ type CVCardProps = {
   onRename: (name: string) => Promise<boolean>
   onDuplicate: () => void
   onDelete: () => void
+  /** More actions (icon buttons) of extensions, before Delete. */
+  actions?: ReactNode
+  /** Notices of extensions, at the bottom of the card. */
+  notices?: ReactNode
 }
 
 /** The element that gets the focus for this CV (for example after a delete of the CV before it). */
 export const cvFocusSelector = (cvId: string) => `[data-cv-name="${CSS.escape(cvId)}"] a`
 
 /** One CV in the CV list: thumbnail, CV name (a link to its editor), date of the last change, and the actions. */
-export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, onDelete }: CVCardProps) {
+export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, onDelete, actions, notices }: CVCardProps) {
   const nameId = useId()
   const [renaming, setRenaming] = useState(false)
   const renameButton = useRef<HTMLButtonElement>(null)
@@ -49,8 +53,8 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
           <RenameCVForm name={cv.name} onSave={onRename} onClose={() => setRenaming(false)} />
         </>
       ) : (
-        <div className="flex items-start gap-1">
-          <div className="min-w-0 flex-1 px-1">
+        <div className="flex flex-wrap items-start gap-1">
+          <div className="min-w-0 basis-full px-1">
             <h2 id={nameId} data-cv-name={cv.id} className="font-semibold text-slate-900 dark:text-white">
               <CVLink
                 cvId={cv.id}
@@ -82,6 +86,7 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
           >
             <Copy aria-hidden className="size-4" />
           </button>
+          {actions}
           <button
             type="button"
             className={dangerIconButtonClass}
@@ -93,6 +98,7 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
           </button>
         </div>
       )}
+      {notices}
     </article>
   )
 }

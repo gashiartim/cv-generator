@@ -1,11 +1,16 @@
+// @vitest-environment happy-dom
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
-import { createCV, richTextFromPlain, setSummaryText, updateContactDetails, type CV } from '~/cv'
+import { act, renderHook } from '@testing-library/react'
+import { StrictMode } from 'react'
+import { createCV, CURRENT_SCHEMA_VERSION, richTextFromPlain, setSummaryText, updateContactDetails, type CV } from '~/cv'
 import { sectionOfType, sequentialIds } from '~/cv/testing/test-helpers'
 import { createEditorStore, type EditorRepository } from '~/editor/state/editor-store'
-import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
-import type { CVChangeFeed } from '~/editor/state/ports'
-import { createSaveTracker } from '~/editor/state/save-tracker'
+import { useEditorSession } from '~/editor/state/use-editor-session'
+import { createLocalChangeFeed } from '~/session-ports'
+import type { CVChangeFeed } from '~/session-ports'
+import { createSaveTracker } from '~/session-ports'
 import { InMemoryCVRepository } from '~/storage'
+import { testTimers } from '~/app/testing/test-services'
 
 /**
  * Two editor sessions of the same CV (two tabs, or an editor that closes and
@@ -32,14 +37,17 @@ async function world() {
   const feed = createLocalChangeFeed()
   const open = async (changes: CVChangeFeed = feed, wrap: (r: EditorRepository) => EditorRepository = (r) => r) => {
     const loaded = (await repository.get(cv.id))!
-    return createEditorStore({
+    const store = createEditorStore({
       cv: loaded,
       repository: wrap(repository),
       clock,
       newId: sequentialIds('new'),
       changes,
+      timers: testTimers,
       autosaveDelayMs: DELAY,
     })
+    store.connect()
+    return store
   }
   return { repository, cv, feed, open }
 }
@@ -205,5 +213,97 @@ describe('an editor that closes and opens again (scenario B)', () => {
 
     expect(second.state.get().saveStatus).toEqual({ kind: 'conflict' })
     expect((await repository.get(cv.id))?.contactDetails.name).toBe('Two')
+  })
+})
+
+describe('the other version cannot be opened here (deleted, or written by a newer version)', () => {
+  async function conflictWith(records: (cv: CV) => Array<readonly [string, unknown]>) {
+    const ids = sequentialIds('id')
+    const cv = createCV({ now: '2026-01-01T00:00:00.000Z', locale: 'en-GB', newId: ids })
+    const repository = new InMemoryCVRepository({ context: { now: clock.now, newId: ids, locale: 'en-GB' }, records: records(cv) })
+    const save = vi.spyOn(repository, 'save')
+    const store = createEditorStore({
+      cv,
+      repository,
+      clock,
+      newId: sequentialIds('new'),
+      changes: createLocalChangeFeed(),
+      timers: testTimers,
+      autosaveDelayMs: DELAY,
+    })
+    store.connect()
+    store.edit(rename('Mine'))
+    await vi.advanceTimersByTimeAsync(DELAY)
+    const raw = () => (repository as unknown as { records: Map<string, unknown> }).records.get(cv.id)
+    return { cv, repository, store, save, raw }
+  }
+
+  const newer = (cv: CV) => [[cv.id, { id: cv.id, schemaVersion: CURRENT_SCHEMA_VERSION + 1, secret: 'newer data' }] as const]
+
+  it('"Use the other version" with a record of a newer version writes nothing', async () => {
+    const { store, save, raw } = await conflictWith(newer)
+    expect(store.state.get().saveStatus).toEqual({ kind: 'conflict' })
+    const before = structuredClone(raw())
+
+    expect(await store.resolveConflict('use-saved')).toBe('unavailable')
+    expect(store.state.get().saveStatus).toEqual({ kind: 'unavailable' })
+    expect(raw()).toEqual(before)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('"Keep my version" never overwrites a record of a newer version', async () => {
+    const { store, save, raw } = await conflictWith(newer)
+    const before = structuredClone(raw())
+
+    expect(await store.resolveConflict('keep-mine')).toBe('unavailable')
+    expect(raw()).toEqual(before)
+    expect(save).not.toHaveBeenCalled()
+  })
+
+  it('"Use the other version" of a deleted CV does not bring it back', async () => {
+    const { store, repository } = await conflictWith(() => [])
+    expect(store.state.get().saveStatus).toEqual({ kind: 'conflict' })
+
+    expect(await store.resolveConflict('use-saved')).toBe('unavailable')
+    await vi.advanceTimersByTimeAsync(DELAY * 2)
+    expect(await repository.list()).toEqual([])
+  })
+
+  it('"Keep my version" of a deleted CV stores it again (the user chose it)', async () => {
+    const { store, repository, cv } = await conflictWith(() => [])
+    expect(await store.resolveConflict('keep-mine')).toBe('kept-mine')
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('Mine')
+  })
+
+  it('edits after the session ended change nothing and save nothing', async () => {
+    const { open, repository, cv } = await world()
+    const store = await open()
+    store.dispose()
+    expect(store.edit(rename('Late')).changed).toBe(false)
+    await vi.advanceTimersByTimeAsync(DELAY * 2)
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('')
+  })
+})
+
+describe('useEditorSession in React StrictMode', () => {
+  it('keeps listening to the change feed after the mount, cleanup, mount cycle', async () => {
+    const { open, repository, cv, feed } = await world()
+    const loaded = (await repository.get(cv.id))!
+    const lifecycle = { pageLifecycle: { onHide: () => () => undefined, blockClose: () => () => undefined }, saveTracker: createSaveTracker() }
+    const { result } = renderHook(
+      () =>
+        useEditorSession(
+          { cv: loaded, repository, clock, newId: sequentialIds('hook'), changes: feed, timers: testTimers, autosaveDelayMs: DELAY },
+          lifecycle,
+        ),
+      { wrapper: StrictMode },
+    )
+    const other = await open()
+    other.edit(rename('From the other tab'))
+    await act(async () => void (await vi.advanceTimersByTimeAsync(DELAY)))
+
+    expect(result.current.state.get().cv.contactDetails.name).toBe('From the other tab')
+    result.current.edit(rename('Still editable'))
+    expect(result.current.state.get().cv.contactDetails.name).toBe('Still editable')
   })
 })

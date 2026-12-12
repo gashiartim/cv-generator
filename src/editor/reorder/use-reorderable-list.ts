@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { Removal } from '~/ui/removal/removal'
+import { afterRestore, type Removal } from '~/ui/removal/removal'
 import { useReportRemoval } from '~/ui/removal/removal-reporter'
 import { useDragReorder, type DragReorder } from '~/editor/reorder/use-drag-reorder'
 import { useAnnounce } from '~/ui/announcer'
@@ -49,6 +49,12 @@ export type ReorderableList = {
   /** A ref callback that registers the focus target of one item. */
   focusRef(id: string): (target: FocusTarget | null) => void
   addButtonRef: RefObject<HTMLButtonElement | null>
+  /**
+   * The list container: the focus target after the last item is deleted in a
+   * list with no add button. Put it on the container with `tabIndex={-1}` and
+   * an accessible name (for example `aria-label="Sections"`).
+   */
+  listRef: RefObject<HTMLElement | null>
   /** The id of the item that the last add made, until it gets the focus (for example to open it). */
   addedId: string | null
 }
@@ -58,7 +64,7 @@ type FocusRequest = { id: string; at: FocusPlace } | { id: null }
 /**
  * The behaviour of every reorderable list of the editor (entries, bullets,
  * links, sections): add, delete, move with buttons and with drag, the focus
- * after each of them, and the screen reader messages. A delete goes to the
+ * after each of them (and after the undo of a delete), and the screen reader messages. A delete goes to the
  * removal reporter (one place: `removal-host.ts`). The components that use it
  * have only markup.
  */
@@ -74,6 +80,7 @@ export function useReorderableList({
   const reportRemoval = useReportRemoval()
   const targets = useRef(new Map<string, FocusTarget>())
   const addButtonRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLElement>(null)
   const [request, setRequest] = useState<FocusRequest | null>(null)
 
   function move(id: string, toIndex: number) {
@@ -84,7 +91,7 @@ export function useReorderableList({
 
   useEffect(() => {
     if (!request) return
-    if (request.id === null) addButtonRef.current?.focus()
+    if (request.id === null) (addButtonRef.current ?? listRef.current)?.focus()
     else targets.current.get(request.id)?.focus(request.at)
     setRequest(null)
   }, [request, items])
@@ -120,7 +127,8 @@ export function useReorderableList({
       const next = focusAfter(index, options?.focus === 'previous')
       const removal = onRemove(id)
       if (!removal) return
-      reportRemoval(removal)
+      // After an undo, the focus goes to the item that came back.
+      reportRemoval(afterRestore(removal, () => setRequest({ id, at: 'start' })))
       setRequest(next)
     },
     focusRef: (id) => (target) => {
@@ -128,6 +136,7 @@ export function useReorderableList({
       else targets.current.delete(id)
     },
     addButtonRef,
+    listRef,
     addedId: request && request.id !== null ? request.id : null,
   }
 }

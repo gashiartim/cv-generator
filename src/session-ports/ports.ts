@@ -1,13 +1,21 @@
 /**
- * What the editor state needs from the outside world. The app edge
- * (`src/app/browser-services.ts`) builds the browser implementations; tests
- * pass fakes. No browser global is used behind these types in `src/editor`.
+ * What an editor session (and later the CV list) needs from the outside
+ * world: time, timers, the change feed, the page lifecycle, the save tracker.
+ * A neutral module: `src/app` builds the browser implementations
+ * (`browser-services.ts`), `src/editor` uses them, and neither imports the
+ * other for these types. No browser global is used here.
  */
 
 /** The time source. */
 export type Clock = {
   /** The current time as an ISO 8601 timestamp. */
   now(): string
+}
+
+/** The timer functions (the autosave delay, the reopen deadline). */
+export type Timers = {
+  setTimeout(callback: () => void, delayMs: number): unknown
+  clearTimeout(handle: unknown): void
 }
 
 /** A saved change of one CV, told to the other editor sessions (other tabs). */
@@ -32,6 +40,11 @@ export interface CVChangeFeed {
 export interface PageLifecycle {
   /** Calls `callback` when the page is hidden or closed. Returns the function that stops it. */
   onHide(callback: () => void): () => void
+  /**
+   * Asks the browser to warn before the page closes while `active()` is true
+   * (for example while changes cannot be saved). Returns the function that stops it.
+   */
+  blockClose(active: () => boolean): () => void
 }
 
 /** The saves that are still running after an editor closed, so a new editor of the same CV waits for them. */

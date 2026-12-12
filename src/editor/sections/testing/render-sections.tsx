@@ -1,5 +1,6 @@
 import { render, within } from '@testing-library/react'
 import { AppFeedback } from '~/app/AppFeedback'
+import { AppServicesProvider } from '~/app/app-services'
 import { TEST_NOW, testServices } from '~/app/testing/test-services'
 import { createCV, type CV, type IdFactory, type SectionType } from '~/cv'
 import { SectionList } from '~/editor/sections/SectionList'
@@ -17,11 +18,13 @@ export async function renderSections(prepare: (cv: CV, newId: IdFactory) => CV =
   await services.repository.save(cv)
   const store = createEditorStore({ cv, ...services })
   render(
-    <AppFeedback>
-      <EditorStoreProvider store={store}>
-        <SectionList />
-      </EditorStoreProvider>
-    </AppFeedback>,
+    <AppServicesProvider services={services}>
+      <AppFeedback>
+        <EditorStoreProvider store={store}>
+          <SectionList />
+        </EditorStoreProvider>
+      </AppFeedback>
+    </AppServicesProvider>,
   )
   const current = () => store.state.get().cv
   /** The queries inside the panel of the first section of this type. */

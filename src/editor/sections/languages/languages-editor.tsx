@@ -36,6 +36,7 @@ function LanguagesEditor({ section }: SectionEditorProps<'languages'>) {
         sectionId={section.id}
         entries={entries}
         addLabel="Add language"
+        noun="language"
         emptyText="No languages yet. Add your native language first."
         entryTitle={languageTitle}
         entrySubtitle={levelText}

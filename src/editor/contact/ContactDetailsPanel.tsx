@@ -1,5 +1,6 @@
 import { useContactActions } from '~/editor/actions/contact-actions'
 import { LinksEditor } from '~/editor/contact/LinksEditor'
+import { PhotoField } from '~/editor/contact/PhotoField'
 import { TextField } from '~/editor/fields/TextField'
 import { useCVSelector } from '~/editor/state/editor-store-context'
 import { CONTACT_DETAILS_ANCHOR, contactFieldAnchor } from '~/editor/shell/anchors'
@@ -48,6 +49,7 @@ export function ContactDetailsPanel() {
             placeholder="City, country"
           />
           <LinksEditor links={contact.links} actions={actions} />
+          <PhotoField />
         </div>
       </CollapsiblePanel>
     </div>

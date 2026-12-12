@@ -8,6 +8,7 @@ import { findSectionEditor } from '~/editor/sections/registry'
 import { createEditorStore } from '~/editor/state/editor-store'
 import { EditorStoreProvider, useCVSelector } from '~/editor/state/editor-store-context'
 import { AppFeedback } from '~/app/AppFeedback'
+import { AppServicesProvider } from '~/app/app-services'
 
 afterEach(cleanup)
 
@@ -25,11 +26,13 @@ function setup(type: EntryType) {
     return <editor.Editor section={section as never} />
   }
   render(
-    <AppFeedback>
-      <EditorStoreProvider store={store}>
-        <Harness />
-      </EditorStoreProvider>
-    </AppFeedback>,
+    <AppServicesProvider services={services}>
+      <AppFeedback>
+        <EditorStoreProvider store={store}>
+          <Harness />
+        </EditorStoreProvider>
+      </AppFeedback>
+    </AppServicesProvider>,
   )
   const entries = () => entriesOf(store.state.get().cv, sectionOfType(store.state.get().cv, type).id)
   return { entries }
@@ -172,9 +175,9 @@ describe('Publications', () => {
 
 describe('the entry list of each type: add, reorder, delete', () => {
   it.each([
-    ['certifications', 'Add certification', 'Certification name'],
-    ['publications', 'Add publication', 'Title'],
-  ] as const)('%s: reorders with the move buttons and deletes with the focus on the add button', async (sectionType, addLabel, first) => {
+    ['certifications', 'Add certification', 'Certification name', 'certification'],
+    ['publications', 'Add publication', 'Title', 'publication'],
+  ] as const)('%s: reorders with the move buttons and deletes with the focus on the add button', async (sectionType, addLabel, first, noun) => {
     const { entries } = setup(sectionType)
     await add(addLabel)
     type(first, 'One')
@@ -182,12 +185,13 @@ describe('the entry list of each type: add, reorder, delete', () => {
     fireEvent.change(screen.getAllByLabelText(first).at(-1)!, { target: { value: 'Two' } })
     expect(entries().map((entry) => entry.name ?? entry.title)).toEqual(['One', 'Two'])
 
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Move entry 2 .* up$/ })))
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Move ${noun} 2 .* up$`) })))
     expect(entries().map((entry) => entry.name ?? entry.title)).toEqual(['Two', 'One'])
-    expect(screen.getByText('Entry moved to position 1 of 2')).toBeTruthy()
+    const Noun = noun.charAt(0).toUpperCase() + noun.slice(1)
+    expect(screen.getByText(`${Noun} moved to position 1 of 2`)).toBeTruthy()
 
-    await act(async () => void fireEvent.click(screen.getByRole('button', { name: /^Delete entry 1/ })))
+    await act(async () => void fireEvent.click(screen.getByRole('button', { name: new RegExp(`^Delete ${noun} 1 `) })))
     expect(entries().map((entry) => entry.name ?? entry.title)).toEqual(['One'])
-    expect(screen.getByText('Entry deleted')).toBeTruthy()
+    expect(screen.getByText(`${Noun} deleted`)).toBeTruthy()
   })
 })

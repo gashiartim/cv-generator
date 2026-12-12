@@ -87,6 +87,64 @@ const EXAMPLE_READING_ORDER = [
   'Teach children aged 9 to 13 to code',
 ]
 
+/**
+ * The reading order of the example CV in Sidebar (two columns): the narrow
+ * column first (contact details, then Skills and Languages), then the main
+ * column (the other sections in CV order). Contact details stay at the top.
+ */
+const SIDEBAR_READING_ORDER = [
+  'Jane Doe',
+  'Senior Frontend Engineer',
+  'jane.doe@example.com',
+  '+44 20 7946 0958',
+  'London, UK',
+  'LinkedIn',
+  'github.com/janedoe',
+  'Skills',
+  'Frontend: TypeScript, React, CSS',
+  'Testing: Vitest, Playwright',
+  'Languages',
+  'English (Native)',
+  'German (Advanced)',
+  'Summary',
+  'Frontend engineer with 8 years of experience in accessible web apps. Maintainer of an open-source form library.',
+  'Experience',
+  'Senior Frontend Engineer',
+  'Mar 2021 – Present',
+  'Acme Ltd',
+  'Lead of the design system team.',
+  'Built a component library used by 14 product teams',
+  'Cut the bundle size of the checkout by 38%',
+  'Frontend Developer',
+  'Sep 2017 – Feb 2021',
+  'Globex',
+  'Moved the dashboard from AngularJS to React',
+  'Education',
+  'BSc, Computer Science',
+  'University of Leeds',
+  'First-class honours',
+  'Projects',
+  'Formwise',
+  'github.com/janedoe/formwise',
+  'An accessible form library for React.',
+  'Certifications',
+  'Certified Accessibility Specialist',
+  'IAAP',
+  'Credential ID: CPACC-1234',
+  'Publications',
+  'Forms that everyone can use',
+  'Frontend Conf',
+  'Jane Doe, John Smith',
+  'Volunteering',
+  'Code Club mentor',
+  'Teach children aged 9 to 13 to code',
+]
+
+/** Templates with a different reading order than the CV order (for example two columns). */
+const READING_ORDERS: Readonly<Record<string, readonly string[]>> = {
+  sidebar: SIDEBAR_READING_ORDER,
+}
+
 describe.each(templates)('the $name template', (template) => {
   const renderer = createNodeRenderer()
   const render = (cv: CV) => renderer.render(setTemplate(cv, template.id))
@@ -95,7 +153,7 @@ describe.each(templates)('the $name template', (template) => {
     'gives a PDF whose extracted text has the correct reading order',
     async () => {
       const pdf = await readPdf(await render(exampleCV()))
-      expect(outOfOrder(flatText(pdf), EXAMPLE_READING_ORDER)).toEqual([])
+      expect(outOfOrder(flatText(pdf), READING_ORDERS[template.id] ?? EXAMPLE_READING_ORDER)).toEqual([])
     },
     TIMEOUT,
   )

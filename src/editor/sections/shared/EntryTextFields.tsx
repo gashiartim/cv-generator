@@ -13,7 +13,7 @@ type EntryTextFieldsProps = {
 
 /**
  * The optional paragraph and the bullets of an entry. The entry types that
- * have both (Education, Projects) share this one form part. The caller saves
+ * have both (Experience, Education, Projects) share this one form part. The caller saves
  * the paragraph, so the part does not depend on one entry type.
  */
 export function EntryTextFields({ sectionId, entry, onParagraphChange, placeholder }: EntryTextFieldsProps) {

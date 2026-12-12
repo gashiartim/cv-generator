@@ -3,7 +3,7 @@ import { createEmptyContactDetails, monthYear, PRESENT } from '~/cv'
 import { cvFileName } from '~/render/file-name'
 import { contactItems } from '~/render/format/contact-items'
 import { formatDate, formatDateRange } from '~/render/format/dates'
-import { displayUrl, doiHref, linkHref, linkText, phoneHref } from '~/render/format/links'
+import { displayUrl, doiHref, entryLink, linkHref, linkText, phoneHref } from '~/render/format/links'
 
 describe('formatDate and formatDateRange', () => {
   it('shows month and year, year only, present and kept text', () => {
@@ -75,5 +75,21 @@ describe('contactItems', () => {
       { key: 'location', text: 'Leeds' },
       { key: 'l1', text: 'github.com/jane', href: 'https://github.com/jane' },
     ])
+  })
+})
+
+describe('unsafe link URLs in the render module', () => {
+  it.each(['javascript:alert(1)', ' JavaScript:alert(1)', 'data:text/html,x', 'vbscript:x'])('%s gives no href and no entry link', (url) => {
+    expect(linkHref(url)).toBe('')
+    expect(entryLink(url)).toBeUndefined()
+  })
+
+  it('a safe entry URL gives a link', () => {
+    expect(entryLink('jane.dev/app')).toEqual({ href: 'https://jane.dev/app', text: 'jane.dev/app' })
+  })
+
+  it('an unsafe contact link is not a contact item', () => {
+    const contact = { ...createEmptyContactDetails(), links: [{ id: 'l1', url: 'javascript:alert(1)', label: 'Bad' }] }
+    expect(contactItems(contact)).toEqual([])
   })
 })

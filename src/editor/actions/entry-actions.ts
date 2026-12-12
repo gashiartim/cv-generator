@@ -38,21 +38,22 @@ export type EntryListActions = {
   move(entryId: string, toIndex: number): void
 }
 
-export function useEntryListActions(sectionId: string): EntryListActions {
+/** `noun` names the entry in the `Removal`, for example "Skill group". */
+export function useEntryListActions(sectionId: string, noun = 'Entry'): EntryListActions {
   const edit = useEditCV()
   return useMemo(
     () => ({
       add: () => edit((cv, newId) => addEntry(cv, newId, sectionId)).createdIds[0],
       remove: (entryId) =>
         removeItem(edit, entryId, {
-          noun: 'Entry',
+          noun,
           listOf: (cv) => entriesIn(cv, sectionId),
           remove: (cv) => removeEntry(cv, sectionId, entryId),
           restore: (entry, index) => (cv) => insertEntry(cv, sectionId, entry, index),
         }),
       move: (entryId, toIndex) => void edit((cv) => moveEntry(cv, sectionId, entryId, toIndex)),
     }),
-    [edit, sectionId],
+    [edit, sectionId, noun],
   )
 }
 

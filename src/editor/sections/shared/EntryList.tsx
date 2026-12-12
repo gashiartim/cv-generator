@@ -12,6 +12,12 @@ type EntryListProps<Entry extends { id: string }> = {
   entries: Entry[]
   /** The text of the add button, for example "Add experience". */
   addLabel: string
+  /**
+   * What one entry is called in the button names and messages, in lower case,
+   * for example "skill group": "Delete skill group 1 (Frontend)", "Skill group
+   * deleted". Use the noun of `addLabel`. The default is "entry".
+   */
+  noun?: string
   /** The text when the list is empty. */
   emptyText: string
   /** The title of one entry in its header, for example "Engineer, Acme". */
@@ -33,15 +39,17 @@ export function EntryList<Entry extends { id: string }>({
   sectionId,
   entries,
   addLabel,
+  noun = 'entry',
   emptyText,
   entryTitle,
   entrySubtitle,
   renderEntry,
 }: EntryListProps<Entry>) {
-  const actions = useEntryListActions(sectionId)
+  const messageNoun = noun.charAt(0).toUpperCase() + noun.slice(1)
+  const actions = useEntryListActions(sectionId, messageNoun)
   const list = useReorderableList({
     items: entries,
-    noun: 'Entry',
+    noun: messageNoun,
     onAdd: () => actions.add(),
     onRemove: actions.remove,
     onMove: actions.move,
@@ -55,7 +63,7 @@ export function EntryList<Entry extends { id: string }>({
         <ol className="flex flex-col gap-3">
           {entries.map((entry, index) => {
             const title = entryTitle(entry, index)
-            const itemLabel = `entry ${index + 1} (${title})`
+            const itemLabel = `${noun} ${index + 1} (${title})`
             return (
               <li
                 key={entry.id}

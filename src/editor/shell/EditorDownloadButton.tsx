@@ -1,6 +1,5 @@
 import { useCallback } from 'react'
-import { useAnalytics } from '~/app/analytics'
-import { useDownloadServices } from '~/app/app-services'
+import { useAnalytics, useDownloadServices } from '~/app/app-services'
 import { useCVSelector } from '~/editor/state/editor-store-context'
 import { primaryButtonClass } from '~/ui/styles'
 import { DownloadPdfButton, type SavePdf } from '~/preview'

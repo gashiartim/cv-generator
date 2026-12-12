@@ -15,9 +15,10 @@ import { EditorStoreProvider } from '~/editor/state/editor-store-context'
 function setup(prepare: (cv: CV, newId: () => string) => CV) {
   const services = testServices()
   const cv = prepare(createCV({ now: '2026-01-01T00:00:00.000Z', locale: 'en-GB', newId: services.newId }), services.newId)
+  void services.repository.save(cv)
   const store = createEditorStore({ cv, ...services })
   const wrapper = ({ children }: { children: ReactNode }) => <EditorStoreProvider store={store}>{children}</EditorStoreProvider>
-  return { store, wrapper, current: () => store.state.get().cv }
+  return { store, wrapper, current: () => store.state.get().cv, repository: services.repository }
 }
 
 describe('delete actions report what they removed', () => {
@@ -34,7 +35,7 @@ describe('delete actions report what they removed', () => {
     const removal = result.current.remove(second)
     expect(removal).toMatchObject({ noun: 'Entry', index: 1 })
     expect(entriesOf(current(), sectionId)).toHaveLength(1)
-    removal!.restore()
+    expect(removal!.restore()).toBe(true)
     expect(current().sections).toEqual(before.sections)
     expect(result.current.remove('no-such-entry')).toBeNull()
   })
@@ -73,5 +74,38 @@ describe('delete actions report what they removed', () => {
 
     expect(current().sections).toEqual(before.sections)
     expect(current().contactDetails).toEqual(before.contactDetails)
+  })
+
+  it('restore returns false and changes nothing when the item cannot go back', () => {
+    const { wrapper, current } = setup((cv, newId) => {
+      const id = sectionOfType(cv, 'experience').id
+      return addEntry(cv, newId, id)
+    })
+    const sectionId = sectionOfType(current(), 'experience').id
+    const { result } = renderHook(() => ({ entries: useEntryListActions(sectionId), sections: useSectionListActions() }), {
+      wrapper,
+    })
+    const entry = result.current.entries.remove(entriesOf(current(), sectionId)[0]!.id)
+    result.current.sections.remove(sectionId)
+    const before = current()
+    expect(entry!.restore()).toBe(false)
+    expect(current()).toBe(before)
+  })
+
+  it('restore after the editor session ended returns false and saves nothing', async () => {
+    const { wrapper, store, current, repository } = setup((cv, newId) => {
+      const id = sectionOfType(cv, 'experience').id
+      return addEntry(cv, newId, id)
+    })
+    const sectionId = sectionOfType(current(), 'experience').id
+    const { result } = renderHook(() => useEntryListActions(sectionId), { wrapper })
+    const removal = result.current.remove(entriesOf(current(), sectionId)[0]!.id)
+    await store.flush()
+    store.dispose()
+    const stored = await repository.get(current().id)
+
+    expect(removal!.restore()).toBe(false)
+    await store.flush()
+    expect(await repository.get(current().id)).toEqual(stored)
   })
 })

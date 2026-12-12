@@ -1,10 +1,21 @@
-import type { Link } from '~/cv'
+import { isSafeLinkUrl, type Link } from '~/cv'
 
-/** A URL with no scheme gets https, so that the PDF link works. */
+/**
+ * The href of a link in the PDF. A URL with no scheme gets https, so that the
+ * PDF link works. An unsafe URL (for example `javascript:`) gives '' (no link):
+ * the readers of `~/cv` remove such URLs already, and this is the second check,
+ * the one place on the render side.
+ */
 export function linkHref(url: string): string {
   const trimmed = url.trim()
-  if (trimmed === '') return ''
+  if (trimmed === '' || !isSafeLinkUrl(trimmed)) return ''
   return /^[a-z][a-z0-9+.-]*:/i.test(trimmed) ? trimmed : `https://${trimmed}`
+}
+
+/** The link of an entry (project, certificate, publication URL), or undefined when there is no safe URL. */
+export function entryLink(url: string): { href: string; text: string } | undefined {
+  const href = linkHref(url)
+  return href ? { href, text: displayUrl(url) } : undefined
 }
 
 /** The URL without scheme, "www." and a trailing slash: "github.com/jane". */

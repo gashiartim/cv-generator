@@ -35,6 +35,10 @@ describe('storage module boundary', () => {
     expect(files.length).toBeGreaterThan(5)
   })
 
+  it('does not import the UI, the editor or the app edge', () => {
+    expect(offenders(/^\s*(import|export)\s[^(;]*?from\s+['"]~\/(ui|editor|app)(\/|['"])/m)).toEqual([])
+  })
+
   it('does not depend on React or the PDF library', () => {
     expect(offenders(/from ['"](react(-dom)?|@react-pdf\/[^'"]*)(\/[^'"]*)?['"]/)).toEqual([])
   })
