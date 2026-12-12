@@ -86,6 +86,21 @@ To add a section type to the render module: write `sections/<type>.tsx` and add 
 
 Tests render in Node with `createNodeRenderer()` (`render/testing/`) and read the PDF with pdf.js (`readPdf`). The Preview hook and button tests (`preview/preview-hooks.test.tsx`) use fakes of `CVRenderer` and `PdfReader` and a per-file DOM environment (`// @vitest-environment happy-dom`, Testing Library); the default environment stays Node.
 
+### Storage (`src/storage`)
+
+Saved CVs in IndexedDB, behind a small interface. No React. Import from `~/storage` (`index.ts`). `module-boundary.test.ts` checks the rules below.
+
+- `cv-repository.ts` — the interface: `CVReader` (`list`, `get`), `CVWriter` (`save`, `delete`), `CVCreator` (`create`: insert only, returns `'created' | 'exists'`, never replaces a record, also not an unreadable one), and `CVRepository` (all three). Depend on the smallest of these types that you need, not on an implementation. `list` gives the most recently updated CV first (`list-order.ts`). `delete` returns the removed CV: to undo the delete, `save` it again. A resolved write means the change is committed.
+- `stored-cv.ts` — `readStoredCV` reads each stored record through `migrateCV`. Corrupt, unknown or newer data is left out of `list` and gives null from `get`; it never throws. The repositories take a `StoredCVContext` (`now()`, `newId`, `locale`).
+- `indexeddb/` — the only IndexedDB code: `openCVDatabase(factory, { deadline })` (database `craftcv`, store `cvs`, key `id`) and `IndexedDBCVRepository`. To change the schema, append a step to `UPGRADES`; the version is the number of steps. The injected `deadline` rejects a stuck open with `CVDatabaseTimeoutError`.
+- `in-memory-cv-repository.ts` — `InMemoryCVRepository`, for tests and code that needs no browser.
+- `legacy-cv-move.ts` — `moveLegacyCV({ source, repository, context })` moves the old `localStorage` CV (`craftcv:state`) into the repository with `create`. The CV id comes from a fingerprint of the old text (`legacyCVId`): the same text is never saved twice (also from two tabs at the same time), and changed text from a tab of the old version becomes a new CV. It removes the old key only after the new CV is read back, and only when the key still holds the moved text. It is safe to run on each start and never throws. `repository` needs only `get` and `create`; `source` is any `Pick<Storage, 'getItem' | 'removeItem'>`.
+- `persistent-storage.ts` — `requestPersistentStorage(manager)` asks for persistent storage (ADR 0001). Never throws.
+- `browser-storage.ts` — the edge: `startBrowserStorage()` is the only code that uses `indexedDB`, `localStorage` and `navigator`. It opens the repository, moves the old CV and asks for persistent storage. Call it in the browser only (not in a loader or in server code).
+- Tests: `testing/cv-repository-contract.ts` is one contract suite that runs against both implementations (IndexedDB through `fake-indexeddb`). A new implementation must pass it.
+
+The old UI (`src/store`) still reads `craftcv:state`. Do not call `startBrowserStorage` until the new editor (#7) replaces the old store: the move removes that key.
+
 ### Builder steps
 
 - `src/components/builder/steps.ts` is the source of truth for step order and paths. `StepNav` and the next/previous logic use it. After the last step, "next" goes to `/preview`.

@@ -1,0 +1,41 @@
+import type { CV } from '~/cv'
+
+/**
+ * Reads saved CVs. Stored data that is corrupt, of an unknown version or of a
+ * newer version is not returned: `list` leaves it out and `get` gives null.
+ * Stored CVs of an older schema version come back migrated to the current one.
+ * The returned CVs are copies: a change to them does not change the store.
+ */
+export interface CVReader {
+  /** All readable CVs, the most recently updated first. */
+  list(): Promise<CV[]>
+  get(id: string): Promise<CV | null>
+}
+
+/**
+ * Changes saved CVs. The promise resolves only after the change is
+ * committed, so a resolved `save` confirms that the CV is stored.
+ */
+export interface CVWriter {
+  /** Adds the CV, or replaces the stored CV with the same id. Stores a copy. */
+  save(cv: CV): Promise<void>
+  /**
+   * Removes the CV and returns it (null when there was no readable CV with
+   * this id). To undo the delete, save the returned CV again.
+   */
+  delete(id: string): Promise<CV | null>
+}
+
+/**
+ * Adds a CV only when no record has its id. It never replaces a stored
+ * record, also not one that cannot be read (for example data of a newer
+ * version). The promise resolves only after the change is committed.
+ */
+export interface CVCreator {
+  create(cv: CV): Promise<CreateResult>
+}
+
+/** `exists`: a record with this id is stored, and it is not changed. */
+export type CreateResult = 'created' | 'exists'
+
+export interface CVRepository extends CVReader, CVWriter, CVCreator {}
