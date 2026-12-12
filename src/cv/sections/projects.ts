@@ -1,6 +1,5 @@
 import type { Bullet } from '~/cv/model/bullet'
 import type { CVDate, EndDate } from '~/cv/model/cv-date'
-import { createId } from '~/cv/model/id'
 import type { RichText } from '~/cv/model/rich-text'
 import { isRecord, readId, readString } from '~/cv/read/guards'
 import { readBullets, readDate, readEndDate, readRichText } from '~/cv/read/read-parts'
@@ -20,8 +19,8 @@ export type ProjectEntry = {
 export const projectsSection = defineEntryListSection({
   type: 'projects',
   defaultTitle: 'Projects',
-  createEntry: (): ProjectEntry => ({
-    id: createId(),
+  createEntry: (newId): ProjectEntry => ({
+    id: newId(),
     name: '',
     role: '',
     url: '',
@@ -30,17 +29,17 @@ export const projectsSection = defineEntryListSection({
     paragraph: [],
     bullets: [],
   }),
-  readEntry: (raw): ProjectEntry | null =>
+  readEntry: (raw, newId): ProjectEntry | null =>
     isRecord(raw)
       ? {
-          id: readId(raw.id),
+          id: readId(raw.id, newId),
           name: readString(raw.name),
           role: readString(raw.role),
           url: readString(raw.url),
           startDate: readDate(raw.startDate),
           endDate: readEndDate(raw.endDate),
           paragraph: readRichText(raw.paragraph),
-          bullets: readBullets(raw.bullets),
+          bullets: readBullets(raw.bullets, newId),
         }
       : null,
 })

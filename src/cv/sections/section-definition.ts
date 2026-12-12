@@ -1,3 +1,4 @@
+import type { IdFactory } from '~/cv/model/id'
 import { field, readList } from '~/cv/read/guards'
 
 export type WithId = { id: string }
@@ -9,7 +10,7 @@ export interface SectionDefinition<Type extends string, Content> {
   readonly defaultTitle: string
   createContent(): Content
   /** Reads stored content of unknown shape. Never throws. */
-  readContent(raw: unknown): Content
+  readContent(raw: unknown, newId: IdFactory): Content
 }
 
 export type EntryListContent<Entry extends WithId> = { entries: Entry[] }
@@ -20,15 +21,15 @@ export interface EntryListSectionDefinition<
   Entry extends WithId,
   Content extends EntryListContent<Entry> = EntryListContent<Entry>,
 > extends SectionDefinition<Type, Content> {
-  createEntry(): Entry
+  createEntry(newId: IdFactory): Entry
 }
 
 type EntryListSpec<Type extends string, Entry extends WithId> = {
   type: Type
   defaultTitle: string
-  createEntry(): Entry
+  createEntry(newId: IdFactory): Entry
   /** Reads one stored entry of unknown shape. Returns null when it is not an entry. */
-  readEntry(raw: unknown): Entry | null
+  readEntry(raw: unknown, newId: IdFactory): Entry | null
 }
 
 export function defineEntryListSection<Type extends string, Entry extends WithId>(
@@ -39,7 +40,7 @@ export function defineEntryListSection<Type extends string, Entry extends WithId
     defaultTitle: spec.defaultTitle,
     createEntry: spec.createEntry,
     createContent: () => ({ entries: [] }),
-    readContent: (raw) => ({ entries: readList(field(raw, 'entries'), spec.readEntry) }),
+    readContent: (raw, newId) => ({ entries: readList(field(raw, 'entries'), (entry) => spec.readEntry(entry, newId)) }),
   }
 }
 

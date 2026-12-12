@@ -20,7 +20,7 @@ function cvWithThreeJobs(): { cv: CV; sectionId: string; ids: string[] } {
   cv = addEntry(addEntry(addEntry(cv, sectionId), sectionId), sectionId)
   const ids = entriesOf(cv, sectionId).map((entry) => entry.id)
   ids.forEach((id, index) => {
-    cv = updateEntry<'experience'>(cv, sectionId, id, { company: `Company ${index + 1}` })
+    cv = updateEntry(cv, sectionId, 'experience', id, { company: `Company ${index + 1}` })
   })
   return { cv: deepFreeze(cv), sectionId, ids }
 }
@@ -47,7 +47,7 @@ describe('entry operations', () => {
   it('updates the fields of one entry and keeps its id', () => {
     const { cv, sectionId, ids } = cvWithThreeJobs()
 
-    const updated = updateEntry<'experience'>(cv, sectionId, ids[1]!, {
+    const updated = updateEntry(cv, sectionId, 'experience', ids[1]!, {
       role: 'Engineer',
       startDate: monthYear(2020, 1),
       endDate: PRESENT,
@@ -66,9 +66,26 @@ describe('entry operations', () => {
   it('cannot change the id of an entry', () => {
     const { cv, sectionId, ids } = cvWithThreeJobs()
 
-    const updated = updateEntry(cv, sectionId, ids[0]!, { id: 'other' } as never)
+    const updated = updateEntry(cv, sectionId, 'experience', ids[0]!, { id: 'other' } as never)
 
     expect(entriesOf(updated, sectionId)[0]?.id).toBe(ids[0])
+  })
+
+  it('does nothing when the section has a different type', () => {
+    const base = blankCV()
+    const educationId = sectionOfType(base, 'education').id
+    const withEntry = addEntry(base, educationId)
+    const entryId = entriesOf(withEntry, educationId)[0]!.id
+    const cv = deepFreeze(withEntry)
+
+    expect(updateEntry(cv, educationId, 'experience', entryId, { role: 'Engineer' })).toBe(cv)
+  })
+
+  it('returns the same CV when the values do not change', () => {
+    const { cv, sectionId, ids } = cvWithThreeJobs()
+
+    expect(updateEntry(cv, sectionId, 'experience', ids[0]!, { company: 'Company 1' })).toBe(cv)
+    expect(updateEntry(cv, sectionId, 'experience', ids[0]!, {})).toBe(cv)
   })
 
   it('removes an entry', () => {
@@ -100,7 +117,7 @@ describe('entry operations', () => {
     const { cv, sectionId } = cvWithThreeJobs()
 
     expect(addEntry(cv, 'missing')).toBe(cv)
-    expect(updateEntry(cv, sectionId, 'missing', {})).toBe(cv)
+    expect(updateEntry(cv, sectionId, 'experience', 'missing', {})).toBe(cv)
     expect(removeEntry(cv, sectionId, 'missing')).toBe(cv)
     expect(moveEntry(cv, 'missing', 'missing', 0)).toBe(cv)
     expect(duplicateEntry(cv, sectionId, 'missing')).toBe(cv)

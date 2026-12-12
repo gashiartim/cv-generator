@@ -1,4 +1,4 @@
-import { createId } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import type { RichText } from '~/cv/model/rich-text'
 
 export type Bullet = {
@@ -6,6 +6,6 @@ export type Bullet = {
   text: RichText
 }
 
-export function createBullet(text: RichText = []): Bullet {
-  return { id: createId(), text }
+export function createBullet(newId: IdFactory, text: RichText = []): Bullet {
+  return { id: newId(), text }
 }

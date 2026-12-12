@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest'
 import { legacyV1State } from '~/cv/migrations/legacy-fixtures'
 import { v1ToV2 } from '~/cv/migrations/v1-to-v2'
-import { deepFreeze, NOW } from '~/cv/testing/test-helpers'
+import { deepFreeze, NOW, testContext } from '~/cv/testing/test-helpers'
 
-const context = { now: NOW }
+const context = testContext()
 
 describe('migration v1 → v2', () => {
   it('converts string skills to technical skill objects', () => {

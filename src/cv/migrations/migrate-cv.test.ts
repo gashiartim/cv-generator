@@ -9,9 +9,9 @@ import {
   type Migration,
 } from '~/cv'
 import { legacyV1State, legacyV2State } from '~/cv/migrations/legacy-fixtures'
-import { blankCV, NOW, sectionOfType } from '~/cv/testing/test-helpers'
+import { blankCV, NOW, sectionOfType, sequentialIds, testContext } from '~/cv/testing/test-helpers'
 
-const context = { now: NOW, locale: 'en-US' }
+const context = testContext('en-US')
 
 function migrated(raw: unknown): CV {
   const result = migrateCV(raw, context)
@@ -43,6 +43,12 @@ describe('migrateCV', () => {
     expect(sectionOfType(cv, 'skills').content).toMatchObject({
       entries: [{ name: 'Technical skills', skills: [{ name: 'React' }, { name: 'TypeScript' }] }],
     })
+  })
+
+  it('gives the same result for the same input and id factory', () => {
+    const run = () => migrateCV({ version: 2, state: legacyV2State }, { ...context, newId: sequentialIds() })
+
+    expect(run()).toEqual(run())
   })
 
   it('reads the bare old state (no wrapper) as version 1', () => {

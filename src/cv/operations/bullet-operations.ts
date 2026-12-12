@@ -1,8 +1,10 @@
 import { createBullet, type Bullet } from '~/cv/model/bullet'
 import type { CV } from '~/cv/model/cv'
+import { createId, type IdFactory } from '~/cv/model/id'
 import type { RichText } from '~/cv/model/rich-text'
 import { mapEntries } from '~/cv/operations/entry-operations'
 import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { patch } from '~/cv/operations/patch'
 import type { WithId } from '~/cv/sections/section-definition'
 
 type EntryWithBullets = WithId & { bullets: Bullet[] }
@@ -19,19 +21,24 @@ function mapBullets(cv: CV, sectionId: string, entryId: string, update: (bullets
   return mapEntries(cv, sectionId, (entries) =>
     replaceById(entries, entryId, (entry) => {
       if (!hasBullets(entry)) return entry
-      const bullets = update(entry.bullets)
-      return bullets === entry.bullets ? entry : { ...entry, bullets }
+      return patch(entry, { bullets: update(entry.bullets) })
     }),
   )
 }
 
-export function addBullet(cv: CV, sectionId: string, entryId: string, text: RichText = []): CV {
-  return mapBullets(cv, sectionId, entryId, (bullets) => append(bullets, createBullet(text)))
+export function addBullet(
+  cv: CV,
+  sectionId: string,
+  entryId: string,
+  text: RichText = [],
+  newId: IdFactory = createId,
+): CV {
+  return mapBullets(cv, sectionId, entryId, (bullets) => append(bullets, createBullet(newId, text)))
 }
 
 export function updateBullet(cv: CV, sectionId: string, entryId: string, bulletId: string, text: RichText): CV {
   return mapBullets(cv, sectionId, entryId, (bullets) =>
-    replaceById(bullets, bulletId, (bullet) => ({ ...bullet, text })),
+    replaceById(bullets, bulletId, (bullet) => patch(bullet, { text })),
   )
 }
 

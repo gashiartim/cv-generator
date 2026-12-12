@@ -1,5 +1,6 @@
 import type { ContactDetails, Link, Photo } from '~/cv/model/contact-details'
 import { CURRENT_SCHEMA_VERSION, DEFAULT_CV_NAME, type CV } from '~/cv/model/cv'
+import type { IdFactory } from '~/cv/model/id'
 import { defaultPaperSize, PAPER_SIZES } from '~/cv/model/paper-size'
 import {
   DEFAULT_STYLE_OPTIONS,
@@ -16,12 +17,16 @@ import {
   readOneOf,
   readString,
 } from '~/cv/read/guards'
+import { isSafeImageDataUrl, isSafeLinkUrl } from '~/cv/read/safe-url'
+import { withUniqueIds } from '~/cv/read/unique-ids'
 import { getSectionDefinition, type Section } from '~/cv/sections/registry'
 
 export type ReadContext = {
   /** ISO 8601 timestamp, used when stored timestamps are missing. */
   now: string
   locale?: string
+  /** Makes ids for parts that have no id or a repeated id. */
+  newId: IdFactory
 }
 
 function readNonEmptyString(value: unknown, fallback: string): string {
@@ -44,18 +49,19 @@ function readStyleOptions(raw: unknown): StyleOptions {
   }
 }
 
-function readLink(raw: unknown): Link | null {
+function readLink(raw: unknown, newId: IdFactory): Link | null {
   if (!isRecord(raw)) return null
-  return { id: readId(raw.id), url: readString(raw.url), label: readString(raw.label) }
+  const url = readString(raw.url)
+  return { id: readId(raw.id, newId), url: isSafeLinkUrl(url) ? url : '', label: readString(raw.label) }
 }
 
 function readPhoto(raw: unknown): Photo | null {
-  return isRecord(raw) && typeof raw.dataUrl === 'string' && raw.dataUrl !== ''
+  return isRecord(raw) && typeof raw.dataUrl === 'string' && isSafeImageDataUrl(raw.dataUrl)
     ? { dataUrl: raw.dataUrl }
     : null
 }
 
-function readContactDetails(raw: unknown): ContactDetails {
+function readContactDetails(raw: unknown, newId: IdFactory): ContactDetails {
   const record = isRecord(raw) ? raw : {}
   return {
     name: readString(record.name),
@@ -63,36 +69,38 @@ function readContactDetails(raw: unknown): ContactDetails {
     email: readString(record.email),
     phone: readString(record.phone),
     location: readString(record.location),
-    links: readList(record.links, readLink),
+    links: readList(record.links, (link) => readLink(link, newId)),
     photo: readPhoto(record.photo),
     showPhoto: readBoolean(record.showPhoto, false),
   }
 }
 
-function readSection(raw: unknown): Section | null {
+function readSection(raw: unknown, newId: IdFactory): Section | null {
   if (!isRecord(raw)) return null
   const definition = getSectionDefinition(readString(raw.type))
   if (!definition) return null
   return {
-    id: readId(raw.id),
+    id: readId(raw.id, newId),
     type: definition.type,
     title: readString(raw.title, definition.defaultTitle),
     visible: readBoolean(raw.visible, true),
-    content: definition.readContent(raw.content),
+    content: definition.readContent(raw.content, newId),
   } as Section
 }
 
 /**
  * Reads a CV of the current schema version from data of unknown shape.
  * Missing or bad fields get default values; sections of an unknown type and
- * entries that are not objects are dropped. Returns null when the data is not
- * an object. Never throws.
+ * entries that are not objects are dropped; unsafe URLs are removed; a
+ * repeated id gets a new id. Returns null when the data is not an object.
+ * Never throws.
  */
 export function readCV(raw: unknown, context: ReadContext): CV | null {
   if (!isRecord(raw)) return null
+  const { newId } = context
   const createdAt = readNonEmptyString(raw.createdAt, context.now)
-  return {
-    id: readId(raw.id),
+  const cv: CV = {
+    id: readId(raw.id, newId),
     name: readString(raw.name, DEFAULT_CV_NAME),
     schemaVersion: CURRENT_SCHEMA_VERSION,
     createdAt,
@@ -101,7 +109,8 @@ export function readCV(raw: unknown, context: ReadContext): CV | null {
     templateId: readNonEmptyString(raw.templateId, DEFAULT_TEMPLATE_ID),
     styleOptions: readStyleOptions(raw.styleOptions),
     paperSize: readOneOf(raw.paperSize, PAPER_SIZES, defaultPaperSize(context.locale)),
-    contactDetails: readContactDetails(raw.contactDetails),
-    sections: readList(raw.sections, readSection),
+    contactDetails: readContactDetails(raw.contactDetails, newId),
+    sections: readList(raw.sections, (section) => readSection(section, newId)),
   }
+  return withUniqueIds(cv, newId)
 }

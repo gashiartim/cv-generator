@@ -21,8 +21,8 @@ describe('skills', () => {
     const sectionId = sectionOfType(cv, 'skills').id
     cv = addEntry(addEntry(cv, sectionId), sectionId)
     const [frontend, backend] = entriesOf(cv, sectionId).map((group) => group.id)
-    cv = updateEntry<'skills'>(cv, sectionId, frontend!, { name: 'Frontend' })
-    cv = updateEntry<'skills'>(cv, sectionId, backend!, { name: 'Backend' })
+    cv = updateEntry(cv, sectionId, 'skills', frontend!, { name: 'Frontend' })
+    cv = updateEntry(cv, sectionId, 'skills', backend!, { name: 'Backend' })
     for (const name of ['React', 'CSS', 'TypeScript']) cv = addSkill(cv, sectionId, frontend!, name)
     return { cv: deepFreeze(cv), sectionId, groupId: frontend!, otherGroupId: backend! }
   }
@@ -78,7 +78,7 @@ describe('languages', () => {
     const sectionId = base.sections.at(-1)!.id
     const withEntry = addEntry(base, sectionId)
     const entryId = entriesOf(withEntry, sectionId)[0]!.id
-    const cv = deepFreeze(updateEntry<'languages'>(withEntry, sectionId, entryId, { name: 'German', level: 'fluent' }))
+    const cv = deepFreeze(updateEntry(withEntry, sectionId, 'languages', entryId, { name: 'German', level: 'fluent' }))
 
     expect(entriesOf(cv, sectionId)[0]).toMatchObject({ name: 'German', level: 'fluent' })
     expect(sectionById(cv, sectionId).content).toMatchObject({ showCefr: false })

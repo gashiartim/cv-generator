@@ -1,5 +1,7 @@
 import type { CV } from '~/cv/model/cv'
+import { createId, type IdFactory } from '~/cv/model/id'
 import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { patch } from '~/cv/operations/patch'
 import { updateSectionContent } from '~/cv/operations/section-access'
 import { createSkill, type Skill } from '~/cv/sections/skills'
 
@@ -10,20 +12,17 @@ import { createSkill, type Skill } from '~/cv/sections/skills'
  */
 function mapSkills(cv: CV, sectionId: string, groupId: string, update: (skills: Skill[]) => Skill[]): CV {
   return updateSectionContent(cv, sectionId, 'skills', (content) => {
-    const entries = replaceById(content.entries, groupId, (group) => {
-      const skills = update(group.skills)
-      return skills === group.skills ? group : { ...group, skills }
-    })
-    return entries === content.entries ? content : { ...content, entries }
+    const entries = replaceById(content.entries, groupId, (group) => patch(group, { skills: update(group.skills) }))
+    return patch(content, { entries })
   })
 }
 
-export function addSkill(cv: CV, sectionId: string, groupId: string, name = ''): CV {
-  return mapSkills(cv, sectionId, groupId, (skills) => append(skills, createSkill(name)))
+export function addSkill(cv: CV, sectionId: string, groupId: string, name = '', newId: IdFactory = createId): CV {
+  return mapSkills(cv, sectionId, groupId, (skills) => append(skills, createSkill(newId, name)))
 }
 
 export function renameSkill(cv: CV, sectionId: string, groupId: string, skillId: string, name: string): CV {
-  return mapSkills(cv, sectionId, groupId, (skills) => replaceById(skills, skillId, (skill) => ({ ...skill, name })))
+  return mapSkills(cv, sectionId, groupId, (skills) => replaceById(skills, skillId, (skill) => patch(skill, { name })))
 }
 
 export function removeSkill(cv: CV, sectionId: string, groupId: string, skillId: string): CV {

@@ -1,6 +1,5 @@
 import type { Bullet } from '~/cv/model/bullet'
 import type { CVDate, EndDate } from '~/cv/model/cv-date'
-import { createId } from '~/cv/model/id'
 import type { RichText } from '~/cv/model/rich-text'
 import { isRecord, readId, readString } from '~/cv/read/guards'
 import { readBullets, readDate, readEndDate, readRichText } from '~/cv/read/read-parts'
@@ -23,8 +22,8 @@ export type EducationEntry = {
 export const educationSection = defineEntryListSection({
   type: 'education',
   defaultTitle: 'Education',
-  createEntry: (): EducationEntry => ({
-    id: createId(),
+  createEntry: (newId): EducationEntry => ({
+    id: newId(),
     degree: '',
     field: '',
     school: '',
@@ -35,10 +34,10 @@ export const educationSection = defineEntryListSection({
     paragraph: [],
     bullets: [],
   }),
-  readEntry: (raw): EducationEntry | null =>
+  readEntry: (raw, newId): EducationEntry | null =>
     isRecord(raw)
       ? {
-          id: readId(raw.id),
+          id: readId(raw.id, newId),
           degree: readString(raw.degree),
           field: readString(raw.field),
           school: readString(raw.school),
@@ -47,7 +46,7 @@ export const educationSection = defineEntryListSection({
           endDate: readEndDate(raw.endDate),
           grade: readString(raw.grade),
           paragraph: readRichText(raw.paragraph),
-          bullets: readBullets(raw.bullets),
+          bullets: readBullets(raw.bullets, newId),
         }
       : null,
 })

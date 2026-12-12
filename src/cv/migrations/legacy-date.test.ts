@@ -1,5 +1,6 @@
 import { describe, expect, it } from 'vitest'
-import { monthYear, parseLegacyDate, parseLegacyEndDate, PRESENT } from '~/cv'
+import { monthYear, PRESENT } from '~/cv'
+import { parseLegacyDate, parseLegacyEndDate } from '~/cv/migrations/legacy-date'
 
 describe('parseLegacyDate', () => {
   it.each([

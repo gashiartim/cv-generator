@@ -1,5 +1,4 @@
 import type { CVDate } from '~/cv/model/cv-date'
-import { createId } from '~/cv/model/id'
 import { isRecord, readId, readString } from '~/cv/read/guards'
 import { readDate } from '~/cv/read/read-parts'
 import { defineEntryListSection } from '~/cv/sections/section-definition'
@@ -18,8 +17,8 @@ export type PublicationEntry = {
 export const publicationsSection = defineEntryListSection({
   type: 'publications',
   defaultTitle: 'Publications',
-  createEntry: (): PublicationEntry => ({
-    id: createId(),
+  createEntry: (newId): PublicationEntry => ({
+    id: newId(),
     title: '',
     authors: '',
     venue: '',
@@ -27,10 +26,10 @@ export const publicationsSection = defineEntryListSection({
     doi: '',
     url: '',
   }),
-  readEntry: (raw): PublicationEntry | null =>
+  readEntry: (raw, newId): PublicationEntry | null =>
     isRecord(raw)
       ? {
-          id: readId(raw.id),
+          id: readId(raw.id, newId),
           title: readString(raw.title),
           authors: readString(raw.authors),
           venue: readString(raw.venue),

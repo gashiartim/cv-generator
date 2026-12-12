@@ -1,6 +1,8 @@
 import type { CV } from '~/cv/model/cv'
+import { createId, type IdFactory } from '~/cv/model/id'
 import { cloneWithNewIds } from '~/cv/operations/clone-with-new-ids'
 import { append, duplicateById, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { patch } from '~/cv/operations/patch'
 import { mapSection } from '~/cv/operations/section-access'
 import { getSectionDefinition, type Section, type SectionContentOf } from '~/cv/sections/registry'
 import { hasEntryFactory, type WithId } from '~/cv/sections/section-definition'
@@ -19,42 +21,48 @@ function hasEntryList(content: unknown): content is { entries: WithId[] } {
   return typeof content === 'object' && content !== null && Array.isArray((content as { entries?: unknown }).entries)
 }
 
+function withEntries(section: Section, update: (entries: WithId[]) => WithId[]): Section {
+  if (!hasEntryList(section.content)) return section
+  const entries = update(section.content.entries)
+  if (entries === section.content.entries) return section
+  return { ...section, content: { ...section.content, entries } } as Section
+}
+
 /**
  * Changes the entry list of one section. Nothing changes when the section does
  * not exist or has no entry list.
  */
 export function mapEntries(cv: CV, sectionId: string, update: (entries: WithId[]) => WithId[]): CV {
-  return mapSection(cv, sectionId, (section) => {
-    if (!hasEntryList(section.content)) return section
-    const entries = update(section.content.entries)
-    if (entries === section.content.entries) return section
-    return { ...section, content: { ...section.content, entries } } as Section
-  })
+  return mapSection(cv, sectionId, (section) => withEntries(section, update))
 }
 
 /** Adds an empty entry of the section type at the end. */
-export function addEntry(cv: CV, sectionId: string): CV {
+export function addEntry(cv: CV, sectionId: string, newId: IdFactory = createId): CV {
   return mapSection(cv, sectionId, (section) => {
     const definition = getSectionDefinition(section.type)
-    if (!definition || !hasEntryFactory(definition) || !hasEntryList(section.content)) return section
-    const entries = append(section.content.entries, definition.createEntry())
-    return { ...section, content: { ...section.content, entries } } as Section
+    if (!definition || !hasEntryFactory(definition)) return section
+    return withEntries(section, (entries) => append(entries, definition.createEntry(newId)))
   })
 }
 
 /**
- * Changes fields of one entry. Set the type parameter to get the fields of
- * that section type, for example `updateEntry<'experience'>(...)`.
+ * Changes fields of one entry. The type names the section type and sets the
+ * fields that the changes can have. Nothing changes when the section has a
+ * different type.
  */
-export function updateEntry<Type extends EntryListSectionType = EntryListSectionType>(
+export function updateEntry<Type extends EntryListSectionType>(
   cv: CV,
   sectionId: string,
+  type: Type,
   entryId: string,
-  patch: EntryPatch<Type>,
+  changes: EntryPatch<Type>,
 ): CV {
-  return mapEntries(cv, sectionId, (entries) =>
-    replaceById(entries, entryId, (entry) => ({ ...entry, ...patch, id: entry.id })),
-  )
+  return mapSection(cv, sectionId, (section) => {
+    if (section.type !== type) return section
+    return withEntries(section, (entries) =>
+      replaceById(entries, entryId, (entry) => patch(entry, { ...changes, id: entry.id })),
+    )
+  })
 }
 
 export function removeEntry(cv: CV, sectionId: string, entryId: string): CV {
@@ -66,6 +74,8 @@ export function moveEntry(cv: CV, sectionId: string, entryId: string, toIndex: n
 }
 
 /** Inserts a copy (with new ids) directly after the entry. */
-export function duplicateEntry(cv: CV, sectionId: string, entryId: string): CV {
-  return mapEntries(cv, sectionId, (entries) => duplicateById(entries, entryId, (entry) => cloneWithNewIds(entry)))
+export function duplicateEntry(cv: CV, sectionId: string, entryId: string, newId: IdFactory = createId): CV {
+  return mapEntries(cv, sectionId, (entries) =>
+    duplicateById(entries, entryId, (entry) => cloneWithNewIds(entry, newId)),
+  )
 }

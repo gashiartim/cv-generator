@@ -2,9 +2,9 @@ import { describe, expect, it } from 'vitest'
 import { monthYear, PRESENT, readCV, type CV } from '~/cv'
 import { legacyV2State } from '~/cv/migrations/legacy-fixtures'
 import { v2ToV3 } from '~/cv/migrations/v2-to-v3'
-import { deepFreeze, NOW, sectionOfType, withoutIds } from '~/cv/testing/test-helpers'
+import { deepFreeze, NOW, sectionOfType, withoutIds, testContext } from '~/cv/testing/test-helpers'
 
-const context = { now: NOW, locale: 'de-DE' }
+const context = testContext('de-DE')
 
 function migrate(state: unknown): CV {
   return v2ToV3.migrate(deepFreeze(structuredClone(state)), context) as CV

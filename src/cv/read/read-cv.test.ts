@@ -1,8 +1,8 @@
 import { describe, expect, it } from 'vitest'
-import { addEntry, addLink, addSection, CURRENT_SCHEMA_VERSION, readCV, sectionDefinitions } from '~/cv'
-import { blankCV, entriesOf, NOW } from '~/cv/testing/test-helpers'
+import { addEntry, addLink, addSection, CURRENT_SCHEMA_VERSION, readCV, removeEntry, sectionDefinitions } from '~/cv'
+import { blankCV, entriesOf, NOW, sequentialIds, testContext } from '~/cv/testing/test-helpers'
 
-const context = { now: NOW, locale: 'en-US' }
+const context = testContext('en-US')
 
 describe('readCV', () => {
   it('reads a valid CV back unchanged', () => {
@@ -67,7 +67,7 @@ describe('readCV', () => {
           {
             id: 's2',
             type: 'experience',
-            content: { entries: [null, 3, { id: 'e1', company: 'Acme', bullets: ['Shipped', 4, { text: 'x' }] }] },
+            content: { entries: [null, 3, { id: 'e1', company: 'Acme', bullets: ['Shipped', 4, { text: [{ text: 'x' }] }] }] },
           },
         ],
       },
@@ -78,13 +78,10 @@ describe('readCV', () => {
     expect(cv?.sections[0]).toMatchObject({ id: 's2', type: 'experience', title: 'Experience', visible: true })
     const [entry] = entriesOf(cv!, 's2')
     expect(entry).toMatchObject({ id: 'e1', company: 'Acme', role: '', startDate: null, endDate: null, paragraph: [] })
-    expect((entry?.bullets as { text: unknown }[]).map((bullet) => bullet.text)).toEqual([
-      [{ text: 'Shipped' }],
-      [{ text: 'x' }],
-    ])
+    expect((entry?.bullets as { text: unknown }[]).map((bullet) => bullet.text)).toEqual([[{ text: 'x' }]])
   })
 
-  it('reads bad dates as no date, free-text dates as dates, and bad language levels as Intermediate', () => {
+  it('reads bad dates and old free-text dates as no date, and bad language levels as Intermediate', () => {
     const cv = readCV(
       {
         sections: [
@@ -106,7 +103,7 @@ describe('readCV', () => {
 
     expect(entriesOf(cv, 'e').map(({ startDate, endDate }) => ({ startDate, endDate }))).toEqual([
       { startDate: null, endDate: { kind: 'present' } },
-      { startDate: { kind: 'date', year: 2020, month: 3 }, endDate: { kind: 'date', year: 2021, month: null } },
+      { startDate: null, endDate: { kind: 'date', year: 2021, month: null } },
     ])
     expect(entriesOf(cv, 'l')[0]).toMatchObject({ name: 'French', level: 'intermediate' })
     expect(cv.sections[1]?.content).toMatchObject({ showCefr: false })
@@ -127,5 +124,101 @@ describe('readCV', () => {
     )!
 
     expect(cv.sections[0]?.content).toEqual({ text: [{ text: 'A' }, { text: 'B', italic: true }] })
+  })
+
+  it('accepts only the current shape: a plain string is not rich text, a bullet or a skill', () => {
+    const cv = readCV(
+      {
+        sections: [
+          { id: 's', type: 'summary', content: { text: 'plain' } },
+          { id: 'k', type: 'skills', content: { entries: [{ id: 'g', name: 'Web', skills: ['React'] }] } },
+        ],
+      },
+      context,
+    )!
+
+    expect(cv.sections[0]?.content).toEqual({ text: [] })
+    expect(entriesOf(cv, 'k')[0]?.skills).toEqual([])
+  })
+
+  it('gives a repeated id a new id, so a change affects one part only', () => {
+    const cv = readCV(
+      {
+        sections: [
+          {
+            id: 's',
+            type: 'experience',
+            content: { entries: [{ id: 'e', company: 'A' }, { id: 'e', company: 'B' }] },
+          },
+          { id: 's', type: 'summary', content: { text: [] } },
+        ],
+      },
+      context,
+    )!
+
+    const [first, second] = entriesOf(cv, 's')
+    expect(first?.id).toBe('e')
+    expect(second?.id).not.toBe('e')
+    expect(cv.sections[1]?.id).not.toBe('s')
+    expect(entriesOf(removeEntry(cv, 's', 'e'), 's').map((entry) => entry.company)).toEqual(['B'])
+  })
+
+  it('removes unsafe URLs: photo that is not an inline image, link and span schemes other than http, https, mailto', () => {
+    const cv = readCV(
+      {
+        contactDetails: {
+          photo: { dataUrl: 'https://host/pixel.png' },
+          links: [
+            { id: 'a', url: 'javascript:alert(1)' },
+            { id: 'b', url: 'https://jane.dev' },
+            { id: 'c', url: 'mailto:jane@example.com' },
+            { id: 'd', url: 'jane.dev' },
+            { id: 'e', url: 'file:///etc/passwd' },
+          ],
+        },
+        sections: [
+          {
+            id: 's',
+            type: 'summary',
+            content: {
+              text: [
+                { text: 'x', href: 'javascript:void(0)' },
+                { text: 'y', href: 'HTTPS://ok.dev' },
+              ],
+            },
+          },
+        ],
+      },
+      context,
+    )!
+
+    expect(cv.contactDetails.photo).toBeNull()
+    expect(cv.contactDetails.links.map((link) => link.url)).toEqual([
+      '',
+      'https://jane.dev',
+      'mailto:jane@example.com',
+      'jane.dev',
+      '',
+    ])
+    expect(cv.sections[0]?.content).toEqual({ text: [{ text: 'x' }, { text: 'y', href: 'HTTPS://ok.dev' }] })
+  })
+
+  it.each([
+    ['data:image/png;base64,iVBORw0KGgo=', true],
+    ['data:image/jpeg;base64,/9j/4AAQ', true],
+    ['data:image/webp;base64,UklGRg==', true],
+    ['data:image/svg+xml;base64,PHN2Zz4=', false],
+    ['data:text/html;base64,PGh0bWw+', false],
+    ['data:image/png;base64,"onerror', false],
+  ])('accepts the photo %s: %s', (dataUrl, accepted) => {
+    const cv = readCV({ contactDetails: { photo: { dataUrl } } }, context)!
+
+    expect(cv.contactDetails.photo).toEqual(accepted ? { dataUrl } : null)
+  })
+
+  it('uses the given id factory for missing ids', () => {
+    const cv = readCV({ sections: [{ type: 'summary' }] }, { ...context, newId: sequentialIds() })!
+
+    expect([cv.id, cv.sections[0]?.id]).toEqual(['id-1', 'id-2'])
   })
 })

@@ -1,4 +1,4 @@
-import { createCV, type CV, type Section, type SectionType } from '~/cv'
+import { createCV, createId, type CV, type IdFactory, type Section, type SectionType } from '~/cv'
 
 export const NOW = '2026-01-15T10:00:00.000Z'
 export const LATER = '2026-02-01T08:30:00.000Z'
@@ -12,8 +12,19 @@ export function deepFreeze<T>(value: T): T {
   return value
 }
 
+/** A deterministic id factory: id-1, id-2, ... */
+export function sequentialIds(prefix = 'id'): IdFactory {
+  let next = 0
+  return () => `${prefix}-${++next}`
+}
+
+/** The contexts that read or migrate data in tests. */
+export function testContext(locale?: string) {
+  return { now: NOW, locale, newId: createId }
+}
+
 export function blankCV(): CV {
-  return createCV({ now: NOW, locale: 'en-GB' })
+  return createCV({ now: NOW, locale: 'en-GB', newId: createId })
 }
 
 export function sectionOfType(cv: CV, type: SectionType): Section {

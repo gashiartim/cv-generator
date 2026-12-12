@@ -22,6 +22,19 @@ const FORBIDDEN = [
   { name: 'code outside the CV model', pattern: /from ['"]~\/(?!cv['"/])/ },
 ]
 
+describe('migration steps are frozen snapshots', () => {
+  const steps = sourceFiles(join(MODULE_DIR, 'migrations')).filter((file) => /v\d+-to-v\d+\.ts$/.test(file))
+
+  it('has steps', () => {
+    expect(steps.length).toBeGreaterThan(0)
+  })
+
+  it('imports nothing from the current model or the section types', () => {
+    const offenders = steps.filter((file) => /from ['"]~\/cv\/(model|sections|operations)\//.test(readFileSync(file, 'utf8')))
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('CV model module boundary', () => {
   const files = sourceFiles(MODULE_DIR)
 

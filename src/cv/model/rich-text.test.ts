@@ -21,6 +21,11 @@ describe('rich text', () => {
     ]
 
     expect(toPlainText(richText)).toBe('Built CraftCV fast')
+    expect(normalizeRichText(richText)).toEqual([
+      { text: 'Built ' },
+      { text: 'CraftCV', bold: true, href: 'https://example.com' },
+      { text: ' fast', italic: true },
+    ])
   })
 
   it('tells when text has no visible characters', () => {

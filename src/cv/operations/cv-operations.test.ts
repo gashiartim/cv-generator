@@ -9,6 +9,7 @@ import {
   setTemplate,
   touchCV,
   updateStyleOptions,
+  createId,
 } from '~/cv'
 import { allIds, blankCV, deepFreeze, LATER, sectionOfType, withoutIds } from '~/cv/testing/test-helpers'
 
@@ -53,7 +54,7 @@ describe('duplicateCV', () => {
 
   it('copies all content with new ids everywhere', () => {
     const cv = filledCV()
-    const copy = duplicateCV(cv, { now: LATER })
+    const copy = duplicateCV(cv, { newId: createId, now: LATER })
 
     expect(withoutIds(copy.sections)).toEqual(withoutIds(cv.sections))
     const originalIds = new Set(allIds(cv))
@@ -62,9 +63,9 @@ describe('duplicateCV', () => {
   })
 
   it('names the copy, sets new timestamps and clears the backup time', () => {
-    const copy = duplicateCV(filledCV(), { now: LATER })
+    const copy = duplicateCV(filledCV(), { newId: createId, now: LATER })
 
     expect(copy).toMatchObject({ name: 'My CV (copy)', createdAt: LATER, updatedAt: LATER, lastBackupAt: null })
-    expect(duplicateCV(filledCV(), { now: LATER, name: 'Other' }).name).toBe('Other')
+    expect(duplicateCV(filledCV(), { newId: createId, now: LATER, name: 'Other' }).name).toBe('Other')
   })
 })

@@ -1,4 +1,4 @@
-import { createId } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import { field, isRecord, readBoolean, readId, readList, readOneOf, readString } from '~/cv/read/guards'
 import type { EntryListSectionDefinition } from '~/cv/sections/section-definition'
 
@@ -34,10 +34,10 @@ export type LanguagesContent = {
   showCefr: boolean
 }
 
-function readLanguageEntry(raw: unknown): LanguageEntry | null {
+function readLanguageEntry(raw: unknown, newId: IdFactory): LanguageEntry | null {
   if (!isRecord(raw)) return null
   return {
-    id: readId(raw.id),
+    id: readId(raw.id, newId),
     name: readString(raw.name),
     level: readOneOf(raw.level, LANGUAGE_LEVELS, 'intermediate'),
   }
@@ -46,10 +46,10 @@ function readLanguageEntry(raw: unknown): LanguageEntry | null {
 export const languagesSection: EntryListSectionDefinition<'languages', LanguageEntry, LanguagesContent> = {
   type: 'languages',
   defaultTitle: 'Languages',
-  createEntry: () => ({ id: createId(), name: '', level: 'intermediate' }),
+  createEntry: (newId) => ({ id: newId(), name: '', level: 'intermediate' }),
   createContent: () => ({ entries: [], showCefr: false }),
-  readContent: (raw) => ({
-    entries: readList(field(raw, 'entries'), readLanguageEntry),
+  readContent: (raw, newId) => ({
+    entries: readList(field(raw, 'entries'), (entry) => readLanguageEntry(entry, newId)),
     showCefr: readBoolean(field(raw, 'showCefr'), false),
   }),
 }

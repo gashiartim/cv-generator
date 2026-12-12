@@ -54,13 +54,15 @@ The new CV data shape, all changes to it, and the migration chain. Pure TypeScri
 
 - `model/` — the `CV` type, `createCV`, contact details, dates (year + optional month, `PRESENT`, text for old dates that do not parse), rich text (spans with bold, italic, link), style options, paper size.
 - `sections/` — one module per section type, and `registry.ts`. The `Section` union comes from the registry list.
-- `operations/` — pure change functions: `(cv, ...) => cv`. They never change their input and return the same CV when nothing changes. They do not set timestamps: the caller that saves calls `touchCV(cv, now)`.
-- `read/` — defensive readers. `readCV` reads data of unknown shape and never throws.
-- `migrations/` — the ordered chain of single steps and the runner `migrateCV`. The same runner reads the old `localStorage` data (versions 1 and 2), stored CVs and backup files. It returns `{ ok: true, cv } | { ok: false, reason }` and never throws.
+- `operations/` — pure change functions: `(cv, ...) => cv`. They never change their input. A change to the current value returns the same CV (use `patch` in `operations/patch.ts`). They do not set timestamps: the caller that saves calls `touchCV(cv, now)`.
+- Entry and content types come from the registry: `EntryOf<'experience'>`, `SectionContentOf<'summary'>`. `updateEntry(cv, sectionId, type, entryId, changes)` changes nothing when the section has a different type.
+- `read/` — defensive readers for the current shape only (no legacy parsing). `readCV` never throws, removes unsafe URLs (photo must be an inline PNG/JPEG/WebP data URL; links and spans allow http, https, mailto or no scheme) and gives a repeated id a new id.
+- Ids: `createCV`, `duplicateCV`, `readCV` and `migrateCV` take `newId: IdFactory` in their options. Pass `createId` (it works also when `crypto.randomUUID` does not exist) or a test factory. Operations that make ids take an optional last `newId` argument with `createId` as the default.
+- `migrations/` — the ordered chain of single steps and the runner `migrateCV`. The free-text date parser of the old data is `migrations/legacy-date.ts`. The same runner reads the old `localStorage` data (versions 1 and 2), stored CVs and backup files. It returns `{ ok: true, cv } | { ok: false, reason }` and never throws.
 
 To add a section type: write `sections/<type>.ts` with a `SectionDefinition` (or `defineEntryListSection` for a list of entries), and add it to `sectionDefinitions` in `registry.ts`. Do not add a `switch` on the section type. Templates (render module) must handle the new type.
 
-To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `from: N`, `to: N + 1`), append it to `migrations/migrations.ts`, increase `CURRENT_SCHEMA_VERSION` in `model/cv.ts`, update `readCV` and the defaults, and add a test for the step. Do not change an old step.
+To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `from: N`, `to: N + 1`) and a frozen snapshot type of version N+1 (as `migrations/v3-shape.ts`). Append the step to `migrations/migrations.ts`, increase `CURRENT_SCHEMA_VERSION` in `model/cv.ts`, update `readCV` and the defaults, and add a test for the step. A step must not import from `model/`, `sections/` or `operations/` (`module-boundary.test.ts` checks this). Do not change an old step.
 
 ### Builder steps
 

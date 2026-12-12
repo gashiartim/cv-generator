@@ -1,6 +1,6 @@
 import { createEmptyContactDetails } from '~/cv/model/contact-details'
 import { CURRENT_SCHEMA_VERSION, DEFAULT_CV_NAME, type CV } from '~/cv/model/cv'
-import { createId } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import { defaultPaperSize } from '~/cv/model/paper-size'
 import { createDefaultStyleOptions, DEFAULT_TEMPLATE_ID } from '~/cv/model/style-options'
 import { createSection } from '~/cv/sections/create-section'
@@ -14,12 +14,13 @@ export type CreateCVOptions = {
   /** The browser locale. It selects the default paper size. */
   locale?: string
   name?: string
+  newId: IdFactory
 }
 
 /** A blank CV with the default sections. */
-export function createCV({ now, locale, name = DEFAULT_CV_NAME }: CreateCVOptions): CV {
+export function createCV({ now, locale, name = DEFAULT_CV_NAME, newId }: CreateCVOptions): CV {
   return {
-    id: createId(),
+    id: newId(),
     name,
     schemaVersion: CURRENT_SCHEMA_VERSION,
     createdAt: now,
@@ -29,6 +30,6 @@ export function createCV({ now, locale, name = DEFAULT_CV_NAME }: CreateCVOption
     styleOptions: createDefaultStyleOptions(),
     paperSize: defaultPaperSize(locale),
     contactDetails: createEmptyContactDetails(),
-    sections: DEFAULT_SECTION_TYPES.map((type) => createSection(type)),
+    sections: DEFAULT_SECTION_TYPES.map((type) => createSection(type, newId)),
   }
 }

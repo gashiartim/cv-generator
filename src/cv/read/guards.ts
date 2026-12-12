@@ -1,4 +1,4 @@
-import { createId } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 
 /**
  * Small readers for data of unknown shape. Each reader returns a value of the
@@ -42,6 +42,6 @@ export function readList<T>(value: unknown, readItem: (raw: unknown) => T | null
   return items
 }
 
-export function readId(value: unknown): string {
-  return typeof value === 'string' && value !== '' ? value : createId()
+export function readId(value: unknown, newId: IdFactory): string {
+  return typeof value === 'string' && value !== '' ? value : newId()
 }

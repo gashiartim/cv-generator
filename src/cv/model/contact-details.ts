@@ -1,4 +1,4 @@
-import { createId } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 
 export type Link = {
   id: string
@@ -29,8 +29,8 @@ export type ContactFields = Pick<
   'name' | 'professionalTitle' | 'email' | 'phone' | 'location'
 >
 
-export function createLink(url = '', label = ''): Link {
-  return { id: createId(), url, label }
+export function createLink(newId: IdFactory, url = '', label = ''): Link {
+  return { id: newId(), url, label }
 }
 
 export function createEmptyContactDetails(): ContactDetails {

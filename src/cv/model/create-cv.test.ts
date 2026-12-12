@@ -1,10 +1,10 @@
 import { describe, expect, it } from 'vitest'
-import { createCV, CURRENT_SCHEMA_VERSION, defaultPaperSize } from '~/cv'
-import { NOW } from '~/cv/testing/test-helpers'
+import { createCV, CURRENT_SCHEMA_VERSION, defaultPaperSize, createId } from '~/cv'
+import { NOW, sequentialIds } from '~/cv/testing/test-helpers'
 
 describe('createCV', () => {
   it('creates a blank CV of the current schema version', () => {
-    const cv = createCV({ now: NOW, locale: 'de-DE' })
+    const cv = createCV({ newId: createId, now: NOW, locale: 'de-DE' })
 
     expect(cv).toMatchObject({
       name: 'My CV',
@@ -30,7 +30,7 @@ describe('createCV', () => {
   })
 
   it('has the default sections, visible, with default titles and no content', () => {
-    const cv = createCV({ now: NOW })
+    const cv = createCV({ newId: createId, now: NOW })
 
     expect(cv.sections.map((section) => [section.type, section.title, section.visible])).toEqual([
       ['summary', 'Summary', true],
@@ -43,11 +43,17 @@ describe('createCV', () => {
   })
 
   it('accepts a CV name', () => {
-    expect(createCV({ now: NOW, name: 'Frontend – Acme' }).name).toBe('Frontend – Acme')
+    expect(createCV({ newId: createId, now: NOW, name: 'Frontend – Acme' }).name).toBe('Frontend – Acme')
+  })
+
+  it('makes all ids with the given id factory', () => {
+    const cv = createCV({ now: NOW, newId: sequentialIds() })
+
+    expect([cv.id, ...cv.sections.map((section) => section.id)]).toEqual(['id-1', 'id-2', 'id-3', 'id-4', 'id-5'])
   })
 
   it('gives each CV a different id', () => {
-    expect(createCV({ now: NOW }).id).not.toBe(createCV({ now: NOW }).id)
+    expect(createCV({ newId: createId, now: NOW }).id).not.toBe(createCV({ newId: createId, now: NOW }).id)
   })
 })
 
