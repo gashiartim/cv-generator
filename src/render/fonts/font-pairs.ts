@@ -15,6 +15,7 @@ export type FontPair = {
 export const fontPairs: readonly FontPair[] = [
   { id: 'inter', label: 'Inter', heading: 'Inter', body: 'Inter' },
   { id: 'source-serif', label: 'Source Serif', heading: 'Source Serif 4', body: 'Source Serif 4' },
+  { id: 'source-serif-inter', label: 'Source Serif and Inter', heading: 'Source Serif 4', body: 'Inter' },
 ]
 
 export const TEMPLATE_DEFAULT_FONT_PAIR: FontPairId = 'default'

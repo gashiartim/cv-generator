@@ -2,7 +2,7 @@ import { createContext, useContext, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
 import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker } from '~/editor/state/ports'
 import type { PdfReader, SavePdf } from '~/preview'
-import type { CVRenderer } from '~/render'
+import type { CVRenderer, TemplateCatalog } from '~/render'
 import type { CVRepository, LegacyCVMoveResult } from '~/storage'
 
 /**
@@ -24,6 +24,11 @@ export type DocumentServices = {
   reader: PdfReader
 }
 
+/** The templates that the user can select (the gallery). */
+export type TemplateServices = {
+  templates: TemplateCatalog
+}
+
 /** Gives a PDF file to the user. */
 export type DownloadServices = {
   savePdf: SavePdf
@@ -40,7 +45,7 @@ export type SessionServices = {
   saveTracker: SaveTracker
 }
 
-export type AppServices = StorageServices & DocumentServices & DownloadServices & SessionServices
+export type AppServices = StorageServices & DocumentServices & DownloadServices & SessionServices & TemplateServices
 
 const AppServicesContext = createContext<AppServices | null>(null)
 
@@ -72,4 +77,9 @@ export function useDownloadServices(): DownloadServices & Pick<DocumentServices,
 export function useSessionServices(): SessionServices {
   const { clock, newId, locale, changes, pageLifecycle, saveTracker } = useAppServices()
   return { clock, newId, locale, changes, pageLifecycle, saveTracker }
+}
+
+export function useTemplateServices(): TemplateServices {
+  const { templates } = useAppServices()
+  return { templates }
 }
