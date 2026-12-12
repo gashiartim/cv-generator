@@ -1,5 +1,5 @@
 import { useEffect, useRef, useState, type RefObject } from 'react'
-import type { Removal } from '~/ui/removal/removal'
+import { afterRestore, type Removal } from '~/ui/removal/removal'
 import { useReportRemoval } from '~/ui/removal/removal-reporter'
 import { useDragReorder, type DragReorder } from '~/editor/reorder/use-drag-reorder'
 import { useAnnounce } from '~/ui/announcer'
@@ -64,7 +64,7 @@ type FocusRequest = { id: string; at: FocusPlace } | { id: null }
 /**
  * The behaviour of every reorderable list of the editor (entries, bullets,
  * links, sections): add, delete, move with buttons and with drag, the focus
- * after each of them, and the screen reader messages. A delete goes to the
+ * after each of them (and after the undo of a delete), and the screen reader messages. A delete goes to the
  * removal reporter (one place: `removal-host.ts`). The components that use it
  * have only markup.
  */
@@ -127,7 +127,8 @@ export function useReorderableList({
       const next = focusAfter(index, options?.focus === 'previous')
       const removal = onRemove(id)
       if (!removal) return
-      reportRemoval(removal)
+      // After an undo, the focus goes to the item that came back.
+      reportRemoval(afterRestore(removal, () => setRequest({ id, at: 'start' })))
       setRequest(next)
     },
     focusRef: (id) => (target) => {

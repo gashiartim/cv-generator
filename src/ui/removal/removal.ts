@@ -15,3 +15,22 @@ export type Removal = {
    */
   restore: () => boolean | Promise<boolean>
 }
+
+/**
+ * The same removal, but `onRestored` runs after a restore that worked (for
+ * example to move the focus to the item that came back). A restore that
+ * fails or rejects does not call it.
+ */
+export function afterRestore(removal: Removal, onRestored: () => void): Removal {
+  const done = (restored: boolean) => {
+    if (restored) onRestored()
+    return restored
+  }
+  return {
+    ...removal,
+    restore: () => {
+      const result = removal.restore()
+      return typeof result === 'boolean' ? done(result) : result.then(done)
+    },
+  }
+}

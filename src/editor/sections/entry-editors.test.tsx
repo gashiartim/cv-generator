@@ -8,6 +8,7 @@ import { findSectionEditor } from '~/editor/sections/registry'
 import { createEditorStore } from '~/editor/state/editor-store'
 import { EditorStoreProvider, useCVSelector } from '~/editor/state/editor-store-context'
 import { AppFeedback } from '~/app/AppFeedback'
+import { AppServicesProvider } from '~/app/app-services'
 
 afterEach(cleanup)
 
@@ -25,11 +26,13 @@ function setup(type: EntryType) {
     return <editor.Editor section={section as never} />
   }
   render(
-    <AppFeedback>
-      <EditorStoreProvider store={store}>
-        <Harness />
-      </EditorStoreProvider>
-    </AppFeedback>,
+    <AppServicesProvider services={services}>
+      <AppFeedback>
+        <EditorStoreProvider store={store}>
+          <Harness />
+        </EditorStoreProvider>
+      </AppFeedback>
+    </AppServicesProvider>,
   )
   const entries = () => entriesOf(store.state.get().cv, sectionOfType(store.state.get().cv, type).id)
   return { entries }
