@@ -1,10 +1,13 @@
 import type { SectionType } from '~/cv'
 import { certificationsEditor } from '~/editor/sections/certifications/certifications-editor'
 import { educationEditor } from '~/editor/sections/education/education-editor'
+import { customEditor } from '~/editor/sections/custom/custom-editor'
 import { experienceEditor } from '~/editor/sections/experience/experience-editor'
 import { projectsEditor } from '~/editor/sections/projects/projects-editor'
 import { publicationsEditor } from '~/editor/sections/publications/publications-editor'
 import type { AnySectionEditor, SectionEditor } from '~/editor/sections/section-editor'
+import { languagesEditor } from '~/editor/sections/languages/languages-editor'
+import { skillsEditor } from '~/editor/sections/skills/skills-editor'
 import { summaryEditor } from '~/editor/sections/summary/summary-editor'
 
 /**
@@ -20,6 +23,9 @@ export const sectionEditors: readonly AnySectionEditor[] = [
   projectsEditor,
   certificationsEditor,
   publicationsEditor,
+  skillsEditor,
+  languagesEditor,
+  customEditor,
 ]
 
 const editorsByType = new Map<SectionType, AnySectionEditor>(sectionEditors.map((editor) => [editor.type, editor]))

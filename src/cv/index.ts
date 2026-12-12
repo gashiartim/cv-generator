@@ -116,6 +116,7 @@ export {
 } from '~/cv/operations/entry-operations'
 export { addBullet, insertBullet, moveBullet, removeBullet, updateBullet } from '~/cv/operations/bullet-operations'
 export { addSkill, moveSkill, removeSkill, renameSkill } from '~/cv/operations/skill-operations'
+export { insertSkill } from '~/cv/operations/skill-operations'
 export { setCefrDisplay } from '~/cv/operations/languages-operations'
 export { setSummaryText } from '~/cv/operations/summary-operations'
 

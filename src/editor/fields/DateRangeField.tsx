@@ -10,6 +10,10 @@ type DateRangeFieldProps = {
   onEndDateChange: (date: EndDate | null) => void
   /** The text of the "present" option, for example "I work here now". */
   presentLabel: string
+  /** The name of the first date. Default: "Start date". */
+  startLabel?: string
+  /** The name of the second date. Default: "End date". */
+  endLabel?: string
 }
 
 /** A start date and an end date. The end date can be "present". */
@@ -19,15 +23,17 @@ export function DateRangeField({
   onStartDateChange,
   onEndDateChange,
   presentLabel,
+  startLabel = 'Start date',
+  endLabel = 'End date',
 }: DateRangeFieldProps) {
   const presentId = useId()
   const isPresent = endDate?.kind === 'present'
   return (
     <div className="flex flex-col gap-3">
       <div className="grid gap-3 sm:grid-cols-2">
-        <MonthYearField label="Start date" value={startDate} onChange={onStartDateChange} />
+        <MonthYearField label={startLabel} value={startDate} onChange={onStartDateChange} />
         <MonthYearField
-          label="End date"
+          label={endLabel}
           value={endDate === null || endDate.kind === 'present' ? null : endDate}
           onChange={onEndDateChange}
           disabled={isPresent}
