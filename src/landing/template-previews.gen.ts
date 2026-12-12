@@ -3,6 +3,7 @@ import type { TemplatePreview } from '~/landing/template-preview'
 
 /** Page 1 of the example CV in each template of the registry, as the real PDF draws it. */
 export const templatePreviews: readonly TemplatePreview[] = [
-  { id: "modern", name: "Modern", src: '/landing/modern.webp', width: 680, height: 962 },
-  { id: "classic", name: "Classic", src: '/landing/classic.webp', width: 680, height: 962 },
+  { id: "modern", name: "Modern", showsPhoto: false, src: '/landing/modern.webp', width: 680, height: 962 },
+  { id: "classic", name: "Classic", showsPhoto: false, src: '/landing/classic.webp', width: 680, height: 962 },
+  { id: "sidebar", name: "Sidebar", showsPhoto: true, src: '/landing/sidebar.webp', width: 680, height: 962 },
 ]

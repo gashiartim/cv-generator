@@ -51,7 +51,7 @@ export async function renderLandingPreviews(root: string): Promise<string[]> {
     const { image, width, height } = await firstPageAsWebp(pdf)
     await writeFile(join(outDir, `${template.id}.webp`), image)
     entries.push(
-      `  { id: ${JSON.stringify(template.id)}, name: ${JSON.stringify(template.name)}, src: '/landing/${template.id}.webp', width: ${width}, height: ${height} },`,
+      `  { id: ${JSON.stringify(template.id)}, name: ${JSON.stringify(template.name)}, showsPhoto: ${template.showsPhoto ?? false}, src: '/landing/${template.id}.webp', width: ${width}, height: ${height} },`,
     )
   }
   const list = [

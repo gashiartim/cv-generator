@@ -1,8 +1,9 @@
 export type PrivacyPromise = { title: string; body: string }
 
 /**
- * The privacy promise (ADR 0001). The analytics line is the policy, so it
- * stays true while the app counts nothing (no tool is selected yet).
+ * The privacy promise (ADR 0001). The analytics line is the policy: it is
+ * true of a build with analytics off (the default) and of a build with Umami
+ * on (`src/app/umami-analytics.ts`).
  */
 export const privacyPromises: readonly PrivacyPromise[] = [
   {
@@ -19,6 +20,6 @@ export const privacyPromises: readonly PrivacyPromise[] = [
   },
   {
     title: 'What we count',
-    body: 'If CraftCV counts use, it counts only pages opened and named actions such as “PDF downloaded”. No cookies, and never any CV content.',
+    body: 'If this site counts use, it counts only pages opened and named actions such as “PDF downloaded”, with Umami on our own server. No cookies and never any CV content. When your browser sends Do Not Track or Global Privacy Control, nothing is counted.',
   },
 ]

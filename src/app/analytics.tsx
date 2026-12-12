@@ -12,7 +12,7 @@ export const analyticsPages = ['landing', 'cv-list', 'new-cv', 'editor'] as cons
 export type AnalyticsPage = (typeof analyticsPages)[number]
 
 /** The events that the app counts. */
-export const analyticsEvents = ['cv-created', 'pdf-exported'] as const
+export const analyticsEvents = ['cv-created', 'pdf-exported', 'backup-exported', 'backup-imported'] as const
 export type AnalyticsEvent = (typeof analyticsEvents)[number]
 
 export interface Analytics {
@@ -20,7 +20,7 @@ export interface Analytics {
   event(name: AnalyticsEvent): void
 }
 
-/** Counts nothing and sends nothing. The app uses it until the owner selects an analytics tool. */
+/** Counts nothing and sends nothing: the analytics when no tool is set in the build (`browser-analytics.ts`). */
 export const noAnalytics: Analytics = {
   pageView: () => undefined,
   event: () => undefined,

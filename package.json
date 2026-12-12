@@ -1,5 +1,6 @@
 {
   "name": "tanstack-start-example-basic-react-query",
+  "packageManager": "pnpm@10.33.0",
   "private": true,
   "sideEffects": false,
   "type": "module",

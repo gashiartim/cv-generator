@@ -8,14 +8,22 @@ function numberWord(value: number): string {
   return NUMBER_WORDS[value] ?? String(value)
 }
 
+/** The photo is optional and shows only in a template with a photo position. */
+function photoSentence(templates: readonly Pick<TemplatePreview, 'name'>[]): string {
+  if (templates.length === 0) return ''
+  const names = templateNames(templates)
+  return ` Add a photo if you want one: ${templates.length === 1 ? `only the ${names} template shows it` : `only the ${names} templates show it`}.`
+}
+
 export type Feature = { title: string; body: string }
 
 /**
  * What the product does, in the words of GLOSSARY.md. Each line must be true
  * of the app as it is: no feature that is not built or promised by the spec.
  */
-export function landingFeatures(previews: readonly Pick<TemplatePreview, 'name'>[]): Feature[] {
+export function landingFeatures(previews: readonly Pick<TemplatePreview, 'name' | 'showsPhoto'>[]): Feature[] {
   const count = previews.length === 1 ? 'One template' : `${numberWord(previews.length)} templates`
+  const withPhoto = previews.filter((preview) => preview.showsPhoto)
   return [
     {
       title: 'Many CVs',
@@ -23,11 +31,11 @@ export function landingFeatures(previews: readonly Pick<TemplatePreview, 'name'>
     },
     {
       title: 'One Editor, a true Preview',
-      body: 'Contact details and all sections are on one screen, with no forced order and no required fields. The Preview shows each page and the page count. On a phone, Edit and Preview are tabs.',
+      body: 'Contact details and all sections are on one screen, with no forced order and no required fields. The Preview shows each page and the page count. On a phone, Edit and Preview are tabs. If you delete something by mistake, Undo brings it back.',
     },
     {
       title: 'Sections that fit you',
-      body: 'Summary, Experience, Education, Skills, Projects, Languages, Certifications, Publications and custom sections. Show, hide, reorder and rename each section.',
+      body: `Summary, Experience, Education, Skills, Projects, Languages, Certifications, Publications and custom sections. Show, hide, reorder and rename each section.${photoSentence(withPhoto)}`,
     },
     {
       title: 'ATS-safe templates',

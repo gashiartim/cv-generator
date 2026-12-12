@@ -4,6 +4,8 @@ import type { TemplateId } from '~/cv'
 export type TemplatePreview = {
   id: TemplateId
   name: string
+  /** The template has a photo position (the photo of the contact details shows only there). */
+  showsPhoto: boolean
   src: string
   width: number
   height: number

@@ -4,19 +4,19 @@ A free CV editor that runs fully in your browser. Write a CV next to the real PD
 
 ## Features
 
-- **Many CVs** — a CV list with a thumbnail of each CV; rename, duplicate and delete.
+- **Many CVs** — a CV list with a thumbnail of each CV; rename, duplicate and delete. A delete shows an Undo message (10 s, or Ctrl+Z / Command+Z).
 - **One Editor with a true Preview** — contact details and all sections on one screen. The Preview draws the real pages of the PDF (react-pdf + pdf.js), so the download is the same file. Edit and Preview tabs on a phone.
 - **Flexible sections** — Summary, Experience, Education, Skills (in named skill groups), Projects, Languages (with CEFR display), Certifications, Publications and custom sections. Show, hide, reorder (drag or move buttons) and rename each section.
-- **ATS-safe templates** — real selectable text in the correct reading order, standard section titles, no text in images, no tables for layout. A test reads each template's PDF text to prove the reading order.
+- **ATS-safe templates** — Modern, Classic and Sidebar (two columns, with an optional photo). Real selectable text in the correct reading order, standard section titles, no text in images, no tables for layout. A test reads each template's PDF text to prove the reading order.
 - **Style options** — accent colour (with a contrast warning), font pair, density, and A4 or US Letter.
 - **Hints** — suggestions such as a missing summary or a bullet that is too long. A hint never blocks editing or the download.
-- **Backup files** — export a CV as a JSON backup file and import it again (in progress, issue #12).
+- **Backup files** — export a CV as a JSON backup file, import one or more files as new CVs (an import never replaces a CV), or start a new CV from a backup file. A reminder shows on a CV that changed after its last backup file.
 - **Autosave** — each change is saved in the browser (IndexedDB). Changes in another tab show, and a conflict asks before anything is overwritten.
 - **Accessible** — checked against WCAG 2.2 AA: keyboard for every action, labelled fields, announced changes, dark mode.
 
 ## Privacy
 
-CraftCV has no backend for CV data and no accounts (`docs/adr/0001`). CVs are stored in the browser's IndexedDB; the PDF is made in the browser; fonts are served by the app itself, never by a CDN. The app asks the browser for persistent storage only after you create or open a CV. Analytics, when the owner selects a tool, are limited to cookieless page and event counts with no CV content (the app has an `Analytics` interface with a no-op implementation today).
+CraftCV has no backend for CV data and no accounts (`docs/adr/0001`). CVs are stored in the browser's IndexedDB; the PDF is made in the browser; fonts are served by the app itself, never by a CDN. The app asks the browser for persistent storage only after you create or open a CV. Analytics are off by default; see [Analytics](#analytics).
 
 ## Tech stack
 
@@ -43,7 +43,38 @@ pnpm start             # run the built server (dist/server/server.js, static fil
 pnpm landing:previews  # render the template images of the landing page again (after a template change)
 ```
 
-The `Dockerfile` builds with `pnpm build` and runs `pnpm start` on port 3000.
+The `Dockerfile` builds with `pnpm build` and runs `pnpm start` on port 3000. It uses pnpm 10.33.0 (the `packageManager` field) through corepack.
+
+## Analytics
+
+Off by default: a build with no settings loads no script and makes no analytics request.
+
+To turn it on, set both values at build time (Vite puts them in the client code), for a self-hosted [Umami](https://umami.is) server:
+
+```bash
+VITE_UMAMI_SRC=https://stats.example.com/script.js \
+VITE_UMAMI_WEBSITE_ID=<website id> \
+pnpm build
+
+# or with Docker
+docker build --build-arg VITE_UMAMI_SRC=https://stats.example.com/script.js \
+  --build-arg VITE_UMAMI_WEBSITE_ID=<website id> -t craftcv .
+```
+
+If one value is missing or empty, analytics stays off.
+
+How it works (`src/app/umami-analytics.ts`, `src/app/browser-umami-script.ts`):
+
+- The tracker script loads after the first render (async), on the first count. A failed load changes nothing and is not tried again.
+- It is not loaded when the browser sends Do Not Track or Global Privacy Control. The script also has `data-do-not-track="true"`.
+- Automatic tracking is off (`data-auto-track="false"`): no automatic page views, no history hooks, no click tracking. Error and performance reports stay off.
+- Each count calls `umami.track(payload)` with an object, which the tracker sends as it is. The JSON body (`POST <server>/api/send`) is `{ "type": "event", "payload": … }` with only:
+  - page view: `website` (the website id), `hostname` (the site's own host name), `url` (a fixed page path: `/landing`, `/cv-list`, `/new-cv` or `/editor`, never the browser URL);
+  - event: `website`, `hostname`, `name` (`cv-created`, `pdf-exported`, `backup-exported` or `backup-imported`), with no event data.
+- Not sent: the browser URL, page title, referrer, screen size, language, event data, or any CV content.
+- The request headers are `Content-Type`, `x-umami-website-id`, `x-umami-hostname`, and after the first answer `x-umami-cache` (a token from the server, kept in memory only). The browser also sends its usual headers (user agent, `Origin`, and a `Referer` with the origin only: the page sets `referrer` to `strict-origin`), and the server sees the IP address. No cookies (`credentials: omit`); the tracker reads the `umami.disabled` key of `localStorage` and writes nothing.
+
+To count a new event, append its name to `analyticsEvents` in `src/app/analytics.tsx`. The type allows only names from that list.
 
 ## Project structure
 
@@ -58,7 +89,9 @@ src/
   hints/      the hint rules (pure)
   editor/     the Editor screen and its state (autosave, conflicts)
   cv-list/    the CV list and the start screen
-  app/        the app edge: browser services, injected into the UI
+  backup/     Backup files: format, import and export (pure), and their UI
+  app/        the app edge: browser services (storage, timers, photo, analytics), injected into the UI
+  session-ports/, photo-port/  neutral port types shared by the app edge and the editor
   ui/         shared styles, announcer, status message
   examples/   the example CV
 ```

@@ -28,7 +28,7 @@ export function Hero({ StartLink, previews }: { StartLink: StartLinkComponent; p
             Start a CV
             <ArrowRight aria-hidden className="size-5 transition-transform group-hover:translate-x-0.5 motion-reduce:transition-none" />
           </StartLink>
-          <p className="text-sm text-(--ink-soft)">Free. No sign-up. Nothing is uploaded.</p>
+          <p className="text-sm text-(--ink-soft)">Free. No sign-up. Your CV is never uploaded.</p>
         </div>
       </div>
       <PaperStack previews={previews} />

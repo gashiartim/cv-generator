@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useSessionServices, useStorageServices } from '~/app/app-services'
+import { useAnalytics, useSessionServices, useStorageServices } from '~/app/app-services'
 import type { ChosenFile } from '~/backup/chosen-file'
 import { importBackupFiles, type ImportOutcome } from '~/backup/import-backup'
 import { importSummaryText } from '~/backup/import-messages'
@@ -22,6 +22,7 @@ export function useImportBackups(): ImportBackups {
   const { repository } = useStorageServices()
   const { clock, newId, locale, changes } = useSessionServices()
   const announce = useAnnounce()
+  const analytics = useAnalytics()
   const [outcomes, setOutcomes] = useState<readonly ImportOutcome[] | null>(null)
   const [busy, setBusy] = useState(false)
 
@@ -31,13 +32,15 @@ export function useImportBackups(): ImportBackups {
       setOutcomes(null)
       const result = await importBackupFiles(files, { repository, context: { now: clock.now(), newId, locale } })
       for (const outcome of result) {
-        if (outcome.status === 'imported') changes.publish({ cvId: outcome.cv.id, updatedAt: outcome.cv.updatedAt })
+        if (outcome.status !== 'imported') continue
+        changes.publish({ cvId: outcome.cv.id, updatedAt: outcome.cv.updatedAt })
+        analytics.event('backup-imported')
       }
       setOutcomes(result)
       setBusy(false)
       announce(importSummaryText(result))
     },
-    [repository, clock, newId, locale, changes, announce],
+    [repository, clock, newId, locale, changes, announce, analytics],
   )
 
   const clear = useCallback(() => setOutcomes(null), [])

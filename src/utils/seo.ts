@@ -96,7 +96,7 @@ export const seoPresets = {
   },
   newCV: {
     title: 'Start a new CV | CraftCV',
-    description: 'Start a new CV from a blank CV or from an example CV. No account. The CV stays in your browser.',
+    description: 'Start a new CV from a blank CV, an example CV or a backup file. No account. The CV stays in your browser.',
     keywords: 'new cv, create cv online, cv example, free cv builder',
     type: 'website' as const,
     robots: 'noindex',

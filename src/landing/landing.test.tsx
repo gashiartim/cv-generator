@@ -16,7 +16,7 @@ function StartLink({ className, children }: { className?: string; children: Reac
   )
 }
 
-const preview = (id: string, name: string): TemplatePreview => ({ id, name, src: `/landing/${id}.webp`, width: 680, height: 962 })
+const preview = (id: string, name: string, showsPhoto = false): TemplatePreview => ({ id, name, showsPhoto, src: `/landing/${id}.webp`, width: 680, height: 962 })
 
 describe('the landing page', () => {
   it('has one primary action: start a CV', () => {
@@ -33,7 +33,7 @@ describe('the landing page', () => {
     expect(within(privacy).getByText(/Your CVs are saved in the storage of this browser/)).toBeTruthy()
     expect(within(privacy).getByText(/The PDF is made in your browser/)).toBeTruthy()
     expect(within(privacy).getByText(/counts only pages opened and named actions/).textContent).toMatch(
-      /No cookies, and never any CV content/,
+      /No cookies and never any CV content\. When your browser sends Do Not Track or Global Privacy Control, nothing is counted\./,
     )
   })
 
@@ -41,10 +41,16 @@ describe('the landing page', () => {
     render(
       <LandingPage
         StartLink={StartLink}
-        previews={[preview('modern', 'Modern'), preview('classic', 'Classic'), preview('sidebar', 'Sidebar')]}
+        previews={[preview('modern', 'Modern'), preview('classic', 'Classic'), preview('sidebar', 'Sidebar', true)]}
       />,
     )
     expect(screen.getByText(/Three templates: Modern, Classic and Sidebar\./)).toBeTruthy()
+    expect(screen.getByText(/Add a photo if you want one: only the Sidebar template shows it\./)).toBeTruthy()
+  })
+
+  it('says nothing about a photo when no template shows one', () => {
+    render(<LandingPage StartLink={StartLink} previews={[preview('modern', 'Modern'), preview('classic', 'Classic')]} />)
+    expect(screen.queryByText(/photo/)).toBeNull()
   })
 
   it('shows real template output as images: the top sheet has a text alternative, the others are decoration', () => {

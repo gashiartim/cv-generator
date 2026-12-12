@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useBackupServices, useSessionServices, useStorageServices } from '~/app/app-services'
+import { useAnalytics, useBackupServices, useSessionServices, useStorageServices } from '~/app/app-services'
 import { createBackupFile } from '~/backup/backup-file'
 import { exportBackup } from '~/backup/export-backup'
 import type { CV } from '~/cv'
@@ -21,6 +21,7 @@ export function useExportBackup(): ExportBackupAction {
   const { clock, changes } = useSessionServices()
   const { saveBackupFile } = useBackupServices()
   const announce = useAnnounce()
+  const analytics = useAnalytics()
   const [busy, setBusy] = useState(false)
 
   const exportCV = useCallback(
@@ -30,10 +31,12 @@ export function useExportBackup(): ExportBackupAction {
         if (!store) {
           const file = createBackupFile(cv, clock.now())
           saveBackupFile(file.text, file.fileName)
+          analytics.event('backup-exported')
           announce(`Backup file saved: ${file.fileName}`)
           return
         }
         const result = await exportBackup({ cv, now: clock.now(), save: saveBackupFile, writer: repository })
+        analytics.event('backup-exported')
         if (result.marked === 'saved') changes.publish({ cvId: result.cv.id, updatedAt: result.cv.updatedAt })
         announce(`Backup file saved: ${result.fileName}`)
       } catch {
@@ -42,7 +45,7 @@ export function useExportBackup(): ExportBackupAction {
         setBusy(false)
       }
     },
-    [repository, clock, changes, saveBackupFile, announce],
+    [repository, clock, changes, saveBackupFile, announce, analytics],
   )
 
   return { exportCV, busy }

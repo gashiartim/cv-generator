@@ -24,6 +24,11 @@ export const Route = createRootRoute({
         name: 'viewport',
         content: 'width=device-width, initial-scale=1',
       },
+      // Requests from the page (also the analytics requests) carry only the origin, never a path (an editor URL holds a CV id).
+      {
+        name: 'referrer',
+        content: 'strict-origin',
+      },
       {
         name: 'theme-color',
         content: '#0f172a',
