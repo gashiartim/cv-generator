@@ -15,9 +15,14 @@ pnpm dev       # Vite dev server on http://localhost:3000
 pnpm build     # vite build, then tsc --noEmit (the type check is part of the build)
 pnpm preview   # Preview the production build
 pnpm start     # Run the built SSR server (dist/server/server.js) with srvx
+pnpm test      # Run all Vitest tests one time and exit
+pnpm test src/utils/seo.test.ts   # Run one test file
+pnpm test -t "leaves out"         # Run the tests whose name matches
+pnpm exec vitest                  # Watch mode
 ```
 
-- There is no test runner and no lint script. `pnpm build` (or `pnpm exec tsc --noEmit`) is the only automated check.
+- Tests live next to the code as `*.test.ts(x)` in `src` and use Vitest (`vitest.config.ts`, node environment). The config is separate from `vite.config.ts`, so tests do not load the TanStack Start plugin. It sets `resolve.tsconfigPaths`, so tests can import with `~/`.
+- There is no lint script. `pnpm test`, `pnpm build` and `pnpm exec tsc --noEmit` are the automated checks.
 - `Dockerfile` builds with `pnpm build` and runs `pnpm start` on port 3000.
 
 ## Architecture
