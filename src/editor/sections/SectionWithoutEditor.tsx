@@ -1,5 +1,5 @@
 import type { Section } from '~/cv'
-import { descriptionClass } from '~/editor/ui/styles'
+import { descriptionClass } from '~/ui/styles'
 
 /**
  * The defined fallback for a section type that has no editor yet. The

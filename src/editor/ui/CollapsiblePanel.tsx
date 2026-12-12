@@ -1,6 +1,6 @@
 import { ChevronDown } from 'lucide-react'
 import { useId, useState, type ReactNode } from 'react'
-import { focusRing } from '~/editor/ui/styles'
+import { focusRing } from '~/ui/styles'
 
 type CollapsiblePanelProps = {
   title: string

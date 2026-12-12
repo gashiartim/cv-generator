@@ -1,22 +1,26 @@
 import { useMemo } from 'react'
+import { useSessionServices, useStorageServices } from '~/app/app-services'
 import type { CV } from '~/cv'
-import { useSessionServices } from '~/editor/services/editor-services'
+import { RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { legacyNotice } from '~/editor/session/legacy-notice'
 import { EditorScreen } from '~/editor/shell/EditorScreen'
 import { EditorStoreProvider } from '~/editor/state/editor-store-context'
 import { useEditorSession } from '~/editor/state/use-editor-session'
 
-/** The editor for one loaded CV: its store (autosave to the repository) and the screen. */
+/** The editor for one loaded CV: its store (autosave to the repository), its rendered PDF and the screen. */
 export function EditorSession({ cv }: { cv: CV }) {
-  const { repository, clock, newId, legacyMove } = useSessionServices()
-  const store = useEditorSession({ cv, repository, clock, newId })
+  const { repository, legacyMove } = useStorageServices()
+  const { clock, newId, changes, pageLifecycle, saveTracker } = useSessionServices()
+  const store = useEditorSession({ cv, repository, clock, newId, changes }, { pageLifecycle, saveTracker })
   const notice = useMemo(
     () => (legacyMove.status === 'moved' && legacyMove.cv.id !== cv.id ? null : legacyNotice(legacyMove)),
     [legacyMove, cv.id],
   )
   return (
     <EditorStoreProvider store={store}>
-      <EditorScreen notice={notice} />
+      <RenderedDocumentProvider>
+        <EditorScreen notice={notice} />
+      </RenderedDocumentProvider>
     </EditorStoreProvider>
   )
 }

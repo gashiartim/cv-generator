@@ -22,7 +22,7 @@ import {
 import { LinkForm } from '~/editor/fields/rich-text/LinkForm'
 import { richTextFromDom, richTextToHtml, sameRichText } from '~/editor/fields/rich-text/rich-text-dom'
 import { enclosingLink, placeCaret, rangeInside, selectRange } from '~/editor/fields/rich-text/selection'
-import { focusRing, iconButtonClass, labelClass } from '~/editor/ui/styles'
+import { focusRing, iconButtonClass, labelClass } from '~/ui/styles'
 
 export type RichTextFieldHandle = {
   focus(at?: 'start' | 'end'): void
@@ -141,10 +141,14 @@ export function RichTextField({
     if (target) lastRange.current = rangeInside(target) ?? lastRange.current
   }
 
-  /** Focus back in the field, with the last selection. */
+  /**
+   * Focus back in the field, with the last selection. When the field has the
+   * focus (keyboard shortcut, toolbar button), its live selection is the one
+   * to format: it is not replaced.
+   */
   function restoreSelection() {
     const target = element()
-    if (!target) return
+    if (!target || document.activeElement === target) return
     target.focus()
     if (lastRange.current) selectRange(lastRange.current)
   }

@@ -4,7 +4,15 @@
  */
 
 // The interface. Depend on these types, not on an implementation.
-export type { CreateResult, CVCreator, CVReader, CVRepository, CVWriter } from '~/storage/cv-repository'
+export type {
+  ConditionalSaveResult,
+  CreateResult,
+  CVConditionalWriter,
+  CVCreator,
+  CVReader,
+  CVRepository,
+  CVWriter,
+} from '~/storage/cv-repository'
 export type { StoredCVContext } from '~/storage/stored-cv'
 
 // Implementations

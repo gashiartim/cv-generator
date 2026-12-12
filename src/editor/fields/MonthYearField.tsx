@@ -7,7 +7,7 @@ import {
   sameDate,
   type MonthYearDraft,
 } from '~/editor/fields/month-year-draft'
-import { descriptionClass, inputClass, labelClass, secondaryButtonClass } from '~/editor/ui/styles'
+import { descriptionClass, inputClass, labelClass, secondaryButtonClass } from '~/ui/styles'
 
 type MonthYearFieldProps = {
   /** The name of the date, for example "Start date". */

@@ -1,5 +1,5 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { focusRing } from '~/editor/ui/styles'
+import { focusRing } from '~/ui/styles'
 
 export type EditorView = 'edit' | 'preview'
 

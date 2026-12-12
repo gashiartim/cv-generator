@@ -7,7 +7,7 @@ import { RichTextField } from '~/editor/fields/rich-text/RichTextField'
 import { TextField } from '~/editor/fields/TextField'
 import { defineSectionEditor, type SectionEditorProps } from '~/editor/sections/section-editor'
 import { EntryList } from '~/editor/sections/shared/EntryList'
-import { formatDateRange } from '~/render/format/dates'
+import { formatDateRange } from '~/render'
 
 type ExperienceEntry = EntryOf<'experience'>
 

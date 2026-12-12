@@ -35,7 +35,7 @@ describe('the PDF libraries stay behind interfaces and dynamic imports', () => {
   })
 
   it('the light render API has no react-pdf in it', () => {
-    for (const file of ['index.ts', 'renderer.ts', 'file-name.ts']) {
+    for (const file of ['index.ts', 'renderer.ts', 'file-name.ts', 'format/links.ts', 'format/dates.ts']) {
       expect(read(join(SRC, 'render', file))).not.toMatch(/@react-pdf|render-cv|templates\//)
     }
   })
@@ -46,5 +46,19 @@ describe('the PDF libraries stay behind interfaces and dynamic imports', () => {
       (file) => staticImport('(@react-pdf|pdfjs-dist|~/render/browser|~/preview/pdfjs-reader)').test(read(file)),
     )
     expect(offenders).toEqual([])
+  })
+})
+
+describe('other modules use the Preview and render modules only through their entry points', () => {
+  const deepImport = staticImport('~/(render|preview)/')
+
+  it.each(['editor', 'app'])('src/%s imports ~/render and ~/preview, not their files', (dir) => {
+    const offenders = sourceFiles(join(SRC, dir)).filter((file) => deepImport.test(read(file)))
+    expect(offenders).toEqual([])
+  })
+
+  it('the Preview entry point has no static import of a PDF library', () => {
+    const entry = read(join(SRC, 'preview', 'index.ts'))
+    expect(entry).not.toMatch(/@react-pdf|pdfjs-dist|pdfjs-reader|~\/render\/browser/)
   })
 })

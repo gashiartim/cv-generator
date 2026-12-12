@@ -7,7 +7,7 @@ import {
 } from '~/cv/model/contact-details'
 import type { CV } from '~/cv/model/cv'
 import type { IdFactory } from '~/cv/model/id'
-import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { append, insertAt, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 
 function mapContactDetails(cv: CV, update: (details: ContactDetails) => ContactDetails): CV {
@@ -45,4 +45,9 @@ export function setPhoto(cv: CV, photo: Photo | null): CV {
 
 export function setShowPhoto(cv: CV, showPhoto: boolean): CV {
   return mapContactDetails(cv, (details) => patch(details, { showPhoto }))
+}
+
+/** Puts a link back at index, for example to undo a delete. */
+export function insertLink(cv: CV, link: Link, index: number): CV {
+  return mapLinks(cv, (links) => insertAt(links, link, index))
 }

@@ -1,9 +1,13 @@
 import { ArrowDown, ArrowUp, GripVertical, Trash2 } from 'lucide-react'
 import { useRef } from 'react'
 import type { DragReorder } from '~/editor/reorder/use-drag-reorder'
-import { dangerIconButtonClass, iconButtonClass } from '~/editor/ui/styles'
+import { dangerIconButtonClass, iconButtonClass } from '~/ui/styles'
 
 type DragHandleProps = ReturnType<DragReorder['handleProps']>
+
+/** The look of a reorderable item while it is dragged, and of the place where it goes (see `useReorderableList`). */
+export const reorderItemClass =
+  'data-[dragged]:opacity-50 data-[drop-target]:ring-2 data-[drop-target]:ring-blue-600/60'
 
 /**
  * The drag handle. It is for pointer users only: keyboard and screen reader

@@ -8,8 +8,9 @@ import {
   type CV,
 } from '~/cv'
 import { sectionOfType, sequentialIds } from '~/cv/testing/test-helpers'
-import { createEditorStore, type Clock } from '~/editor/state/editor-store'
-import { InMemoryCVRepository, type CVWriter } from '~/storage'
+import { createEditorStore, type Clock, type EditorRepository } from '~/editor/state/editor-store'
+import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
+import { InMemoryCVRepository } from '~/storage'
 
 const CREATED = '2026-01-01T00:00:00.000Z'
 const SAVED = '2026-05-05T12:00:00.000Z'
@@ -17,16 +18,31 @@ const DELAY = 800
 
 const clock: Clock = { now: () => SAVED }
 
-function setup({ save }: { save?: CVWriter['save'] } = {}) {
+type SaveFn = (cv: CV) => Promise<void>
+
+function setup({ save }: { save?: SaveFn } = {}) {
   const ids = sequentialIds('cv')
   const cv = createCV({ now: CREATED, locale: 'en-GB', newId: ids })
   const repository = new InMemoryCVRepository({ context: { now: () => SAVED, newId: ids, locale: 'en-GB' } })
-  const saveSpy = vi.fn(save ?? ((value: CV) => repository.save(value)))
+  void repository.save(cv)
+  const saveSpy = vi.fn(async (value: CV, expected: string) => {
+    if (save) {
+      await save(value)
+      return 'saved' as const
+    }
+    return repository.saveIfUnchanged(value, expected)
+  })
+  const editorRepository: EditorRepository = {
+    get: (id) => repository.get(id),
+    save: (value) => repository.save(value),
+    saveIfUnchanged: saveSpy,
+  }
   const store = createEditorStore({
     cv,
-    repository: { save: saveSpy },
+    repository: editorRepository,
     clock,
     newId: sequentialIds('new'),
+    changes: createLocalChangeFeed(),
     autosaveDelayMs: DELAY,
   })
   return { cv, repository, store, saveSpy }

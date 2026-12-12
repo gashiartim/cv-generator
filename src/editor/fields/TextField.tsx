@@ -1,5 +1,5 @@
 import { useId, type HTMLAttributes, type Ref } from 'react'
-import { descriptionClass, inputClass, labelClass } from '~/editor/ui/styles'
+import { descriptionClass, inputClass, labelClass } from '~/ui/styles'
 
 type TextFieldProps = {
   label: string

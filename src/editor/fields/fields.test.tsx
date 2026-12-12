@@ -8,6 +8,7 @@ import { DateRangeField } from '~/editor/fields/DateRangeField'
 import { MonthYearField } from '~/editor/fields/MonthYearField'
 import { RichTextField } from '~/editor/fields/rich-text/RichTextField'
 import { TextField } from '~/editor/fields/TextField'
+import { RemovalReporterProvider } from '~/ui/removal/removal-reporter'
 
 afterEach(() => {
   cleanup()
@@ -210,7 +211,11 @@ describe('BulletListEditor', () => {
           return id
         }}
         onChange={(id, text) => setBullets((list) => list.map((bullet) => (bullet.id === id ? { ...bullet, text } : bullet)))}
-        onRemove={(id) => setBullets((list) => list.filter((bullet) => bullet.id !== id))}
+        onRemove={(id) => {
+          const index = bullets.findIndex((bullet) => bullet.id === id)
+          setBullets((list) => list.filter((bullet) => bullet.id !== id))
+          return { noun: 'Bullet', index, restore: () => undefined }
+        }}
         onMove={(id, toIndex) =>
           setBullets((list) => {
             const moved = list.find((bullet) => bullet.id === id)!
@@ -261,5 +266,16 @@ describe('BulletListEditor', () => {
     expect(texts()).toEqual(['Two'])
     const list = screen.getByRole('list')
     expect(within(list).getAllByRole('listitem')).toHaveLength(1)
+  })
+
+  it('reports each delete to the removal reporter (one place for #17)', () => {
+    const report = vi.fn()
+    render(
+      <RemovalReporterProvider report={report}>
+        <Bullets initial={['One', 'Two']} />
+      </RemovalReporterProvider>,
+    )
+    fireEvent.click(screen.getByRole('button', { name: 'Delete bullet 2' }))
+    expect(report).toHaveBeenCalledWith(expect.objectContaining({ noun: 'Bullet', index: 1 }))
   })
 })

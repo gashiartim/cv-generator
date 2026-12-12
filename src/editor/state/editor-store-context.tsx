@@ -38,3 +38,8 @@ export function useSaveStatus(): SaveStatus {
 export function useFlushSave(): () => Promise<void> {
   return useEditorStore().flush
 }
+
+/** After a conflict with another tab: keep this version or load the saved one. */
+export function useResolveConflict(): EditorStore['resolveConflict'] {
+  return useEditorStore().resolveConflict
+}

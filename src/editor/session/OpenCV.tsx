@@ -1,8 +1,8 @@
 import type { ReactNode } from 'react'
-import { useSessionServices } from '~/editor/services/editor-services'
+import { useSessionServices, useStorageServices } from '~/app/app-services'
 import { EditorSession } from '~/editor/session/EditorSession'
-import { StatusMessage } from '~/editor/ui/StatusMessage'
-import { useAsync } from '~/editor/ui/use-async'
+import { StatusMessage } from '~/ui/StatusMessage'
+import { useAsync } from '~/ui/use-async'
 
 type OpenCVProps = {
   cvId: string
@@ -10,10 +10,18 @@ type OpenCVProps = {
   notFound: ReactNode
 }
 
-/** Loads the CV with this id from the repository and opens the editor for it. */
+/**
+ * Loads the CV with this id and opens the editor for it. It first waits for
+ * the saves of an editor of the same CV that just closed, so it loads the
+ * last saved version.
+ */
 export function OpenCV({ cvId, notFound }: OpenCVProps) {
-  const { repository } = useSessionServices()
-  const loaded = useAsync(() => repository.get(cvId), [repository, cvId])
+  const { repository } = useStorageServices()
+  const { saveTracker } = useSessionServices()
+  const loaded = useAsync(async () => {
+    await saveTracker.settled(cvId)
+    return repository.get(cvId)
+  }, [repository, saveTracker, cvId])
 
   if (loaded.status === 'loading') return <StatusMessage tone="loading" title="Opening your CV…" />
   if (loaded.status === 'failed') {

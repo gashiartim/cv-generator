@@ -1,6 +1,6 @@
 import { useEffect, useId, useRef, useState } from 'react'
-import { isAllowedLinkUrl } from '~/editor/fields/rich-text/rich-text-dom'
-import { descriptionClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from '~/editor/ui/styles'
+import { isValidLinkInput } from '~/editor/fields/rich-text/link-input'
+import { descriptionClass, inputClass, labelClass, primaryButtonClass, secondaryButtonClass } from '~/ui/styles'
 
 type LinkFormProps = {
   initialUrl: string
@@ -24,7 +24,7 @@ export function LinkForm({ initialUrl, canRemove, onApply, onRemove, onCancel }:
   }, [])
 
   function apply() {
-    if (!isAllowedLinkUrl(url)) {
+    if (!isValidLinkInput(url)) {
       setError(true)
       inputRef.current?.focus()
       return

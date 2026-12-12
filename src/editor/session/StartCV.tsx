@@ -1,13 +1,14 @@
 import { useEffect } from 'react'
+import { useSessionServices, useStorageServices } from '~/app/app-services'
 import { createCV } from '~/cv'
-import { useSessionServices } from '~/editor/services/editor-services'
 import { chooseStartCV } from '~/editor/session/start-cv'
-import { StatusMessage } from '~/editor/ui/StatusMessage'
-import { useAsync } from '~/editor/ui/use-async'
+import { StatusMessage } from '~/ui/StatusMessage'
+import { useAsync } from '~/ui/use-async'
 
 /** Chooses the CV to open when the URL names none (see `chooseStartCV`), then calls `onChosen`. */
 export function StartCV({ onChosen }: { onChosen: (cvId: string) => void }) {
-  const { repository, legacyMove, clock, newId, locale } = useSessionServices()
+  const { repository, legacyMove } = useStorageServices()
+  const { clock, newId, locale } = useSessionServices()
   const chosen = useAsync(
     () =>
       chooseStartCV({

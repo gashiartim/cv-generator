@@ -1,7 +1,7 @@
 import { Info, X } from 'lucide-react'
 import { useState } from 'react'
 import type { LegacyNotice } from '~/editor/session/legacy-notice'
-import { iconButtonClass } from '~/editor/ui/styles'
+import { iconButtonClass } from '~/ui/styles'
 
 const TONE_CLASS: Record<LegacyNotice['tone'], string> = {
   info: 'border-blue-200 bg-blue-50 text-blue-900 dark:border-blue-900 dark:bg-blue-950 dark:text-blue-100',

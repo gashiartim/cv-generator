@@ -1,7 +1,8 @@
 // @vitest-environment happy-dom
 import { describe, expect, it } from 'vitest'
 import type { RichText } from '~/cv'
-import { isAllowedLinkUrl, richTextFromDom, richTextToHtml, sameRichText } from '~/editor/fields/rich-text/rich-text-dom'
+import { isValidLinkInput } from '~/editor/fields/rich-text/link-input'
+import { richTextFromDom, richTextToHtml, sameRichText } from '~/editor/fields/rich-text/rich-text-dom'
 
 function element(html: string): HTMLElement {
   const div = document.createElement('div')
@@ -55,7 +56,7 @@ describe('rich text and the editable HTML', () => {
   })
 })
 
-describe('isAllowedLinkUrl', () => {
+describe('isValidLinkInput (the link form rule on top of isSafeLinkUrl)', () => {
   it.each([
     ['https://acme.com', true],
     ['http://acme.com', true],
@@ -65,7 +66,8 @@ describe('isAllowedLinkUrl', () => {
     ['data:text/html,x', false],
     ['', false],
     ['two words', false],
+    ['  JavaScript:alert(1)', false],
   ])('%s → %s', (url, expected) => {
-    expect(isAllowedLinkUrl(url)).toBe(expected)
+    expect(isValidLinkInput(url)).toBe(expected)
   })
 })

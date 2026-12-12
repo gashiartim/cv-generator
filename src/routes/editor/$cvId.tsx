@@ -1,7 +1,7 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { OpenCV } from '~/editor/session/OpenCV'
-import { StatusMessage } from '~/editor/ui/StatusMessage'
-import { primaryButtonClass } from '~/editor/ui/styles'
+import { StatusMessage } from '~/ui/StatusMessage'
+import { primaryButtonClass } from '~/ui/styles'
 
 /** The editor for one CV. Each CV has its own URL. */
 export const Route = createFileRoute('/editor/$cvId')({

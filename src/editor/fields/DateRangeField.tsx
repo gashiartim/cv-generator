@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { PRESENT, type CVDate, type EndDate } from '~/cv'
 import { MonthYearField } from '~/editor/fields/MonthYearField'
-import { focusRing, labelClass } from '~/editor/ui/styles'
+import { focusRing, labelClass } from '~/ui/styles'
 
 type DateRangeFieldProps = {
   startDate: CVDate | null

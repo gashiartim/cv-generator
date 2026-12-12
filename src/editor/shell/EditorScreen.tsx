@@ -8,7 +8,6 @@ import { PreviewPane } from '~/editor/shell/PreviewPane'
 import { SaveStatusIndicator } from '~/editor/shell/SaveStatusIndicator'
 import { useMediaQuery, WIDE_SCREEN } from '~/editor/shell/use-media-query'
 import { useCVSelector } from '~/editor/state/editor-store-context'
-import { AnnouncerProvider } from '~/editor/ui/announcer'
 
 type EditorScreenProps = {
   notice: LegacyNotice | null
@@ -29,37 +28,35 @@ export function EditorScreen({ notice }: EditorScreenProps) {
     wide ? {} : { role: 'tabpanel', id: panelId(part), 'aria-labelledby': tabId(part), tabIndex: -1 }
 
   return (
-    <AnnouncerProvider>
-      <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-16">
-        <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-          <div className="flex min-w-0 flex-col">
-            <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white">{cvName}</h1>
-            <SaveStatusIndicator />
-          </div>
-          <EditorDownloadButton />
-        </header>
+    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-16">
+      <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
+        <div className="flex min-w-0 flex-col">
+          <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white">{cvName}</h1>
+          <SaveStatusIndicator />
+        </div>
+        <EditorDownloadButton />
+      </header>
 
-        {notice ? <LegacyNoticeBanner notice={notice} /> : null}
+      {notice ? <LegacyNoticeBanner notice={notice} /> : null}
 
-        {wide ? null : <EditorTabs view={view} onChange={setView} />}
+      {wide ? null : <EditorTabs view={view} onChange={setView} />}
 
-        <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
-          <div {...panelProps('edit')} hidden={!showForm} className="flex min-w-0 flex-col gap-4">
-            <h2 className="sr-only">Edit</h2>
-            {formPanels.map((Panel, index) => (
-              <Panel key={index} />
-            ))}
-          </div>
-          <div
-            {...panelProps('preview')}
-            hidden={!showPreview}
-            className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1"
-          >
-            <h2 className="sr-only">Preview</h2>
-            {showPreview ? <PreviewPane /> : null}
-          </div>
+      <div className="grid items-start gap-6 lg:grid-cols-[minmax(0,1fr)_minmax(0,1fr)]">
+        <div {...panelProps('edit')} hidden={!showForm} className="flex min-w-0 flex-col gap-4">
+          <h2 className="sr-only">Edit</h2>
+          {formPanels.map((Panel, index) => (
+            <Panel key={index} />
+          ))}
+        </div>
+        <div
+          {...panelProps('preview')}
+          hidden={!showPreview}
+          className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1"
+        >
+          <h2 className="sr-only">Preview</h2>
+          {showPreview ? <PreviewPane /> : null}
         </div>
       </div>
-    </AnnouncerProvider>
+    </div>
   )
 }

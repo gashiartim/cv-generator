@@ -38,4 +38,20 @@ export interface CVCreator {
 /** `exists`: a record with this id is stored, and it is not changed. */
 export type CreateResult = 'created' | 'exists'
 
-export interface CVRepository extends CVReader, CVWriter, CVCreator {}
+/**
+ * Compare-and-save: replaces the stored CV only when it still has the
+ * expected `updatedAt`, so a change that another tab saved in between is not
+ * overwritten. The check and the write are one step (one transaction).
+ */
+export interface CVConditionalWriter {
+  saveIfUnchanged(cv: CV, expectedUpdatedAt: string): Promise<ConditionalSaveResult>
+}
+
+/**
+ * `saved`: the CV is stored. `changed`: the stored CV has a different
+ * `updatedAt` (or cannot be read), and it is not changed. `missing`: no CV
+ * with this id is stored (for example it was deleted), and nothing is written.
+ */
+export type ConditionalSaveResult = 'saved' | 'changed' | 'missing'
+
+export interface CVRepository extends CVReader, CVWriter, CVCreator, CVConditionalWriter {}

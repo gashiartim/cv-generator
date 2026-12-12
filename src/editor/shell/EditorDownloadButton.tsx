@@ -1,7 +1,7 @@
-import { useDownloadServices } from '~/editor/services/editor-services'
+import { useDownloadServices } from '~/app/app-services'
 import { useCVSelector } from '~/editor/state/editor-store-context'
-import { primaryButtonClass } from '~/editor/ui/styles'
-import { DownloadPdfButton } from '~/preview/DownloadPdfButton'
+import { primaryButtonClass } from '~/ui/styles'
+import { DownloadPdfButton } from '~/preview'
 
 /** Downloads the PDF of the current CV. Nothing blocks it: an empty CV gives an empty PDF. */
 export function EditorDownloadButton() {

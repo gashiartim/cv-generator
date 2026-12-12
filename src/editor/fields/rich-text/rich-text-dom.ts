@@ -1,16 +1,8 @@
-import { normalizeRichText, type RichText, type TextSpan } from '~/cv'
+import { isSafeLinkUrl, normalizeRichText, type RichText, type TextSpan } from '~/cv'
 
 type Format = Omit<TextSpan, 'text'>
 
 const BLOCK_TAGS = new Set(['DIV', 'P', 'LI'])
-
-/** A web address (http, https), an email link (mailto) or an address with no scheme ("jane.dev"). */
-export function isAllowedLinkUrl(url: string): boolean {
-  const trimmed = url.trim()
-  if (trimmed === '' || /\s/.test(trimmed)) return false
-  const scheme = /^([a-z][a-z0-9+.-]*):/i.exec(trimmed)?.[1]?.toLowerCase()
-  return scheme === undefined || scheme === 'http' || scheme === 'https' || scheme === 'mailto'
-}
 
 function escapeHtml(text: string): string {
   return text.replace(/&/g, '&amp;').replace(/</g, '&lt;').replace(/>/g, '&gt;').replace(/"/g, '&quot;')
@@ -37,7 +29,7 @@ function formatOf(element: HTMLElement, inherited: Format): Format {
   if (tag === 'I' || tag === 'EM' || element.style?.fontStyle === 'italic') format.italic = true
   if (tag === 'A') {
     const href = element.getAttribute('href') ?? ''
-    if (isAllowedLinkUrl(href)) format.href = href.trim()
+    if (href.trim() !== '' && isSafeLinkUrl(href)) format.href = href.trim()
     else delete format.href
   }
   return format

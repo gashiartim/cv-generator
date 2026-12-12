@@ -1,5 +1,5 @@
 import type { CV } from '~/cv'
-import type { CreateResult, CVRepository } from '~/storage/cv-repository'
+import type { ConditionalSaveResult, CreateResult, CVRepository } from '~/storage/cv-repository'
 import { CV_STORE } from '~/storage/indexeddb/cv-database'
 import { compareForList } from '~/storage/list-order'
 import { readStoredCV, type StoredCVContext } from '~/storage/stored-cv'
@@ -57,6 +57,25 @@ export class IndexedDBCVRepository implements CVRepository {
     await this.write((store) => {
       store.put(cv)
     })
+  }
+
+  async saveIfUnchanged(cv: CV, expectedUpdatedAt: string): Promise<ConditionalSaveResult> {
+    let result: ConditionalSaveResult = 'missing'
+    await this.write((store) => {
+      // The read and the write are in the same transaction: no other write comes between them.
+      const request = store.get(cv.id)
+      request.onsuccess = () => {
+        const raw: unknown = request.result
+        if (raw === undefined) return
+        if (readStoredCV(cv.id, raw, this.context)?.updatedAt !== expectedUpdatedAt) {
+          result = 'changed'
+          return
+        }
+        store.put(cv)
+        result = 'saved'
+      }
+    })
+    return result
   }
 
   async create(cv: CV): Promise<CreateResult> {

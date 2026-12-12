@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createCV, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { legacyNotice } from '~/editor/session/legacy-notice'
-import { chooseStartCV } from '~/editor/session/start-cv'
+import { chooseStartCV, FIRST_CV_ID } from '~/editor/session/start-cv'
 import { InMemoryCVRepository, moveLegacyCV, type LegacyCVMoveResult } from '~/storage'
 
 const NOW = '2026-03-01T09:00:00.000Z'
@@ -56,6 +56,25 @@ describe('chooseStartCV', () => {
     const id = await chooseStartCV({ repository, legacyMove, createBlankCV })
     const list = await repository.list()
     expect(list.map((cv) => cv.id)).toEqual([id])
+  })
+
+  it('two starts at the same time (two tabs) make one blank CV', async () => {
+    const { repository, createBlankCV } = setup()
+    const legacyMove = { status: 'no-legacy-data' } as const
+    const ids = await Promise.all([
+      chooseStartCV({ repository, legacyMove, createBlankCV }),
+      chooseStartCV({ repository, legacyMove, createBlankCV }),
+    ])
+    expect(ids).toEqual([FIRST_CV_ID, FIRST_CV_ID])
+    expect(await repository.list()).toHaveLength(1)
+  })
+
+  it('keeps an unreadable record with the first id and makes another CV', async () => {
+    const { context, createBlankCV } = setup()
+    const repository = new InMemoryCVRepository({ context, records: [[FIRST_CV_ID, { id: FIRST_CV_ID, schemaVersion: 999 }]] })
+    const id = await chooseStartCV({ repository, legacyMove: { status: 'no-legacy-data' }, createBlankCV })
+    expect(id).not.toBe(FIRST_CV_ID)
+    expect((await repository.list()).map((cv) => cv.id)).toEqual([id])
   })
 })
 

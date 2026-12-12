@@ -1,57 +1,43 @@
 // @vitest-environment happy-dom
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AppFeedback } from '~/app/AppFeedback'
+import { AppServicesProvider } from '~/app/app-services'
+import { TEST_NOW as NOW, testServices } from '~/app/testing/test-services'
 import { addSection, createCV, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
-import { EditorServicesProvider, type EditorServices } from '~/editor/services/editor-services'
+import { usePageCount, RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { EditorSession } from '~/editor/session/EditorSession'
+import { StartCV } from '~/editor/session/StartCV'
 import { findSectionEditor } from '~/editor/sections/registry'
-import type { PdfReader } from '~/preview/pdf-pages'
-import type { CVRenderer } from '~/render'
-import { InMemoryCVRepository } from '~/storage'
-
-const NOW = '2026-04-01T08:00:00.000Z'
+import { createEditorStore } from '~/editor/state/editor-store'
+import { EditorStoreProvider } from '~/editor/state/editor-store-context'
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
 })
 
-function setup(change: (cv: CV) => CV = (cv) => cv) {
-  const newId = sequentialIds('id')
-  const repository = new InMemoryCVRepository({ context: { now: () => NOW, newId, locale: 'en-GB' } })
-  const cv = change(createCV({ now: NOW, locale: 'en-GB', newId }))
-  const renderer: CVRenderer = { render: vi.fn(async () => new Uint8Array([1])) }
-  const reader: PdfReader = {
-    open: async () => ({
-      pageCount: 1,
-      rasterizePage: async () => document.createElement('canvas'),
-      destroy: () => undefined,
-    }),
-  }
-  const savePdf = vi.fn()
-  const services: EditorServices = {
-    repository,
-    legacyMove: { status: 'no-legacy-data' },
-    renderer,
-    reader,
-    savePdf,
-    clock: { now: () => NOW },
-    newId,
-    locale: 'en-GB',
-  }
+async function setup(change: (cv: CV) => CV = (cv) => cv) {
+  const services = testServices()
+  const cv = change(createCV({ now: NOW, locale: 'en-GB', newId: services.newId }))
+  // The editor opens only stored CVs (StartCV and OpenCV load them).
+  await services.repository.save(cv)
   render(
-    <EditorServicesProvider services={services}>
-      <EditorSession cv={cv} />
-    </EditorServicesProvider>,
+    <AppServicesProvider services={services}>
+      <AppFeedback>
+        <EditorSession cv={cv} />
+      </AppFeedback>
+    </AppServicesProvider>,
   )
-  return { cv, repository, savePdf, renderer }
+  return { cv, repository: services.repository, savePdf: services.savePdf, renderer: services.renderer }
 }
 
 describe('the editor', () => {
   it('saves a change to the contact details automatically, with no save button', async () => {
     vi.useFakeTimers()
-    const { cv, repository } = setup()
+    const { cv, repository } = await setup()
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane Doe' } })
     expect(screen.getByText('Saving…')).toBeTruthy()
     await act(async () => void (await vi.advanceTimersByTimeAsync(1000)))
@@ -61,7 +47,7 @@ describe('the editor', () => {
   })
 
   it('lists each section; a section type with no editor yet shows a message and keeps its content', async () => {
-    const { cv, repository } = setup((current) => addSection(current, sequentialIds('extra'), 'languages'))
+    const { cv, repository } = await setup((current) => addSection(current, sequentialIds('extra'), 'languages'))
     expect(findSectionEditor('languages')).toBeUndefined()
     expect(screen.getByRole('heading', { name: 'Languages' })).toBeTruthy()
     expect(screen.getByText(/cannot edit the Languages section here yet/)).toBeTruthy()
@@ -74,7 +60,7 @@ describe('the editor', () => {
   })
 
   it('adds an Experience entry, opens it and moves the focus to its first field', async () => {
-    setup()
+    await setup()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add entry' })))
     expect(document.activeElement).toBe(screen.getByLabelText('Role'))
     fireEvent.change(screen.getByLabelText('Role'), { target: { value: 'Engineer' } })
@@ -83,17 +69,111 @@ describe('the editor', () => {
   })
 
   it('downloads the PDF of an empty CV: nothing is required', async () => {
-    const { savePdf } = setup()
+    const { savePdf } = await setup()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Download PDF' })))
     expect(savePdf).toHaveBeenCalledWith(new Uint8Array([1]), 'CV.pdf')
   })
 
-  it('collapses and opens a section form', () => {
-    setup()
+  it('collapses and opens a section form', async () => {
+    await setup()
     const toggle = screen.getByRole('button', { name: 'Summary' })
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')
     expect(document.getElementById(toggle.getAttribute('aria-controls')!)?.hidden).toBe(true)
+  })
+
+  it('does not announce the normal save status on each change', async () => {
+    vi.useFakeTimers()
+    await setup()
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane' } })
+    const status = screen.getByText('Saving…')
+    expect(status.closest('[role="status"], [role="alert"], [aria-live]')).toBeNull()
+  })
+
+  it('deletes an entry: the removal is announced and the focus goes to the add button', async () => {
+    await setup()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add entry' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Delete entry 1/ })))
+    expect(screen.queryByLabelText('Role')).toBeNull()
+    expect(document.activeElement).toBe(screen.getByRole('button', { name: 'Add entry' }))
+    expect(screen.getByText('Entry deleted')).toBeTruthy()
+  })
+
+  it('moves a link with the move buttons and announces the new position', async () => {
+    await setup()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add link' })))
+    fireEvent.change(screen.getByLabelText('Link 1 address'), { target: { value: 'a.dev' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add link' })))
+    fireEvent.change(screen.getByLabelText('Link 2 address'), { target: { value: 'b.dev' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Move link 2 up' })))
+    expect((screen.getByLabelText('Link 1 address') as HTMLInputElement).value).toBe('b.dev')
+    expect(screen.getByText('Link moved to position 1 of 2')).toBeTruthy()
+  })
+})
+
+describe('the page lifecycle (from the app edge)', () => {
+  it('saves at once when the page is hidden, and tracks the last save when the editor closes', async () => {
+    let hide: () => void = () => undefined
+    const services = testServices({ pageLifecycle: { onHide: (callback) => ((hide = callback), () => undefined) } })
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
+    await services.repository.save(cv)
+    const view = render(
+      <AppServicesProvider services={services}>
+        <AppFeedback>
+          <EditorSession cv={cv} />
+        </AppFeedback>
+      </AppServicesProvider>,
+    )
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane' } })
+    await act(async () => hide())
+    expect((await services.repository.get(cv.id))?.contactDetails.name).toBe('Jane')
+
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane Doe' } })
+    view.unmount()
+    await services.saveTracker.settled(cv.id)
+    expect((await services.repository.get(cv.id))?.contactDetails.name).toBe('Jane Doe')
+  })
+})
+
+describe('starting the editor', () => {
+  it('opens one blank CV on the first start, also when React runs the start twice (StrictMode)', async () => {
+    const services = testServices()
+    const chosen: string[] = []
+    render(
+      <StrictMode>
+        <AppServicesProvider services={services}>
+          <StartCV onChosen={(id) => chosen.push(id)} />
+        </AppServicesProvider>
+      </StrictMode>,
+    )
+    await act(async () => undefined)
+    expect(await services.repository.list()).toHaveLength(1)
+    expect(new Set(chosen).size).toBe(1)
+  })
+})
+
+describe('the rendered document', () => {
+  it('gives the page count to any reader, with no Preview on the screen', async () => {
+    const services = testServices()
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
+    const store = createEditorStore({ cv, ...services })
+    function PageCount() {
+      return <p>Pages: {usePageCount() ?? 'unknown'}</p>
+    }
+    vi.useFakeTimers()
+    render(
+      <AppServicesProvider services={services}>
+        <EditorStoreProvider store={store}>
+          <RenderedDocumentProvider>
+            <PageCount />
+          </RenderedDocumentProvider>
+        </EditorStoreProvider>
+      </AppServicesProvider>,
+    )
+    expect(screen.getByText('Pages: unknown')).toBeTruthy()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)))
+    expect(screen.getByText('Pages: 1')).toBeTruthy()
+    expect(services.renderer.render).toHaveBeenCalledTimes(1)
   })
 })

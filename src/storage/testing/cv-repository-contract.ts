@@ -32,6 +32,43 @@ export function describeCVRepositoryContract(name: string, makeRepository: MakeR
       expect(await repository.list()).toEqual([cv])
     })
 
+    it('compare-and-save: saves when the stored CV has the expected updatedAt', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV({ updatedAt: '2026-01-01T00:00:00.000Z' })
+      await repository.save(cv)
+      const next = { ...cv, name: 'Next', updatedAt: '2026-01-02T00:00:00.000Z' }
+
+      expect(await repository.saveIfUnchanged(next, cv.updatedAt)).toBe('saved')
+      expect(await repository.get(cv.id)).toEqual(next)
+    })
+
+    it('compare-and-save: does not overwrite a CV that changed in between', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV({ updatedAt: '2026-01-01T00:00:00.000Z' })
+      const other = { ...cv, name: 'Other tab', updatedAt: '2026-01-03T00:00:00.000Z' }
+      await repository.save(other)
+
+      const mine = { ...cv, name: 'Mine', updatedAt: '2026-01-04T00:00:00.000Z' }
+      expect(await repository.saveIfUnchanged(mine, cv.updatedAt)).toBe('changed')
+      expect(await repository.get(cv.id)).toEqual(other)
+    })
+
+    it('compare-and-save: writes nothing when the CV is not stored', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV()
+
+      expect(await repository.saveIfUnchanged(cv, cv.updatedAt)).toBe('missing')
+      expect(await repository.list()).toEqual([])
+    })
+
+    it('compare-and-save: never overwrites an unreadable record', async () => {
+      const cv = exampleCV()
+      const repository = await makeRepository([[cv.id, { id: cv.id, schemaVersion: CURRENT_SCHEMA_VERSION + 1 }]])
+
+      expect(await repository.saveIfUnchanged(cv, cv.updatedAt)).toBe('changed')
+      expect(await repository.list()).toEqual([])
+    })
+
     it('replaces the CV with the same id', async () => {
       const repository = await makeRepository()
       const cv = exampleCV()
