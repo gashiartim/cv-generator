@@ -26,4 +26,13 @@ export const fontFamilies: readonly FontFamily[] = [
       { file: 'inter/Inter-BoldItalic.ttf', fontWeight: 700, fontStyle: 'italic' },
     ],
   },
+  {
+    family: 'Source Serif 4',
+    faces: [
+      { file: 'source-serif-4/SourceSerif4-Regular.ttf', fontWeight: 400, fontStyle: 'normal' },
+      { file: 'source-serif-4/SourceSerif4-Italic.ttf', fontWeight: 400, fontStyle: 'italic' },
+      { file: 'source-serif-4/SourceSerif4-Bold.ttf', fontWeight: 700, fontStyle: 'normal' },
+      { file: 'source-serif-4/SourceSerif4-BoldItalic.ttf', fontWeight: 700, fontStyle: 'italic' },
+    ],
+  },
 ]

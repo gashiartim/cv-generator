@@ -1,12 +1,13 @@
 import { DEFAULT_TEMPLATE_ID, type TemplateId } from '~/cv'
 import type { Template } from '~/render/template'
+import { classicTemplate } from '~/render/templates/classic/classic-template'
 import { modernTemplate } from '~/render/templates/modern/modern-template'
 
 /**
  * All templates. To add a template: write `templates/<id>/` with a `Template`
  * and add it here. Nothing else changes.
  */
-export const templates: readonly Template[] = [modernTemplate]
+export const templates: readonly Template[] = [modernTemplate, classicTemplate]
 
 const templatesById = new Map(templates.map((template) => [template.id, template]))
 

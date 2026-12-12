@@ -12,7 +12,10 @@ export type FontPair = {
  * The fixed list of font pairs (style option "font pair").
  * The style option value "default" means: the default pair of the template.
  */
-export const fontPairs: readonly FontPair[] = [{ id: 'inter', label: 'Inter', heading: 'Inter', body: 'Inter' }]
+export const fontPairs: readonly FontPair[] = [
+  { id: 'inter', label: 'Inter', heading: 'Inter', body: 'Inter' },
+  { id: 'source-serif', label: 'Source Serif', heading: 'Source Serif 4', body: 'Source Serif 4' },
+]
 
 export const TEMPLATE_DEFAULT_FONT_PAIR: FontPairId = 'default'
 

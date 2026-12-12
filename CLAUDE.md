@@ -70,7 +70,7 @@ The new templates (ADR 0001, 0002). A template is written one time with `@react-
 
 - `~/render` (`index.ts`) is the light API, with no PDF library: `CVRenderer` (`render(cv) → Promise<PdfBytes>`), `PdfBytes`, `cvFileName(cv)`.
 - `render/browser.ts` (`createBrowserRenderer`) and `preview/pdfjs-reader.ts` import the PDF libraries. Load them only with a dynamic `import()`, as `preview/browser-adapters.ts` does (`browserRenderer`, `browserPdfReader`). `preview/module-boundary.test.ts` checks this.
-- `render-cv.tsx` — `renderCV(cv, getTemplate)`: selects the template, resolves the theme, puts the template's pages in a `<Document>`.
+- `render-cv.tsx` — `renderCV(cv, getTemplate)`: selects the template, resolves the theme, puts the template's pages in a `<Document>`. The `<Document>` style turns off font ligatures for all text (a ligature glyph such as "fi" loses a letter in some text readers); `ligatures.test.ts` checks it for each template and font pair.
 - `template.ts` — the `Template` interface (`id`, `name`, `defaultFontPairId`, `baseTokens`, `Pages`) and `SectionParts` (the look primitives: `SectionTitle`, `EntryHeader`, `Paragraph`, `Detail`, `BulletList`, `InlineList`).
 - `sections/` — one renderer per section type (`hasContent`, `Body`), in `sections/registry.tsx`. A renderer maps section data to `SectionParts`, so templates have no switch on the section type. A section that is hidden or has no content is left out with its title.
 - `theme/resolve-theme.ts` — the one place where style options and paper size change tokens: it scales the template's `baseTokens` (`BaseTokens`, the look at normal density) for the density and adds page size, accent colour and fonts (`Theme`). Templates read `Theme` only.

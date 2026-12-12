@@ -6,6 +6,14 @@ import { resolveTheme } from '~/render/theme/resolve-theme'
 
 const PRODUCER = 'CraftCV'
 
+/**
+ * Style for the whole document. No ligatures: a font such as Source Serif draws
+ * "fi" as one glyph, and some text readers (and so some ATS) then lose a letter
+ * ("Certifcations"). The Document style is inherited by all text, so every
+ * template and font pair is covered with no rule for the template to remember.
+ */
+const DOCUMENT_STYLE = { fontFeatureSettings: { liga: false } }
+
 /** The PDF title: "Jane Doe – CV", or "CV". */
 function documentTitle(cv: CV): string {
   const name = cv.contactDetails.name.trim()
@@ -33,6 +41,7 @@ export async function renderCV(cv: CV, getTemplate: TemplateLookup): Promise<Pdf
       subject={cv.contactDetails.professionalTitle.trim() || undefined}
       creator={PRODUCER}
       producer={PRODUCER}
+      style={DOCUMENT_STYLE}
     >
       <Pages cv={cv} theme={theme} />
     </Document>
