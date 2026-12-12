@@ -64,6 +64,21 @@ To add a section type: write `sections/<type>.ts` with a `SectionDefinition` (or
 
 To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `from: N`, `to: N + 1`) and a frozen snapshot type of version N+1 (as `migrations/v3-shape.ts`). Append the step to `migrations/migrations.ts`, increase `CURRENT_SCHEMA_VERSION` in `model/cv.ts`, update `readCV` and the defaults, and add a test for the step. A step must not import from `model/`, `sections/` or `operations/` (`module-boundary.test.ts` checks this). Do not change an old step.
 
+### Storage (`src/storage`)
+
+Saved CVs in IndexedDB, behind a small interface. No React. Import from `~/storage` (`index.ts`). `module-boundary.test.ts` checks the rules below.
+
+- `cv-repository.ts` — the interface: `CVReader` (`list`, `get`) and `CVWriter` (`save`, `delete`), and `CVRepository` (both). Depend on these types, not on an implementation. `list` gives the most recently updated CV first. `delete` returns the removed CV: to undo the delete, `save` it again. A resolved `save` means the change is committed.
+- `stored-cv.ts` — `readStoredCV` reads each stored record through `migrateCV`. Corrupt, unknown or newer data is left out of `list` and gives null from `get`; it never throws. The repositories take a `StoredCVContext` (`now()`, `newId`, `locale`).
+- `indexeddb/` — the only IndexedDB code: `openCVDatabase(factory)` (database `craftcv`, store `cvs`, key `id`; add a schema change as a new step in `upgrade` and increase `CV_DATABASE_VERSION`) and `IndexedDBCVRepository`.
+- `in-memory-cv-repository.ts` — `InMemoryCVRepository`, for tests and code that needs no browser.
+- `legacy-cv-move.ts` — `moveLegacyCV({ source, repository, context })` moves the old `localStorage` CV (`craftcv:state`) into the repository as the CV with id `LEGACY_CV_ID`. It removes the old key only after the save is read back. It is safe to run on each start and never throws. `source` is any `Pick<Storage, 'getItem' | 'removeItem'>`.
+- `persistent-storage.ts` — `requestPersistentStorage(manager)` asks for persistent storage (ADR 0001). Never throws.
+- `browser-storage.ts` — the edge: `startBrowserStorage()` is the only code that uses `indexedDB`, `localStorage` and `navigator`. It opens the repository, moves the old CV and asks for persistent storage. Call it in the browser only (not in a loader or in server code).
+- Tests: `testing/cv-repository-contract.ts` is one contract suite that runs against both implementations (IndexedDB through `fake-indexeddb`). A new implementation must pass it.
+
+The old UI (`src/store`) still reads `craftcv:state`. Do not call `startBrowserStorage` until the new editor (#7) replaces the old store: the move removes that key.
+
 ### Builder steps
 
 - `src/components/builder/steps.ts` is the source of truth for step order and paths. `StepNav` and the next/previous logic use it. After the last step, "next" goes to `/preview`.
