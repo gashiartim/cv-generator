@@ -1,5 +1,6 @@
 import { createId } from '~/cv'
 import type { AppServices } from '~/app/app-services'
+import { browserPhotoCodec } from '~/app/browser-photo-codec'
 import {
   createLocalChangeFeed,
   createSaveTracker,
@@ -98,6 +99,7 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
     templates: createLazyTemplateCatalog(),
+    photoCodec: browserPhotoCodec,
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
 }
