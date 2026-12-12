@@ -3,6 +3,7 @@ import type { Bullet, RichText } from '~/cv'
 import { RichTextField } from '~/editor/fields/rich-text/RichTextField'
 import type { Removal } from '~/ui/removal/removal'
 import { DeleteButton, DragHandle, MoveButtons, reorderItemClass } from '~/editor/reorder/ItemControls'
+import { bulletAnchor } from '~/editor/shell/anchors'
 import { useReorderableList } from '~/editor/reorder/use-reorderable-list'
 import { descriptionClass, labelClass, secondaryButtonClass } from '~/ui/styles'
 
@@ -42,6 +43,7 @@ export function BulletListEditor({ bullets, onAdd, onChange, onRemove, onMove }:
             return (
               <li
                 key={bullet.id}
+                id={bulletAnchor(bullet.id)}
                 {...list.itemProps(bullet.id, index)}
                 className={`flex items-start gap-1 rounded-lg ${reorderItemClass}`}
               >

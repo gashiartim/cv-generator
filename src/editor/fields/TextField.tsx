@@ -9,14 +9,17 @@ type TextFieldProps = {
   autoComplete?: string
   inputMode?: HTMLAttributes<HTMLInputElement>['inputMode']
   placeholder?: string
+  /** The element id of the input, so that a link can move the focus to it. Default: a generated id. */
+  id?: string
   /** Help text under the field. It is linked to the field for screen readers. */
   description?: string
   ref?: Ref<HTMLInputElement>
 }
 
 /** One labelled text input. No field is required. */
-export function TextField({ label, value, onChange, type = 'text', description, ref, ...inputProps }: TextFieldProps) {
-  const id = useId()
+export function TextField({ label, value, onChange, type = 'text', description, ref, id: givenId, ...inputProps }: TextFieldProps) {
+  const generatedId = useId()
+  const id = givenId ?? generatedId
   const descriptionId = `${id}-description`
   return (
     <div className="flex flex-col gap-1.5">

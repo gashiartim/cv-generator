@@ -2,7 +2,7 @@ import { useContactActions } from '~/editor/actions/contact-actions'
 import { LinksEditor } from '~/editor/contact/LinksEditor'
 import { TextField } from '~/editor/fields/TextField'
 import { useCVSelector } from '~/editor/state/editor-store-context'
-import { CONTACT_DETAILS_ANCHOR } from '~/editor/shell/anchors'
+import { CONTACT_DETAILS_ANCHOR, contactFieldAnchor } from '~/editor/shell/anchors'
 import { CollapsiblePanel } from '~/editor/ui/CollapsiblePanel'
 
 /** The contact details form. They are always at the top of the CV and are not a section. */
@@ -26,6 +26,7 @@ export function ContactDetailsPanel() {
             />
             <TextField
               label="Email"
+              id={contactFieldAnchor('email')}
               type="email"
               value={contact.email}
               onChange={(email) => actions.update({ email })}
@@ -33,6 +34,7 @@ export function ContactDetailsPanel() {
             />
             <TextField
               label="Phone"
+              id={contactFieldAnchor('phone')}
               type="tel"
               value={contact.phone}
               onChange={(phone) => actions.update({ phone })}
