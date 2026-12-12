@@ -42,3 +42,13 @@ export function duplicateById<T extends WithId>(list: T[], id: string, copy: (it
   next.splice(index + 1, 0, copy(list[index] as T))
   return next
 }
+
+/**
+ * Inserts the item at index (clamped to the list bounds). Nothing changes when
+ * an item with the same id is in the list, so a restore never makes a copy.
+ */
+export function insertAt<T extends WithId>(list: T[], item: T, index: number): T[] {
+  if (list.some((current) => current.id === item.id)) return list
+  const at = Math.min(Math.max(Math.trunc(index), 0), list.length)
+  return [...list.slice(0, at), item, ...list.slice(at)]
+}

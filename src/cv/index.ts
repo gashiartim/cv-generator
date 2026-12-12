@@ -85,6 +85,7 @@ export {
 } from '~/cv/operations/cv-operations'
 export {
   addLink,
+  insertLink,
   moveLink,
   removeLink,
   setPhoto,
@@ -95,6 +96,7 @@ export {
 export {
   addSection,
   duplicateSection,
+  insertSection,
   moveSection,
   removeSection,
   renameSection,
@@ -104,6 +106,7 @@ export { updateSectionContent } from '~/cv/operations/section-access'
 export {
   addEntry,
   duplicateEntry,
+  insertEntry,
   moveEntry,
   removeEntry,
   updateEntry,
@@ -111,13 +114,15 @@ export {
   type EntryOf,
   type EntryPatch,
 } from '~/cv/operations/entry-operations'
-export { addBullet, moveBullet, removeBullet, updateBullet } from '~/cv/operations/bullet-operations'
+export { addBullet, insertBullet, moveBullet, removeBullet, updateBullet } from '~/cv/operations/bullet-operations'
 export { addSkill, moveSkill, removeSkill, renameSkill } from '~/cv/operations/skill-operations'
 export { setCefrDisplay } from '~/cv/operations/languages-operations'
 export { setSummaryText } from '~/cv/operations/summary-operations'
 
 // Reading and migrations
 export { readCV, type ReadContext } from '~/cv/read/read-cv'
+// The one rule for link URLs (stored data, imports and the editor)
+export { isSafeLinkUrl } from '~/cv/read/safe-url'
 export {
   migrateCV,
   type MigrationFailure,

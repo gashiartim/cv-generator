@@ -3,7 +3,7 @@ import type { CV } from '~/cv/model/cv'
 import type { IdFactory } from '~/cv/model/id'
 import type { RichText } from '~/cv/model/rich-text'
 import { mapEntries } from '~/cv/operations/entry-operations'
-import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { append, insertAt, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 import type { WithId } from '~/cv/sections/section-definition'
 
@@ -42,4 +42,9 @@ export function removeBullet(cv: CV, sectionId: string, entryId: string, bulletI
 
 export function moveBullet(cv: CV, sectionId: string, entryId: string, bulletId: string, toIndex: number): CV {
   return mapBullets(cv, sectionId, entryId, (bullets) => moveById(bullets, bulletId, toIndex))
+}
+
+/** Puts a bullet back at index, for example to undo a delete. */
+export function insertBullet(cv: CV, sectionId: string, entryId: string, bullet: Bullet, index: number): CV {
+  return mapBullets(cv, sectionId, entryId, (bullets) => insertAt(bullets, bullet, index))
 }

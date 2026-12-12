@@ -1,7 +1,7 @@
 import type { CV } from '~/cv/model/cv'
 import type { IdFactory } from '~/cv/model/id'
 import { cloneWithNewIds } from '~/cv/operations/clone-with-new-ids'
-import { append, duplicateById, moveById, removeById } from '~/cv/operations/list'
+import { append, duplicateById, insertAt, moveById, removeById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 import { mapSection, mapSections } from '~/cv/operations/section-access'
 import { createSection } from '~/cv/sections/create-section'
@@ -32,4 +32,9 @@ export function setSectionVisible(cv: CV, sectionId: string, visible: boolean): 
 /** Inserts a copy (with new ids) directly after the section. */
 export function duplicateSection(cv: CV, newId: IdFactory, sectionId: string): CV {
   return mapSections(cv, (sections) => duplicateById(sections, sectionId, (section) => cloneWithNewIds(section, newId)))
+}
+
+/** Puts a section back at index, for example to undo a delete. */
+export function insertSection(cv: CV, section: Section, index: number): CV {
+  return mapSections(cv, (sections) => insertAt(sections, section, index))
 }

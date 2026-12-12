@@ -148,18 +148,11 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             CraftCV
           </Link>
           <Link
-            to="/builder/personal"
+            to="/editor"
             activeProps={{ className: 'font-bold' }}
             className="text-sm"
           >
-            Builder
-          </Link>
-          <Link
-            to="/preview"
-            activeProps={{ className: 'font-bold' }}
-            className="text-sm"
-          >
-            Preview
+            Editor
           </Link>
           <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">
             by{' '}

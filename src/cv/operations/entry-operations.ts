@@ -1,7 +1,7 @@
 import type { CV } from '~/cv/model/cv'
 import type { IdFactory } from '~/cv/model/id'
 import { cloneWithNewIds } from '~/cv/operations/clone-with-new-ids'
-import { append, duplicateById, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { append, duplicateById, insertAt, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 import { mapSection } from '~/cv/operations/section-access'
 import { getSectionDefinition, type Section, type SectionContentOf } from '~/cv/sections/registry'
@@ -78,4 +78,13 @@ export function duplicateEntry(cv: CV, newId: IdFactory, sectionId: string, entr
   return mapEntries(cv, sectionId, (entries) =>
     duplicateById(entries, entryId, (entry) => cloneWithNewIds(entry, newId)),
   )
+}
+
+/**
+ * Puts an entry back at index, for example to undo a delete: give the entry
+ * that was removed from this section. Nothing changes when the section has no
+ * entry list or already has an entry with this id.
+ */
+export function insertEntry(cv: CV, sectionId: string, entry: WithId, index: number): CV {
+  return mapEntries(cv, sectionId, (entries) => insertAt(entries, entry, index))
 }

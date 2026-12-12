@@ -4,7 +4,7 @@ This file provides guidance to Claude Code (claude.ai/code) when working with co
 
 ## Project
 
-CraftCV: a client-side CV builder (TanStack Start, React 19, Tailwind CSS v4). There is no backend and no database. All CV data stays in the browser (`localStorage`).
+CraftCV: a client-side CV builder (TanStack Start, React 19, Tailwind CSS v4). There is no backend and no server database. All CV data stays in the browser (IndexedDB, ADR 0001).
 
 ## Commands
 
@@ -30,23 +30,13 @@ pnpm exec vitest                  # Watch mode
 ### Routes (`src/routes`, TanStack file-based routing)
 
 - `/` — landing page.
-- `/builder` — layout route (`builder/route.tsx`): step form on the left, live `PreviewPane` on the right (desktop), `MobilePreviewModal` on small screens. `/builder` redirects to the first step.
-- `/builder/<step>` — one file per step.
-- `/preview` — full-size preview, template picker, and PDF download.
+- `/editor` — layout route (`editor/route.tsx`). It mounts `BrowserServicesBoundary` from the app edge (see App edge below).
+- `/editor/` — opens the CV to continue with (`chooseStartCV`) and replaces the URL with `/editor/<cvId>`.
+- `/editor/$cvId` — the editor for one CV.
+- `/builder`, `/builder/*` and `/preview` — the old wizard URLs. They redirect to `/editor`.
 - `src/routeTree.gen.ts` is generated. Do not edit it.
 
 Import alias: `~/*` → `src/*`.
-
-### State (`src/store`)
-
-One TanStack Store (`cvStore`) holds the full `CVState` (`cv.types.ts`). Rules:
-
-- Change state only through `cvActions` in `cv.store.ts`. Each action persists to `localStorage` (key `craftcv:state`, versioned wrapper).
-- Read state with `useCVStore(selector)`.
-- The app renders with SSR, so the store starts with default state. `useHydrateCVStore()` loads `localStorage` in a `useEffect`. Each top-level route that shows CV data must call it (`builder/route.tsx` and `preview.tsx` do). Do not call `hydrateCVStore` in a loader or in server code: the `hydrated` flag is a module singleton.
-- `migrateState` reads all persisted data defensively. When you change the `CVState` shape, update `migrateState`, `cv.defaults.ts`, and increase `STORAGE_VERSION`.
-
-This old store is used by the current UI only. The new editor (issue #7) replaces it with the CV model below.
 
 ### CV model (`src/cv`)
 
@@ -66,9 +56,9 @@ To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `
 
 ### Render module (`src/render`) and Preview (`src/preview`)
 
-The new templates (ADR 0001, 0002). A template is written one time with `@react-pdf/renderer`; the Preview draws the real PDF pages on canvas. The old templates below are deleted when the editor (#7) replaces the old UI.
+The templates (ADR 0001, 0002). A template is written one time with `@react-pdf/renderer`; the Preview draws the real PDF pages on canvas.
 
-- `~/render` (`index.ts`) is the light API, with no PDF library: `CVRenderer` (`render(cv) → Promise<PdfBytes>`), `PdfBytes`, `cvFileName(cv)`.
+- `~/render` (`index.ts`) is the light API, with no PDF library: `CVRenderer` (`render(cv) → Promise<PdfBytes>`), `PdfBytes`, `cvFileName(cv)`, and the text helpers `linkText` and `formatDateRange` that the editor shows too. Other modules import `~/render` and `~/preview` (`preview/index.ts`) only, never their files (`preview/module-boundary.test.ts` checks `src/editor` and `src/app`).
 - `render/browser.ts` (`createBrowserRenderer`) and `preview/pdfjs-reader.ts` import the PDF libraries. Load them only with a dynamic `import()`, as `preview/browser-adapters.ts` does (`browserRenderer`, `browserPdfReader`). `preview/module-boundary.test.ts` checks this.
 - `render-cv.tsx` — `renderCV(cv, getTemplate)`: selects the template, resolves the theme, puts the template's pages in a `<Document>`. The `<Document>` style turns off font ligatures for all text (a ligature glyph such as "fi" loses a letter in some text readers); `ligatures.test.ts` checks it for each template and font pair.
 - `template.ts` — the `Template` interface (`id`, `name`, `defaultFontPairId`, `baseTokens`, `Pages`) and `SectionParts` (the look primitives: `SectionTitle`, `EntryHeader`, `Paragraph`, `Detail`, `BulletList`, `InlineList`).
@@ -76,9 +66,8 @@ The new templates (ADR 0001, 0002). A template is written one time with `@react-
 - `theme/resolve-theme.ts` — the one place where style options and paper size change tokens: it scales the template's `baseTokens` (`BaseTokens`, the look at normal density) for the density and adds page size, accent colour and fonts (`Theme`). Templates read `Theme` only.
 - `format/` — look-independent text: dates, links, `contactItems` (which contact fields show, in which order, with which link). Templates set only the look.
 - `fonts/` — font files (`font-families.ts`, files and licence in `public/fonts/<family>/`), font pairs (`font-pairs.ts`), and `registerFonts` (the one place that registers fonts and the word-break rule `wordBreaks`: words up to 24 characters stay whole with no hyphen; a longer word, for example a URL, can break after any character with no hyphen, so no text is cut). Fonts have an open licence and the app serves them; never a CDN.
-- `preview/CVPreview.tsx` gets a `CVRenderer` and a `PdfReader` as props. Debounce (`use-debounced-value.ts`), rendering (`use-rendered-pdf.ts`), opening (`use-pdf-pages.ts`) and drawing (`PdfPageCanvas.tsx`) are separate. The previous pages stay visible until the new ones are drawn. `PdfPages.rasterizePage` takes an `AbortSignal`; a drawing that is no longer needed is cancelled, and other failures show an alert.
+- `useCVDocument(cv, renderer, reader)` (`use-cv-document.ts`) gives `{ pages, updating, error }`: one render for all readers. `CVPreview` gets that document as a prop and only draws it. Debounce (`use-debounced-value.ts`), rendering (`use-rendered-pdf.ts`), opening (`use-pdf-pages.ts`) and drawing (`PdfPageCanvas.tsx`) are separate. The previous pages stay visible until the new ones are drawn. `PdfPages.rasterizePage` takes an `AbortSignal`; a drawing that is no longer needed is cancelled, and other failures show an alert.
 - `DownloadPdfButton` gets the renderer and a `save(bytes, fileName)` function (`downloadPdf` in the browser), passed in at the route.
-- `/demo/preview` shows the Preview with the example CVs (`src/examples/`) until the editor exists.
 
 To add a template: write `src/render/templates/<id>/` with a `Template` object and its base tokens (compose `SectionList` from `sections/section-list.tsx` with your own `SectionParts`; `SectionList` renders titles, entry headings and text as one flat flow and keeps each title and entry heading on the page with the content that follows, so do not wrap a section or an entry in its own `View` and do not add page-break props in a template), and add it to `templates` in `templates/registry.ts`. The render tests (`render-cv.test.ts`) run for each template in the registry: reading order of the example CV, links, empty CV, long CV. A template with a different reading order (for example two columns) adds its own expected order.
 
@@ -90,7 +79,7 @@ Tests render in Node with `createNodeRenderer()` (`render/testing/`) and read th
 
 Saved CVs in IndexedDB, behind a small interface. No React. Import from `~/storage` (`index.ts`). `module-boundary.test.ts` checks the rules below.
 
-- `cv-repository.ts` — the interface: `CVReader` (`list`, `get`), `CVWriter` (`save`, `delete`), `CVCreator` (`create`: insert only, returns `'created' | 'exists'`, never replaces a record, also not an unreadable one), and `CVRepository` (all three). Depend on the smallest of these types that you need, not on an implementation. `list` gives the most recently updated CV first (`list-order.ts`). `delete` returns the removed CV: to undo the delete, `save` it again. A resolved write means the change is committed.
+- `cv-repository.ts` — the interface: `CVReader` (`list`, `get`), `CVWriter` (`save`, `delete`), `CVCreator` (`create`: insert only, returns `'created' | 'exists'`, never replaces a record, also not an unreadable one), `CVConditionalWriter` (`saveIfUnchanged(cv, expectedUpdatedAt)`: compare-and-save in one transaction, returns `'saved' | 'changed' | 'missing'`; an unreadable record counts as `changed` and is never overwritten), and `CVRepository` (all four). Depend on the smallest of these types that you need, not on an implementation. `list` gives the most recently updated CV first (`list-order.ts`). `delete` returns the removed CV: to undo the delete, `save` it again. A resolved write means the change is committed.
 - `stored-cv.ts` — `readStoredCV` reads each stored record through `migrateCV`. Corrupt, unknown or newer data is left out of `list` and gives null from `get`; it never throws. The repositories take a `StoredCVContext` (`now()`, `newId`, `locale`).
 - `indexeddb/` — the only IndexedDB code: `openCVDatabase(factory, { deadline })` (database `craftcv`, store `cvs`, key `id`) and `IndexedDBCVRepository`. To change the schema, append a step to `UPGRADES`; the version is the number of steps. The injected `deadline` rejects a stuck open with `CVDatabaseTimeoutError`.
 - `in-memory-cv-repository.ts` — `InMemoryCVRepository`, for tests and code that needs no browser.
@@ -99,32 +88,46 @@ Saved CVs in IndexedDB, behind a small interface. No React. Import from `~/stora
 - `browser-storage.ts` — the edge: `startBrowserStorage()` is the only code that uses `indexedDB`, `localStorage` and `navigator`. It opens the repository, moves the old CV and asks for persistent storage. Call it in the browser only (not in a loader or in server code).
 - Tests: `testing/cv-repository-contract.ts` is one contract suite that runs against both implementations (IndexedDB through `fake-indexeddb`). A new implementation must pass it.
 
-The old UI (`src/store`) still reads `craftcv:state`. Do not call `startBrowserStorage` until the new editor (#7) replaces the old store: the move removes that key.
 
-### Builder steps
+### App edge (`src/app`) and shared UI (`src/ui`)
 
-- `src/components/builder/steps.ts` is the source of truth for step order and paths. `StepNav` and the next/previous logic use it. After the last step, "next" goes to `/preview`.
-- `src/utils/cv-validation.ts` has one `validate*` function per step and `isStepComplete`, which has an exhaustive `switch` on the step id.
-- Validation does not block navigation. It shows field errors (after touch) and the step-complete indicators in `StepNav`.
-- Step forms use plain controlled inputs that call `cvActions` directly. TanStack Form is not installed, although the README lists it.
+- `app-services.tsx` — the services that any route can use, split by need: `StorageServices` (repository, legacy move result), `DocumentServices` (renderer, reader), `DownloadServices` (`savePdf`), `SessionServices` (clock, `newId`, locale, `changes`, `pageLifecycle`, `saveTracker`). Use the hook of the part you need (`useStorageServices`, `useDocumentServices`, `useDownloadServices`, `useSessionServices`).
+- `browser-services.ts` — the only place that builds the browser implementations: `openBrowserStorage()` (one `startBrowserStorage` per page load), the change feed (`BroadcastChannel` `craftcv:cv-saved` for the other tabs), the page lifecycle (`pagehide`, `visibilitychange`), the save tracker.
+- `BrowserServicesBoundary.tsx` — starts the services after mount (never on the server) and provides them with `AppFeedback` (the announcer and `RemovalHost`). Any route that works with saved CVs mounts it in its component (as `routes/editor/route.tsx` does).
+- `removal-host.ts` — the one component that handles each delete (`Removal` from `src/ui/removal/`). Now `AnnounceRemovals` ("Entry deleted"). An undo message replaces it here.
+- `testing/test-services.ts` — `testServices()`: all services with fakes, for component tests.
+- `src/ui/` — the shared look (`styles.ts`, landing page tokens, contrast 4.5:1 and 36 px targets), `StatusMessage`, `useAsync`, the screen reader announcer (`announcer.tsx`), and `removal/` (the `Removal` shape `{ noun, index, restore() }` and its reporter context).
 
-To add a step: add the route file, add an entry in `steps.ts`, add a case in `isStepComplete`.
+### Editor (`src/editor`)
 
-### Templates: two parallel implementations
+The one screen where the user edits a CV next to its Preview. React. It uses `~/cv` for all changes, the storage interfaces of `~/storage`, `~/preview` and `~/render` through their entry points, and the services of `~/app/app-services`. No browser global for lifecycle or persistence: those come from the services.
 
-Each of the 7 templates (`CVTemplate` in `cv.types.ts`) has two implementations that you must keep in sync by hand:
+- `state/ports.ts` — what the editor state needs from outside: `Clock`, `CVChangeFeed`, `PageLifecycle`, `SaveTracker`.
+- `state/editor-store.ts` — `createEditorStore({ cv, repository, clock, newId, changes })`: a TanStack Store with the current CV and the save status (`saved`, `pending`, `saving`, `failed`, `conflict`). `edit(change)` applies one `~/cv` operation `(cv, newId) => cv` and returns the ids that the change made (`createdIds`). Autosave: one save a short time after the last change (`AUTOSAVE_DELAY_MS`), only when the CV reference changed, one save at a time. Each save is `saveIfUnchanged` with the `updatedAt` that the session last stored, and publishes `{ cvId, updatedAt }` on the change feed. A session with no unsaved changes loads the CV again when another session saves it; a session with unsaved changes (or a compare-and-save that finds another version) goes to `conflict`: the autosave stops and the user chooses (`resolveConflict('keep-mine' | 'use-saved')`). Nothing is overwritten without that choice.
+- `state/editor-store-context.tsx` — the React side: `useCVSelector(selector)`, `useEditCV()`, `useSaveStatus()`, `useFlushSave()`, `useResolveConflict()`. Components select the part they need; they do not get the store.
+- `state/use-editor-session.ts` — one store per opened CV; it flushes when `pageLifecycle.onHide` fires and when the editor closes, and gives that last save to the `saveTracker`. `OpenCV` waits for `saveTracker.settled(cvId)` before it loads, so a quick reopen loads the last version.
+- `document/rendered-document.tsx` — `RenderedDocumentProvider` renders the CV one time per session (it stays mounted when the Preview tab is hidden); `useRenderedDocument()` for the Preview, `usePageCount()` for other readers (hints).
+- `session/` — `chooseStartCV` (the CV that the legacy move made, else the most recently changed CV, else the first blank CV with the fixed id `FIRST_CV_ID`, so two starts at the same time make one CV), `legacyNotice`, `StartCV`, `OpenCV` and `EditorSession`.
+- `actions/` — hooks that wrap the `~/cv` operations for entries, bullets, contact links and sections. Each delete returns a `Removal` (made with `removal/remove-item.ts`, restore with the `insert*` operations of `~/cv`).
+- `reorder/use-reorderable-list.ts` — `useReorderableList({ items, noun, onAdd, onRemove, onMove, focusAfterRemove })`: the one list behaviour (drag with a handle, move buttons, the focus after add, move and delete, the "moved to position X of N" message, and the report of each delete to the removal reporter). It returns `itemProps`, `handleProps`, `moveProps`, `add`, `remove`, `focusRef`, `addButtonRef`, `addedId`. `EntryList`, `LinksEditor`, `BulletListEditor` and `SectionList` use it and have only markup. `ItemControls.tsx` has `DragHandle`, `MoveButtons`, `DeleteButton` and `reorderItemClass`. A new list uses the hook; do not copy list behaviour into a component.
+- `fields/` — reusable fields, one job each: `TextField`, `MonthYearField`, `DateRangeField` (with "present"), `rich-text/RichTextField` (bold, italic, links; a toolbar action formats the live selection when the field has the focus; the browser editing commands are only in `format-commands.ts`; link URLs use `isSafeLinkUrl` of `~/cv`, and `link-input.ts` adds the input rule "not empty, no space"), `BulletListEditor`.
+- `shell/` — `EditorScreen`, the save status (no live region for the normal text; failed and conflict are alerts; the save after a problem is announced), the download button, `form-panels.ts` (the parts of the form, top to bottom), and `anchors.ts` (element ids of the contact details and of each section, for links from hints).
 
-- `src/components/templates/CVHtmlTemplates.tsx` — Tailwind/HTML for the on-screen preview. The `compact` prop is for the small side pane.
-- `src/components/templates/CVPdfDocument.tsx` — `@react-pdf/renderer` layout for the export. It is loaded with a dynamic `import()` in `preview.tsx` to keep it out of the SSR and initial bundles. Keep it that way.
+To add the editor of a section type: write `src/editor/sections/<type>/<type>-editor.tsx` that exports `defineSectionEditor('<type>', Component)`; the component gets `{ section }` and composes the fields (an entry list uses `sections/shared/EntryList`), and changes the CV with `useEditCV()` or the hooks in `actions/`. Add it to `sectionEditors` in `sections/registry.ts`. Do not edit the shell or add a `switch`. A section type with no editor is still listed, shown in the Preview and kept on save (`SectionWithoutEditor`).
 
-To add or change a template, update: the `CVTemplate` union, both template files (and their switch logic), and the template lists in `routes/preview.tsx` and `components/builder/PreviewPane.tsx`.
+How the next issues extend the editor (each one adds files and appends to a registry list; no two issues edit the same component):
 
-The CV document always renders on a white background. It is intentionally not dark-mode aware. The app UI around it uses `dark:` classes.
+- More section editors (#8 Education, Projects, Certifications, Publications; #9 Skills, Languages, Custom): one `sections/<type>/<type>-editor.tsx` each, plus one line in `sections/registry.ts`. A nested list (skills in a group) uses `useReorderableList`; new `~/cv` operations go in a new `operations/` file and are appended to `~/cv` `index.ts`.
+- Section controls (#10): one component per control (show / hide, rename and reset, move with `controls.moveProps` and `controls.handleProps`, delete with `controls.remove()`), appended to `sections/section-panel-actions.ts`; the add-section part is a new panel appended to `shell/form-panels.ts`. `SectionList` already gives drag, the focus after a move or delete and the removal report.
+- CV list (#11): a new route that mounts `BrowserServicesBoundary`, a new `src/cv-list/` module that uses `useStorageServices()` and `useDocumentServices()`. A CV delete reports a `Removal` with `useReportRemoval()`.
+- Hints (#16): a pure `src/hints/` module and a hints panel appended to `shell/form-panels.ts`; it reads `usePageCount()` and links to `anchors.ts` ids.
+- Undo (#17): one new provider component (for example `src/ui/removal/UndoRemovals.tsx`) that shows the message and calls `removal.restore()`, and one line in `src/app/removal-host.ts`.
+
+Tests: `state/editor-store.test.ts` and `state/editor-store-sessions.test.ts` (two tabs, quick reopen; fake timers, `InMemoryCVRepository`), `session/session.test.ts`, `actions/actions.test.tsx`, and component tests with `// @vitest-environment happy-dom` and Testing Library (`fields/*.test.tsx`, `editor.test.tsx`, with `testServices()`).
 
 ### Other notes
 
-- `publications` is in the state, the store actions, and the templates (Academic), but there is no builder step for it. Only `DevAutofillPanel` fills it.
-- `DevAutofillPanel` shows only when `import.meta.env.DEV` is true. It fills the store with demo data.
+- The CV pages always render on white; they are not dark-mode aware. The app UI around them uses `dark:` classes.
 - SEO meta tags come from `generateSEO` and `seoPresets` in `src/utils/seo.ts`, used in each route's `head`.
 
 ## Design rule: SOLID (strict, no exceptions)
