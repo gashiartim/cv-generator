@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest'
 import { createCV, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { legacyNotice } from '~/editor/session/legacy-notice'
-import { chooseStartCV, FIRST_CV_ID } from '~/editor/session/start-cv'
+import { chooseStartCV } from '~/editor/session/start-cv'
 import { InMemoryCVRepository, moveLegacyCV, type LegacyCVMoveResult } from '~/storage'
 
 const NOW = '2026-03-01T09:00:00.000Z'
@@ -11,8 +11,7 @@ function setup() {
   const newId = sequentialIds('id')
   const context = { now: () => NOW, newId, locale: 'en-GB' }
   const repository = new InMemoryCVRepository({ context })
-  const createBlankCV = () => createCV({ now: NOW, locale: 'en-GB', newId })
-  return { repository, context, createBlankCV }
+  return { repository, context }
 }
 
 const cvUpdatedAt = (name: string, updatedAt: string, newId = sequentialIds(name)): CV => ({
@@ -20,9 +19,9 @@ const cvUpdatedAt = (name: string, updatedAt: string, newId = sequentialIds(name
   updatedAt,
 })
 
-describe('chooseStartCV', () => {
+describe('chooseStartCV (/editor with no CV id)', () => {
   it('opens the CV that the move of the old data made', async () => {
-    const { repository, context, createBlankCV } = setup()
+    const { repository, context } = setup()
     const storage = new Map([['craftcv:state', JSON.stringify({ version: 2, state: { personal: { name: 'Jane' } } })]])
     const legacyMove = await moveLegacyCV({
       source: { getItem: (key) => storage.get(key) ?? null, removeItem: (key) => void storage.delete(key) },
@@ -32,18 +31,14 @@ describe('chooseStartCV', () => {
     expect(legacyMove.status).toBe('moved')
     await repository.save(cvUpdatedAt('Newer', '2027-01-01T00:00:00.000Z'))
 
-    const id = await chooseStartCV({ repository, legacyMove, createBlankCV })
-    expect(id).toBe(legacyMove.status === 'moved' ? legacyMove.cv.id : null)
-    expect((await repository.get(id))?.contactDetails.name).toBe('Jane')
+    const choice = await chooseStartCV({ repository, legacyMove })
+    expect(choice).toEqual({ kind: 'open', cvId: legacyMove.status === 'moved' ? legacyMove.cv.id : null })
   })
 
-  it('opens the most recently changed CV when there was nothing to move', async () => {
-    const { repository, createBlankCV } = setup()
-    const older = cvUpdatedAt('Older', '2026-01-01T00:00:00.000Z')
-    const newer = cvUpdatedAt('Newer', '2026-02-01T00:00:00.000Z')
-    await repository.save(older)
-    await repository.save(newer)
-    expect(await chooseStartCV({ repository, legacyMove: { status: 'no-legacy-data' }, createBlankCV })).toBe(newer.id)
+  it('goes to the CV list when the user has CVs and nothing was moved', async () => {
+    const { repository } = setup()
+    await repository.save(cvUpdatedAt('Older', '2026-01-01T00:00:00.000Z'))
+    expect(await chooseStartCV({ repository, legacyMove: { status: 'already-moved' } })).toEqual({ kind: 'cv-list' })
   })
 
   it.each<LegacyCVMoveResult>([
@@ -51,30 +46,10 @@ describe('chooseStartCV', () => {
     { status: 'already-moved' },
     { status: 'unreadable', reason: 'invalid-json' },
     { status: 'storage-failed', error: new Error('quota') },
-  ])('stores and opens a new blank CV when there is no CV ($status)', async (legacyMove) => {
-    const { repository, createBlankCV } = setup()
-    const id = await chooseStartCV({ repository, legacyMove, createBlankCV })
-    const list = await repository.list()
-    expect(list.map((cv) => cv.id)).toEqual([id])
-  })
-
-  it('two starts at the same time (two tabs) make one blank CV', async () => {
-    const { repository, createBlankCV } = setup()
-    const legacyMove = { status: 'no-legacy-data' } as const
-    const ids = await Promise.all([
-      chooseStartCV({ repository, legacyMove, createBlankCV }),
-      chooseStartCV({ repository, legacyMove, createBlankCV }),
-    ])
-    expect(ids).toEqual([FIRST_CV_ID, FIRST_CV_ID])
-    expect(await repository.list()).toHaveLength(1)
-  })
-
-  it('keeps an unreadable record with the first id and makes another CV', async () => {
-    const { context, createBlankCV } = setup()
-    const repository = new InMemoryCVRepository({ context, records: [[FIRST_CV_ID, { id: FIRST_CV_ID, schemaVersion: 999 }]] })
-    const id = await chooseStartCV({ repository, legacyMove: { status: 'no-legacy-data' }, createBlankCV })
-    expect(id).not.toBe(FIRST_CV_ID)
-    expect((await repository.list()).map((cv) => cv.id)).toEqual([id])
+  ])('goes to the start screen and makes no CV when there is no CV ($status)', async (legacyMove) => {
+    const { repository } = setup()
+    expect(await chooseStartCV({ repository, legacyMove })).toEqual({ kind: 'start-screen' })
+    expect(await repository.list()).toEqual([])
   })
 })
 

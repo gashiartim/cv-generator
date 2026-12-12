@@ -29,9 +29,10 @@ pnpm exec vitest                  # Watch mode
 
 ### Routes (`src/routes`, TanStack file-based routing)
 
-- `/` — landing page.
+- `/` — landing page. After mount it checks the saved CVs (`BrowserServicesBoundary quiet` + `ReturningUserRedirect`): a returning user goes to `/cvs`.
+- `/cvs` — layout route (`cvs/route.tsx`) that mounts `BrowserServicesBoundary`. `/cvs/` is the CV list, `/cvs/new` the start screen.
 - `/editor` — layout route (`editor/route.tsx`). It mounts `BrowserServicesBoundary` from the app edge (see App edge below).
-- `/editor/` — opens the CV to continue with (`chooseStartCV`) and replaces the URL with `/editor/<cvId>`.
+- `/editor/` — `chooseStartCV`: the CV that the legacy move just made (`/editor/<cvId>`, with the notice), else `/cvs` when the user has CVs, else `/cvs/new`. It never makes a CV.
 - `/editor/$cvId` — the editor for one CV.
 - `/builder`, `/builder/*` and `/preview` — the old wizard URLs. They redirect to `/editor`.
 - `src/routeTree.gen.ts` is generated. Do not edit it.
@@ -115,7 +116,8 @@ The one screen where the user edits a CV next to its Preview. React. It uses `~/
 - `state/editor-store-context.tsx` — the React side: `useCVSelector(selector)`, `useEditCV()`, `useSaveStatus()`, `useFlushSave()`, `useResolveConflict()`. Components select the part they need; they do not get the store.
 - `state/use-editor-session.ts` — one store per opened CV; it flushes when `pageLifecycle.onHide` fires and when the editor closes, and gives that last save to the `saveTracker`. `OpenCV` waits for `saveTracker.settled(cvId)` before it loads, so a quick reopen loads the last version.
 - `document/rendered-document.tsx` — `RenderedDocumentProvider` renders the CV one time per session (it stays mounted when the Preview tab is hidden); `useRenderedDocument()` for the Preview, `usePageCount()` for other readers (hints).
-- `session/` — `chooseStartCV` (the CV that the legacy move made, else the most recently changed CV, else the first blank CV with the fixed id `FIRST_CV_ID`, so two starts at the same time make one CV), `legacyNotice`, `StartCV`, `OpenCV` and `EditorSession`.
+- `session/` — `chooseStartCV` (see `/editor/` above), `legacyNotice`, `StartCV`, `OpenCV` and `EditorSession`.
+- `shell/back-link.tsx` — the route gives the "Your CVs" link (`BackLinkProvider` in `routes/editor/route.tsx`); `EditorScreen` shows it above the CV name.
 - `actions/` — hooks that wrap the `~/cv` operations for entries, bullets, contact links and sections. Each delete returns a `Removal` (made with `removal/remove-item.ts`, restore with the `insert*` operations of `~/cv`).
 - `reorder/use-reorderable-list.ts` — `useReorderableList({ items, noun, onAdd, onRemove, onMove, focusAfterRemove })`: the one list behaviour (drag with a handle, move buttons, the focus after add, move and delete, the "moved to position X of N" message, and the report of each delete to the removal reporter). It returns `itemProps`, `handleProps`, `moveProps`, `add`, `remove`, `focusRef`, `addButtonRef`, `addedId`. `EntryList`, `LinksEditor`, `BulletListEditor` and `SectionList` use it and have only markup. `ItemControls.tsx` has `DragHandle`, `MoveButtons`, `DeleteButton` and `reorderItemClass`. A new list uses the hook; do not copy list behaviour into a component.
 - `fields/` — reusable fields, one job each: `TextField`, `MonthYearField`, `DateRangeField` (with "present"), `rich-text/RichTextField` (bold, italic, links; a toolbar action formats the live selection when the field has the focus; the browser editing commands are only in `format-commands.ts`; link URLs use `isSafeLinkUrl` of `~/cv`, and `link-input.ts` adds the input rule "not empty, no space"), `BulletListEditor`.
@@ -131,11 +133,22 @@ How the next issues extend the editor (each one adds files and appends to a regi
 
 - More section editors (#8 Education, Projects, Certifications, Publications are done; #9 Skills, Languages, Custom): one `sections/<type>/<type>-editor.tsx` each, plus one line in `sections/registry.ts`. A nested list (skills in a group) uses `useReorderableList`; new `~/cv` operations go in a new `operations/` file and are appended to `~/cv` `index.ts`.
 - Section controls (#10, done): `sections/controls/` has one component per control in `section-panel-actions.ts` (show / hide, inline rename with reset to the default title in `SectionTitleForm`, which covers the header of the `relative` `SectionPanel`; move; delete). `sections/add/AddSectionPanel` (in `form-panels.ts`) offers the types of the `~/cv` registry; `section-add-options.ts` says which type the user can add more than one time and which asks for a title (only `custom`; all other types are one per CV and have the default). An empty title gives the default title (`sections/section-title.ts`). `render/section-order.test.ts` checks the PDF reading order after these changes.
-- CV list (#11): a new route that mounts `BrowserServicesBoundary`, a new `src/cv-list/` module that uses `useStorageServices()` and `useDocumentServices()`. A CV delete reports a `Removal` with `useReportRemoval()`.
+- CV list (#11): done (see CV list).
 - Hints (#16): done (see Hints above).
 - Undo (#17): one new provider component (for example `src/ui/removal/UndoRemovals.tsx`) that shows the message and calls `removal.restore()`, and one line in `src/app/removal-host.ts`.
 
 Tests: `state/editor-store.test.ts` and `state/editor-store-sessions.test.ts` (two tabs, quick reopen; fake timers, `InMemoryCVRepository`), `session/session.test.ts`, `actions/actions.test.tsx`, and component tests with `// @vitest-environment happy-dom` and Testing Library (`fields/*.test.tsx`, `editor.test.tsx`, with `testServices()`).
+
+### CV list (`src/cv-list`)
+
+The CV list and the start screen. Import from `~/cv-list` (`index.ts`). It depends on the storage interfaces and the app services, never on `src/editor`. Routes give the links (`CVLinkComponent`, `ScreenLinkComponent`), so the module does not know the route tree.
+
+- `cv-list-commands.ts` — pure async changes on the smallest repository interface: `storeNewCV` (insert only), `renameStoredCV` (compare-and-save on `updatedAt`: `renamed | unchanged | changed | missing`, never overwrites another tab's change), `duplicateStoredCV` (`duplicateCV`), `deleteStoredCV`.
+- `use-cv-list.ts` — the list in repository order (most recently changed first). It reads again on each notice of the change feed (`SessionServices.changes`), so saves and deletes in other tabs show.
+- `use-cv-list-actions.ts` — binds the commands to the services, publishes each change on the change feed, announces, and reports each delete with `useReportRemoval()` (`{ noun: 'CV', index, restore }`, `restore` saves the CV again).
+- `CVListScreen`, `CVCard`, `RenameCVForm` (Enter saves, Escape cancels), `EmptyCVList` (one action). Focus after duplicate goes to the copy, after delete to the next CV (else the previous, else the empty-list action).
+- `start/` — the start screen. `start-choices.ts` is the list of choices (`StartChoiceProps`: `create(cv)`, `disabled`); Blank CV and Example CV now. To add one (backup file import, #12), write a component and append it.
+- Thumbnails: `CVThumbnail` of `~/preview` (page 1, rendered when near the viewport, one at a time through one `createTaskQueue()` per screen, again only when `updatedAt` changes).
 
 ### Other notes
 

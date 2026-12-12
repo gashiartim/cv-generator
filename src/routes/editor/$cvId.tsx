@@ -16,8 +16,8 @@ function EditorForCV() {
       notFound={
         <StatusMessage title="This CV is not in this browser">
           <p>CraftCV keeps CVs only in the browser where you made them.</p>
-          <Link to="/editor" className={`${primaryButtonClass} mt-4`}>
-            Open my CV
+          <Link to="/cvs" className={`${primaryButtonClass} mt-4`}>
+            Go to your CVs
           </Link>
         </StatusMessage>
       }

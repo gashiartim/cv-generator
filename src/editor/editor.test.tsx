@@ -9,7 +9,9 @@ import { addSection, createCV, SECTION_TYPES, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { usePageCount, RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { EditorSession } from '~/editor/session/EditorSession'
+import type { StartChoice } from '~/editor/session/start-cv'
 import { StartCV } from '~/editor/session/StartCV'
+import { BackLinkProvider } from '~/editor/shell/back-link'
 import { findSectionEditor } from '~/editor/sections/registry'
 import { SectionWithoutEditor } from '~/editor/sections/SectionWithoutEditor'
 import { createEditorStore } from '~/editor/state/editor-store'
@@ -146,19 +148,38 @@ describe('the page lifecycle (from the app edge)', () => {
 })
 
 describe('starting the editor', () => {
-  it('opens one blank CV on the first start, also when React runs the start twice (StrictMode)', async () => {
+  it('makes no CV when the URL names none: a user with no CV goes to the start screen (also in StrictMode)', async () => {
     const services = testServices()
-    const chosen: string[] = []
+    const chosen: StartChoice[] = []
     render(
       <StrictMode>
         <AppServicesProvider services={services}>
-          <StartCV onChosen={(id) => chosen.push(id)} />
+          <StartCV onChosen={(choice) => chosen.push(choice)} />
         </AppServicesProvider>
       </StrictMode>,
     )
     await act(async () => undefined)
-    expect(await services.repository.list()).toHaveLength(1)
-    expect(new Set(chosen).size).toBe(1)
+    expect(await services.repository.list()).toHaveLength(0)
+    expect(chosen.at(-1)).toEqual({ kind: 'start-screen' })
+  })
+})
+
+describe('the way back to the CV list', () => {
+  it('shows the back link that the route gives, next to the CV name', async () => {
+    const services = testServices()
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId, name: 'Frontend – Acme' })
+    await services.repository.save(cv)
+    render(
+      <AppServicesProvider services={services}>
+        <AppFeedback>
+          <BackLinkProvider link={<a href="/cvs">Your CVs</a>}>
+            <EditorSession cv={cv} />
+          </BackLinkProvider>
+        </AppFeedback>
+      </AppServicesProvider>,
+    )
+    expect(screen.getByRole('link', { name: 'Your CVs' })).toBeTruthy()
+    expect(screen.getByRole('heading', { level: 1, name: 'Frontend – Acme' })).toBeTruthy()
   })
 })
 

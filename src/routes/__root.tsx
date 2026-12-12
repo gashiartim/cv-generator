@@ -148,11 +148,12 @@ function RootDocument({ children }: { children: React.ReactNode }) {
             CraftCV
           </Link>
           <Link
-            to="/editor"
+            to="/cvs"
             activeProps={{ className: 'font-bold' }}
+            activeOptions={{ exact: true }}
             className="text-sm"
           >
-            Editor
+            Your CVs
           </Link>
           <span className="ml-auto text-xs text-slate-400 dark:text-slate-500">
             by{' '}

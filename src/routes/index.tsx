@@ -1,4 +1,7 @@
-import { Link, createFileRoute } from '@tanstack/react-router'
+import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
+import { useCallback } from 'react'
+import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
+import { ReturningUserRedirect } from '~/cv-list'
 
 export const Route = createFileRoute('/')({
   component: Home,
@@ -37,9 +40,21 @@ const steps = [
   { number: '3', title: 'Download your PDF', body: 'One click exports a print-ready PDF you can send to recruiters.' },
 ]
 
+/** A returning user (with saved CVs) lands on the CV list. A visitor with no CVs stays on this page. */
+function GoToCVListWhenReturning() {
+  const navigate = useNavigate()
+  const goToList = useCallback(() => void navigate({ to: '/cvs', replace: true }), [navigate])
+  return (
+    <BrowserServicesBoundary quiet>
+      <ReturningUserRedirect onReturning={goToList} />
+    </BrowserServicesBoundary>
+  )
+}
+
 function Home() {
   return (
     <div className="space-y-16 px-4 pb-16">
+      <GoToCVListWhenReturning />
       {/* Hero */}
       <section className="flex min-h-[55vh] flex-col items-center justify-center gap-8 text-center">
         <div className="space-y-4">
@@ -54,7 +69,7 @@ function Home() {
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link
-            to="/editor"
+            to="/cvs/new"
             className="rounded-xl bg-slate-900 px-7 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-slate-800 hover:shadow-lg active:scale-95 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
           >
             Build My CV — Free
@@ -107,7 +122,7 @@ function Home() {
           It takes less than 10 minutes to create a professional CV.
         </p>
         <Link
-          to="/editor"
+          to="/cvs/new"
           className="mt-6 inline-block rounded-xl bg-slate-900 px-8 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-slate-800 hover:shadow-lg active:scale-95 dark:bg-white dark:text-slate-900"
         >
           Build My CV — Free
