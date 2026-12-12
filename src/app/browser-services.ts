@@ -4,6 +4,7 @@ import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
 import type { Clock, CVChangeFeed, CVChangeNotice, PageLifecycle } from '~/editor/state/ports'
 import { createSaveTracker } from '~/editor/state/save-tracker'
 import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
+import { createLazyTemplateCatalog } from '~/render'
 import { startBrowserStorage, type BrowserStorage } from '~/storage'
 
 /**
@@ -74,6 +75,7 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     changes: createBrowserChangeFeed(),
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
+    templates: createLazyTemplateCatalog(),
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
 }

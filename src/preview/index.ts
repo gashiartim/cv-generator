@@ -9,3 +9,5 @@ export { useCVDocument, PREVIEW_DELAY_MS, type CVDocument } from '~/preview/use-
 export type { PdfPages, PdfReader } from '~/preview/pdf-pages'
 export { browserPdfReader, browserRenderer } from '~/preview/browser-adapters'
 export { downloadPdf } from '~/preview/download-pdf'
+export { TemplateThumbnail } from '~/preview/TemplateThumbnail'
+export { createSerialRenderer } from '~/preview/serial-renderer'
