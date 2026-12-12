@@ -28,11 +28,9 @@ async function setup(change: (cv: CV) => CV = (cv) => cv) {
   return { cv, repository: services.repository }
 }
 
+/** The titles of the section panels, top to bottom (a section panel has the id `section-<id>`). */
 const sectionTitles = () =>
-  screen
-    .getAllByRole('heading', { level: 2 })
-    .map((heading) => heading.textContent)
-    .filter((text) => text && !['Edit', 'Preview', 'Contact details', 'Add a section'].includes(text) && !text.startsWith('Hints'))
+  [...document.querySelectorAll('[id^="section-"] h2')].map((heading) => heading.textContent)
 
 /** The last message of the screen reader announcer (the polite region of `AnnouncerProvider`). */
 const announcement = () => document.querySelector('.sr-only[role="status"][aria-live="polite"]')?.textContent
