@@ -38,21 +38,19 @@ export function createModernStyles(theme: Theme) {
       color: colors.muted,
       textDecoration: 'none',
     },
-    section: {
-      marginTop: spacing.section,
-    },
     sectionTitle: {
+      marginTop: spacing.section,
       fontFamily: fonts.heading,
       fontWeight: 700,
       fontSize: fontSizes.sectionTitle,
       color: colors.accent,
       paddingBottom: 2,
-      marginBottom: spacing.entry * 0.6,
+      marginBottom: 4,
       borderBottomWidth: 0.75,
       borderBottomColor: colors.rule,
     },
-    entry: {
-      marginBottom: spacing.entry,
+    entryHeader: {
+      marginTop: spacing.entry,
     },
     entryTitleRow: {
       flexDirection: 'row',

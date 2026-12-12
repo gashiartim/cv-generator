@@ -1,8 +1,19 @@
 import { getDocument } from 'pdfjs-dist/legacy/build/pdf.mjs'
 import type { PdfBytes } from '~/render/renderer'
 
+/** One piece of text as pdf.js extracts it, in reading order. */
+export type TextPiece = {
+  /** 1-based. */
+  page: number
+  text: string
+  /** Distance from the bottom of the page, in points. */
+  y: number
+}
+
 export type ReadPdf = {
   pageCount: number
+  /** Every non-blank piece of text with its page and position. */
+  pieces: TextPiece[]
   /** The text of each page, as a PDF text reader (and an ATS) extracts it. */
   pages: string[]
   /** The URL of each link annotation, in page order. */
@@ -17,9 +28,13 @@ export async function readPdf(bytes: PdfBytes): Promise<ReadPdf> {
   try {
     const pages: string[] = []
     const links: string[] = []
+    const pieces: TextPiece[] = []
     for (let number = 1; number <= document.numPages; number++) {
       const page = await document.getPage(number)
       const content = await page.getTextContent()
+      for (const item of content.items) {
+        if ('str' in item && item.str.trim() !== '') pieces.push({ page: number, text: item.str, y: item.transform[5] })
+      }
       pages.push(
         content.items.map((item) => ('str' in item ? item.str + (item.hasEOL ? '\n' : '') : '')).join(''),
       )
@@ -30,7 +45,7 @@ export async function readPdf(bytes: PdfBytes): Promise<ReadPdf> {
     }
     const metadata = await document.getMetadata()
     const info = metadata.info as { Title?: string } | undefined
-    return { pageCount: document.numPages, pages, links, title: info?.Title }
+    return { pageCount: document.numPages, pieces, pages, links, title: info?.Title }
   } finally {
     await task.destroy()
   }

@@ -5,9 +5,6 @@ import { RichTextSpans } from '~/render/primitives/rich-text'
 import type { EntryHeaderProps, SectionParts } from '~/render/template'
 import type { ModernStyles } from '~/render/templates/modern/styles'
 
-/** Keeps an entry header together with the first lines below it. */
-const HEADER_PRESENCE_AHEAD = 28
-
 const SUBTITLE_SEPARATOR = ' · '
 
 function joinFilled(values: readonly (string | undefined)[]): string {
@@ -19,14 +16,14 @@ function joinFilled(values: readonly (string | undefined)[]): string {
 
 /** The section parts of Modern. Each part is a react-pdf component with the Modern styles. */
 export function createModernParts(styles: ModernStyles): SectionParts {
-  function Entry({ children }: { children: ReactNode }) {
-    return <View style={styles.entry}>{children}</View>
+  function SectionTitle({ children }: { children: string }) {
+    return <Text style={styles.sectionTitle}>{children}</Text>
   }
 
   function EntryHeader({ title, subtitle, date, location, link }: EntryHeaderProps) {
     const secondLine = joinFilled([subtitle, location])
     return (
-      <View wrap={false} minPresenceAhead={HEADER_PRESENCE_AHEAD}>
+      <View style={styles.entryHeader}>
         <View style={styles.entryTitleRow}>
           <Text style={styles.entryTitle}>{title.trim()}</Text>
           {date ? <Text style={styles.entryDate}>{date}</Text> : null}
@@ -82,5 +79,5 @@ export function createModernParts(styles: ModernStyles): SectionParts {
     )
   }
 
-  return { Entry, EntryHeader, Paragraph, Detail, BulletList, InlineList }
+  return { SectionTitle, EntryHeader, Paragraph, Detail, BulletList, InlineList }
 }

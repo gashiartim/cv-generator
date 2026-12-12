@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDateRange } from '~/render/format/dates'
 import { displayUrl, linkHref } from '~/render/format/links'
@@ -12,10 +13,10 @@ const isFilled = (entry: ProjectEntry) => hasText(entry.name, entry.role, entry.
 function ProjectsBody({
   content,
   parts,
-}: SectionBodyProps<'projects', 'Entry' | 'EntryHeader' | 'Paragraph' | 'BulletList'>) {
-  const { Entry, EntryHeader } = parts
+}: SectionBodyProps<'projects', 'EntryHeader' | 'Paragraph' | 'BulletList'>) {
+  const { EntryHeader } = parts
   return filledEntries(content.entries, isFilled).map((entry) => (
-    <Entry key={entry.id}>
+    <Fragment key={entry.id}>
       <EntryHeader
         title={entry.name}
         subtitle={entry.role}
@@ -23,7 +24,7 @@ function ProjectsBody({
         link={hasText(entry.url) ? { href: linkHref(entry.url), text: displayUrl(entry.url) } : undefined}
       />
       <EntryText entry={entry} parts={parts} />
-    </Entry>
+    </Fragment>
   ))
 }
 

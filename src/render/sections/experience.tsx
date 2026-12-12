@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDateRange } from '~/render/format/dates'
 import { filledEntries, hasEntryText, hasText } from '~/render/sections/content-checks'
@@ -11,10 +12,10 @@ const isFilled = (entry: ExperienceEntry) => hasText(entry.role, entry.company) 
 function ExperienceBody({
   content,
   parts,
-}: SectionBodyProps<'experience', 'Entry' | 'EntryHeader' | 'Paragraph' | 'BulletList'>) {
-  const { Entry, EntryHeader } = parts
+}: SectionBodyProps<'experience', 'EntryHeader' | 'Paragraph' | 'BulletList'>) {
+  const { EntryHeader } = parts
   return filledEntries(content.entries, isFilled).map((entry) => (
-    <Entry key={entry.id}>
+    <Fragment key={entry.id}>
       <EntryHeader
         title={entry.role}
         subtitle={entry.company}
@@ -22,7 +23,7 @@ function ExperienceBody({
         location={entry.location}
       />
       <EntryText entry={entry} parts={parts} />
-    </Entry>
+    </Fragment>
   ))
 }
 

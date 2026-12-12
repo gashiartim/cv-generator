@@ -1,3 +1,4 @@
+import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDateRange } from '~/render/format/dates'
 import { filledEntries, hasEntryText, hasText } from '~/render/sections/content-checks'
@@ -20,10 +21,10 @@ function degreeText(entry: EducationEntry): string {
 function EducationBody({
   content,
   parts,
-}: SectionBodyProps<'education', 'Entry' | 'EntryHeader' | 'Detail' | 'Paragraph' | 'BulletList'>) {
-  const { Entry, EntryHeader, Detail } = parts
+}: SectionBodyProps<'education', 'EntryHeader' | 'Detail' | 'Paragraph' | 'BulletList'>) {
+  const { EntryHeader, Detail } = parts
   return filledEntries(content.entries, isFilled).map((entry) => (
-    <Entry key={entry.id}>
+    <Fragment key={entry.id}>
       <EntryHeader
         title={degreeText(entry)}
         subtitle={entry.school}
@@ -32,7 +33,7 @@ function EducationBody({
       />
       {hasText(entry.grade) ? <Detail>{entry.grade}</Detail> : null}
       <EntryText entry={entry} parts={parts} />
-    </Entry>
+    </Fragment>
   ))
 }
 
