@@ -9,20 +9,20 @@
 // Additionally, you should also exclude this file from your linter and/or formatter to prevent it from being checked or modified.
 
 import { Route as rootRouteImport } from './routes/__root'
-import { Route as PreviewRouteImport } from './routes/preview'
-import { Route as BuilderRouteRouteImport } from './routes/builder/route'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as BuilderRouteRouteImport } from './routes/builder/route'
+import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as BuilderIndexRouteImport } from './routes/builder/index'
-import { Route as BuilderSummaryRouteImport } from './routes/builder/summary'
-import { Route as BuilderSkillsRouteImport } from './routes/builder/skills'
-import { Route as BuilderPersonalRouteImport } from './routes/builder/personal'
-import { Route as BuilderExperienceRouteImport } from './routes/builder/experience'
-import { Route as BuilderEducationRouteImport } from './routes/builder/education'
 import { Route as BuilderCertificationsRouteImport } from './routes/builder/certifications'
+import { Route as BuilderEducationRouteImport } from './routes/builder/education'
+import { Route as BuilderExperienceRouteImport } from './routes/builder/experience'
+import { Route as BuilderPersonalRouteImport } from './routes/builder/personal'
+import { Route as BuilderSkillsRouteImport } from './routes/builder/skills'
+import { Route as BuilderSummaryRouteImport } from './routes/builder/summary'
 
-const PreviewRoute = PreviewRouteImport.update({
-  id: '/preview',
-  path: '/preview',
+const IndexRoute = IndexRouteImport.update({
+  id: '/',
+  path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuilderRouteRoute = BuilderRouteRouteImport.update({
@@ -30,9 +30,9 @@ const BuilderRouteRoute = BuilderRouteRouteImport.update({
   path: '/builder',
   getParentRoute: () => rootRouteImport,
 } as any)
-const IndexRoute = IndexRouteImport.update({
-  id: '/',
-  path: '/',
+const PreviewRoute = PreviewRouteImport.update({
+  id: '/preview',
+  path: '/preview',
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuilderIndexRoute = BuilderIndexRouteImport.update({
@@ -40,24 +40,9 @@ const BuilderIndexRoute = BuilderIndexRouteImport.update({
   path: '/',
   getParentRoute: () => BuilderRouteRoute,
 } as any)
-const BuilderSummaryRoute = BuilderSummaryRouteImport.update({
-  id: '/summary',
-  path: '/summary',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderSkillsRoute = BuilderSkillsRouteImport.update({
-  id: '/skills',
-  path: '/skills',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderPersonalRoute = BuilderPersonalRouteImport.update({
-  id: '/personal',
-  path: '/personal',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderExperienceRoute = BuilderExperienceRouteImport.update({
-  id: '/experience',
-  path: '/experience',
+const BuilderCertificationsRoute = BuilderCertificationsRouteImport.update({
+  id: '/certifications',
+  path: '/certifications',
   getParentRoute: () => BuilderRouteRoute,
 } as any)
 const BuilderEducationRoute = BuilderEducationRouteImport.update({
@@ -65,9 +50,24 @@ const BuilderEducationRoute = BuilderEducationRouteImport.update({
   path: '/education',
   getParentRoute: () => BuilderRouteRoute,
 } as any)
-const BuilderCertificationsRoute = BuilderCertificationsRouteImport.update({
-  id: '/certifications',
-  path: '/certifications',
+const BuilderExperienceRoute = BuilderExperienceRouteImport.update({
+  id: '/experience',
+  path: '/experience',
+  getParentRoute: () => BuilderRouteRoute,
+} as any)
+const BuilderPersonalRoute = BuilderPersonalRouteImport.update({
+  id: '/personal',
+  path: '/personal',
+  getParentRoute: () => BuilderRouteRoute,
+} as any)
+const BuilderSkillsRoute = BuilderSkillsRouteImport.update({
+  id: '/skills',
+  path: '/skills',
+  getParentRoute: () => BuilderRouteRoute,
+} as any)
+const BuilderSummaryRoute = BuilderSummaryRouteImport.update({
+  id: '/summary',
+  path: '/summary',
   getParentRoute: () => BuilderRouteRoute,
 } as any)
 
@@ -153,11 +153,11 @@ export interface RootRouteChildren {
 
 declare module '@tanstack/react-router' {
   interface FileRoutesByPath {
-    '/preview': {
-      id: '/preview'
-      path: '/preview'
-      fullPath: '/preview'
-      preLoaderRoute: typeof PreviewRouteImport
+    '/': {
+      id: '/'
+      path: '/'
+      fullPath: '/'
+      preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/builder': {
@@ -167,11 +167,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuilderRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/': {
-      id: '/'
-      path: '/'
-      fullPath: '/'
-      preLoaderRoute: typeof IndexRouteImport
+    '/preview': {
+      id: '/preview'
+      path: '/preview'
+      fullPath: '/preview'
+      preLoaderRoute: typeof PreviewRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/builder/': {
@@ -181,32 +181,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuilderIndexRouteImport
       parentRoute: typeof BuilderRouteRoute
     }
-    '/builder/summary': {
-      id: '/builder/summary'
-      path: '/summary'
-      fullPath: '/builder/summary'
-      preLoaderRoute: typeof BuilderSummaryRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/skills': {
-      id: '/builder/skills'
-      path: '/skills'
-      fullPath: '/builder/skills'
-      preLoaderRoute: typeof BuilderSkillsRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/personal': {
-      id: '/builder/personal'
-      path: '/personal'
-      fullPath: '/builder/personal'
-      preLoaderRoute: typeof BuilderPersonalRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/experience': {
-      id: '/builder/experience'
-      path: '/experience'
-      fullPath: '/builder/experience'
-      preLoaderRoute: typeof BuilderExperienceRouteImport
+    '/builder/certifications': {
+      id: '/builder/certifications'
+      path: '/certifications'
+      fullPath: '/builder/certifications'
+      preLoaderRoute: typeof BuilderCertificationsRouteImport
       parentRoute: typeof BuilderRouteRoute
     }
     '/builder/education': {
@@ -216,11 +195,32 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuilderEducationRouteImport
       parentRoute: typeof BuilderRouteRoute
     }
-    '/builder/certifications': {
-      id: '/builder/certifications'
-      path: '/certifications'
-      fullPath: '/builder/certifications'
-      preLoaderRoute: typeof BuilderCertificationsRouteImport
+    '/builder/experience': {
+      id: '/builder/experience'
+      path: '/experience'
+      fullPath: '/builder/experience'
+      preLoaderRoute: typeof BuilderExperienceRouteImport
+      parentRoute: typeof BuilderRouteRoute
+    }
+    '/builder/personal': {
+      id: '/builder/personal'
+      path: '/personal'
+      fullPath: '/builder/personal'
+      preLoaderRoute: typeof BuilderPersonalRouteImport
+      parentRoute: typeof BuilderRouteRoute
+    }
+    '/builder/skills': {
+      id: '/builder/skills'
+      path: '/skills'
+      fullPath: '/builder/skills'
+      preLoaderRoute: typeof BuilderSkillsRouteImport
+      parentRoute: typeof BuilderRouteRoute
+    }
+    '/builder/summary': {
+      id: '/builder/summary'
+      path: '/summary'
+      fullPath: '/builder/summary'
+      preLoaderRoute: typeof BuilderSummaryRouteImport
       parentRoute: typeof BuilderRouteRoute
     }
   }

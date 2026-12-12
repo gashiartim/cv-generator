@@ -16,7 +16,7 @@ Built this to learn TanStack Start and because most CV builders either paywall t
 ## Tech stack
 
 - TanStack Start (SSR + file-based routing)
-- TanStack Form + React Query
+- TanStack Form
 - Tailwind CSS + shadcn/ui
 - @react-pdf/renderer for PDF generation
 - TypeScript (strict mode)

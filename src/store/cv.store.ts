@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useStore } from '@tanstack/react-store'
+import { useSelector } from '@tanstack/react-store'
 import { Store } from '@tanstack/store'
 import {
   createDefaultCVState,
@@ -381,7 +381,7 @@ export const cvActions = {
 }
 
 export function useCVStore<T>(selector: (state: CVState) => T) {
-  return useStore(cvStore, selector)
+  return useSelector(cvStore, selector)
 }
 
 export function useHydrateCVStore() {
