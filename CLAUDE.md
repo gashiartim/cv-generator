@@ -1,0 +1,82 @@
+# CLAUDE.md
+
+This file provides guidance to Claude Code (claude.ai/code) when working with code in this repository.
+
+## Project
+
+CraftCV: a client-side CV builder (TanStack Start, React 19, Tailwind CSS v4). There is no backend and no database. All CV data stays in the browser (`localStorage`).
+
+## Commands
+
+Package manager: `pnpm`.
+
+```bash
+pnpm dev       # Vite dev server on http://localhost:3000
+pnpm build     # vite build, then tsc --noEmit (the type check is part of the build)
+pnpm preview   # Preview the production build
+pnpm start     # Run the built SSR server (dist/server/server.js) with srvx
+```
+
+- There is no test runner and no lint script. `pnpm build` (or `pnpm exec tsc --noEmit`) is the only automated check.
+- `Dockerfile` builds with `pnpm build` and runs `pnpm start` on port 3000.
+
+## Architecture
+
+### Routes (`src/routes`, TanStack file-based routing)
+
+- `/` — landing page.
+- `/builder` — layout route (`builder/route.tsx`): step form on the left, live `PreviewPane` on the right (desktop), `MobilePreviewModal` on small screens. `/builder` redirects to the first step.
+- `/builder/<step>` — one file per step.
+- `/preview` — full-size preview, template picker, and PDF download.
+- `src/routeTree.gen.ts` is generated. Do not edit it.
+
+Import alias: `~/*` → `src/*`.
+
+### State (`src/store`)
+
+One TanStack Store (`cvStore`) holds the full `CVState` (`cv.types.ts`). Rules:
+
+- Change state only through `cvActions` in `cv.store.ts`. Each action persists to `localStorage` (key `craftcv:state`, versioned wrapper).
+- Read state with `useCVStore(selector)`.
+- The app renders with SSR, so the store starts with default state. `useHydrateCVStore()` loads `localStorage` in a `useEffect`. Each top-level route that shows CV data must call it (`builder/route.tsx` and `preview.tsx` do). Do not call `hydrateCVStore` in a loader or in server code: the `hydrated` flag is a module singleton.
+- `migrateState` reads all persisted data defensively. When you change the `CVState` shape, update `migrateState`, `cv.defaults.ts`, and increase `STORAGE_VERSION`.
+
+### Builder steps
+
+- `src/components/builder/steps.ts` is the source of truth for step order and paths. `StepNav` and the next/previous logic use it. After the last step, "next" goes to `/preview`.
+- `src/utils/cv-validation.ts` has one `validate*` function per step and `isStepComplete`, which has an exhaustive `switch` on the step id.
+- Validation does not block navigation. It shows field errors (after touch) and the step-complete indicators in `StepNav`.
+- Step forms use plain controlled inputs that call `cvActions` directly. TanStack Form is not installed, although the README lists it.
+
+To add a step: add the route file, add an entry in `steps.ts`, add a case in `isStepComplete`.
+
+### Templates: two parallel implementations
+
+Each of the 7 templates (`CVTemplate` in `cv.types.ts`) has two implementations that you must keep in sync by hand:
+
+- `src/components/templates/CVHtmlTemplates.tsx` — Tailwind/HTML for the on-screen preview. The `compact` prop is for the small side pane.
+- `src/components/templates/CVPdfDocument.tsx` — `@react-pdf/renderer` layout for the export. It is loaded with a dynamic `import()` in `preview.tsx` to keep it out of the SSR and initial bundles. Keep it that way.
+
+To add or change a template, update: the `CVTemplate` union, both template files (and their switch logic), and the template lists in `routes/preview.tsx` and `components/builder/PreviewPane.tsx`.
+
+The CV document always renders on a white background. It is intentionally not dark-mode aware. The app UI around it uses `dark:` classes.
+
+### Other notes
+
+- `publications` is in the state, the store actions, and the templates (Academic), but there is no builder step for it. Only `DevAutofillPanel` fills it.
+- `DevAutofillPanel` shows only when `import.meta.env.DEV` is true. It fills the store with demo data.
+- SEO meta tags come from `generateSEO` and `seoPresets` in `src/utils/seo.ts`, used in each route's `head`.
+
+## Agent skills
+
+### Issue tracker
+
+Issues are GitHub issues in `gashiartim/cv-generator-tanstack-start` (use the `gh` CLI). See `docs/agents/issue-tracker.md`.
+
+### Triage labels
+
+The five default labels: `needs-triage`, `needs-info`, `ready-for-agent`, `ready-for-human`, `wontfix`. See `docs/agents/triage-labels.md`.
+
+### Domain docs
+
+Single-context: `GLOSSARY.md` and `docs/adr/` at the repository root. See `docs/agents/domain.md`.
