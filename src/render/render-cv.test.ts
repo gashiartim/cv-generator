@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { createCV, setSectionVisible, setTemplate, toPlainText, type CV } from '~/cv'
+import { createCV, setSectionVisible, setTemplate, toPlainText, updateContactDetails, type CV } from '~/cv'
 import { createExampleCV } from '~/examples/example-cv'
 import { createLongCV } from '~/examples/long-cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
@@ -11,6 +11,21 @@ const NOW = '2026-01-15T10:00:00.000Z'
 const TIMEOUT = 30_000
 
 const exampleCV = () => createExampleCV({ now: NOW, newId: sequentialIds() })
+
+/** The token as the professional title, the location and a new first bullet of the first job. */
+function withLongWord(cv: CV, token: string): CV {
+  const changed = updateContactDetails(cv, { professionalTitle: token, location: token })
+  return {
+    ...changed,
+    sections: changed.sections.map((section) => {
+      if (section.type !== 'experience') return section
+      const [first, ...rest] = section.content.entries
+      if (!first) return section
+      const bullet = { id: 'long-word-bullet', text: [{ text: `See ${token} for details` }] }
+      return { ...section, content: { entries: [{ ...first, bullets: [bullet, ...first.bullets] }, ...rest] } }
+    }),
+  }
+}
 
 /** Each string must come after the previous one. Returns the strings that are missing or out of order. */
 function outOfOrder(text: string, expected: readonly string[]): string[] {
@@ -99,6 +114,19 @@ describe.each(templates)('the $name template', (template) => {
         ]),
       )
       expect(pdf.title).toBe('Jane Doe – CV')
+    },
+    TIMEOUT,
+  )
+
+  it(
+    'keeps every character of a word longer than one line, with no hyphen added',
+    async () => {
+      const token = `https://example.com/${'a1b2c3d4e5'.repeat(28)}`
+      const cv = withLongWord(exampleCV(), token)
+      const text = flatText(await readPdf(await render(cv)))
+      const withoutLineBreaks = text.replace(/\s+/g, '')
+      expect(token.length).toBeGreaterThanOrEqual(300)
+      expect(withoutLineBreaks.split(token).length - 1).toBe(3)
     },
     TIMEOUT,
   )

@@ -1,6 +1,6 @@
 import type { ComponentType, ReactNode } from 'react'
 import type { Bullet, CV, FontPairId, RichText, TemplateId } from '~/cv'
-import type { Theme } from '~/render/theme/theme'
+import type { BaseTokens, Theme } from '~/render/theme/theme'
 
 /** The content that a template renders. It changes only the look, never the content. */
 export type TemplateContent = Pick<CV, 'contactDetails' | 'sections'>
@@ -21,6 +21,8 @@ export interface Template {
   readonly name: string
   /** Used when the style option font pair is "default". */
   readonly defaultFontPairId: FontPairId
+  /** The look at normal density. The style options and the paper size change it (see `resolveTheme`). */
+  readonly baseTokens: BaseTokens
   readonly Pages: ComponentType<TemplateProps>
 }
 

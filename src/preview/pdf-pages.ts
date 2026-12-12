@@ -6,8 +6,9 @@ export interface PdfPages {
   /**
    * Draws one page (1-based) at this width in device pixels, on a new canvas.
    * The caller copies it to the visible canvas, so the old picture stays until the new one is ready.
+   * When `signal` aborts, the drawing stops and the promise rejects.
    */
-  rasterizePage(pageNumber: number, pixelWidth: number): Promise<HTMLCanvasElement>
+  rasterizePage(pageNumber: number, pixelWidth: number, signal: AbortSignal): Promise<HTMLCanvasElement>
   /** Frees the document. A rasterize call in progress then fails. */
   destroy(): void
 }

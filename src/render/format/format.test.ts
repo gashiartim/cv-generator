@@ -1,6 +1,7 @@
 import { describe, expect, it } from 'vitest'
 import { createEmptyContactDetails, monthYear, PRESENT } from '~/cv'
 import { cvFileName } from '~/render/file-name'
+import { contactItems } from '~/render/format/contact-items'
 import { formatDate, formatDateRange } from '~/render/format/dates'
 import { displayUrl, doiHref, linkHref, linkText, phoneHref } from '~/render/format/links'
 
@@ -55,5 +56,24 @@ describe('cvFileName', () => {
 
   it('is CV.pdf when there is no name', () => {
     expect(cvFileName(withName('  '))).toBe('CV.pdf')
+  })
+})
+
+describe('contactItems', () => {
+  it('lists email, phone, location and links in order, and leaves out empty fields', () => {
+    const contact = {
+      ...createEmptyContactDetails(),
+      email: ' jane@example.com ',
+      location: 'Leeds',
+      links: [
+        { id: 'l1', url: 'https://github.com/jane', label: '' },
+        { id: 'l2', url: ' ', label: 'Empty' },
+      ],
+    }
+    expect(contactItems(contact)).toEqual([
+      { key: 'email', text: 'jane@example.com', href: 'mailto:jane@example.com' },
+      { key: 'location', text: 'Leeds' },
+      { key: 'l1', text: 'github.com/jane', href: 'https://github.com/jane' },
+    ])
   })
 })

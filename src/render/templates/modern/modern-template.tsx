@@ -4,6 +4,7 @@ import type { Template, TemplateProps } from '~/render/template'
 import { ContactHeader } from '~/render/templates/modern/contact-header'
 import { createModernParts } from '~/render/templates/modern/parts'
 import { createModernStyles } from '~/render/templates/modern/styles'
+import { modernTokens } from '~/render/templates/modern/tokens'
 
 /** Keeps a section title on the same page as the start of its content. */
 const TITLE_PRESENCE_AHEAD = 40
@@ -31,5 +32,6 @@ export const modernTemplate: Template = {
   id: 'modern',
   name: 'Modern',
   defaultFontPairId: 'inter',
+  baseTokens: modernTokens,
   Pages: ModernPages,
 }

@@ -22,6 +22,7 @@ export async function renderCV(cv: CV, getTemplate: TemplateLookup): Promise<Pdf
   const theme = resolveTheme({
     styleOptions: cv.styleOptions,
     paperSize: cv.paperSize,
+    base: template.baseTokens,
     defaultFontPairId: template.defaultFontPairId,
   })
   const { Pages } = template

@@ -1,23 +1,10 @@
 import { Link, Text, View } from '@react-pdf/renderer'
 import { Fragment } from 'react'
 import type { ContactDetails } from '~/cv'
-import { emailHref, linkHref, linkText, phoneHref } from '~/render/format/links'
+import { contactItems } from '~/render/format/contact-items'
 import type { ModernStyles } from '~/render/templates/modern/styles'
 
-type ContactItem = { key: string; text: string; href?: string }
-
 const SEPARATOR = '  ·  '
-
-function contactItems(contact: ContactDetails): ContactItem[] {
-  const items: ContactItem[] = []
-  if (contact.email.trim()) items.push({ key: 'email', text: contact.email.trim(), href: emailHref(contact.email) })
-  if (contact.phone.trim()) items.push({ key: 'phone', text: contact.phone.trim(), href: phoneHref(contact.phone) })
-  if (contact.location.trim()) items.push({ key: 'location', text: contact.location.trim() })
-  for (const link of contact.links) {
-    if (link.url.trim()) items.push({ key: link.id, text: linkText(link), href: linkHref(link.url) })
-  }
-  return items
-}
 
 type ContactHeaderProps = {
   contact: ContactDetails

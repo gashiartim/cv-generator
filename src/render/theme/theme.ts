@@ -37,3 +37,16 @@ export type Theme = {
     lineHeight: number
   }
 }
+
+/**
+ * The look of one template at normal density. Each template gives its own base
+ * tokens; `resolveTheme` scales them for the density and adds the paper size,
+ * the accent colour and the fonts.
+ */
+export type BaseTokens = {
+  margin: { horizontal: number; vertical: number }
+  colors: Omit<Theme['colors'], 'accent'>
+  fontSizes: Theme['fontSizes']
+  spacing: Omit<Theme['spacing'], 'lineHeight'>
+  lineHeight: number
+}

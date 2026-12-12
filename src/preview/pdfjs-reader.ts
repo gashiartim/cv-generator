@@ -10,14 +10,23 @@ import type { PdfPages, PdfReader } from '~/preview/pdf-pages'
 function pdfjsPages(document: PDFDocumentProxy, destroy: () => void): PdfPages {
   return {
     pageCount: document.numPages,
-    async rasterizePage(pageNumber, pixelWidth) {
+    async rasterizePage(pageNumber, pixelWidth, signal) {
+      signal.throwIfAborted()
       const page = await document.getPage(pageNumber)
+      signal.throwIfAborted()
       const scale = pixelWidth / page.getViewport({ scale: 1 }).width
       const viewport = page.getViewport({ scale })
       const canvas = window.document.createElement('canvas')
       canvas.width = Math.round(viewport.width)
       canvas.height = Math.round(viewport.height)
-      await page.render({ canvas, viewport }).promise
+      const task = page.render({ canvas, viewport })
+      const cancel = () => task.cancel()
+      signal.addEventListener('abort', cancel, { once: true })
+      try {
+        await task.promise
+      } finally {
+        signal.removeEventListener('abort', cancel)
+      }
       return canvas
     },
     destroy,

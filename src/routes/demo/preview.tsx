@@ -5,6 +5,7 @@ import { createExampleCV } from '~/examples/example-cv'
 import { createLongCV } from '~/examples/long-cv'
 import { browserPdfReader, browserRenderer } from '~/preview/browser-adapters'
 import { CVPreview } from '~/preview/CVPreview'
+import { downloadPdf } from '~/preview/download-pdf'
 import { DownloadPdfButton } from '~/preview/DownloadPdfButton'
 
 /**
@@ -75,6 +76,7 @@ function PreviewDemo() {
         <DownloadPdfButton
           cv={cv}
           renderer={browserRenderer}
+          save={downloadPdf}
           className="rounded-lg bg-slate-900 px-4 py-2 text-sm text-white hover:bg-slate-800 disabled:opacity-60 dark:bg-white dark:text-slate-900"
         />
       </div>

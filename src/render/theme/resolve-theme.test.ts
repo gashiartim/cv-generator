@@ -1,14 +1,37 @@
 import { describe, expect, it } from 'vitest'
 import { DEFAULT_STYLE_OPTIONS, type StyleOptions } from '~/cv'
 import { resolveTheme } from '~/render/theme/resolve-theme'
+import type { BaseTokens } from '~/render/theme/theme'
+
+/** Base tokens of a test template, different from every real template. */
+const BASE: BaseTokens = {
+  margin: { horizontal: 50, vertical: 40 },
+  colors: { text: '#111111', muted: '#555555', rule: '#cccccc' },
+  fontSizes: { name: 20, headline: 12, sectionTitle: 12, entryTitle: 10, body: 10, small: 8 },
+  spacing: { section: 20, entry: 10, bullet: 2 },
+  lineHeight: 1.5,
+}
 
 const theme = (styleOptions: Partial<StyleOptions> = {}, paperSize: 'a4' | 'letter' = 'a4') =>
-  resolveTheme({ styleOptions: { ...DEFAULT_STYLE_OPTIONS, ...styleOptions }, paperSize, defaultFontPairId: 'inter' })
+  resolveTheme({
+    styleOptions: { ...DEFAULT_STYLE_OPTIONS, ...styleOptions },
+    paperSize,
+    base: BASE,
+    defaultFontPairId: 'inter',
+  })
 
 describe('resolveTheme', () => {
   it('maps the paper size to the page size', () => {
     expect(theme({}, 'a4').page.size).toBe('A4')
     expect(theme({}, 'letter').page.size).toBe('LETTER')
+  })
+
+  it('uses the base tokens of the template unchanged at normal density', () => {
+    const normal = theme({ density: 'normal' })
+    expect(normal.fontSizes).toEqual(BASE.fontSizes)
+    expect(normal.spacing).toEqual({ ...BASE.spacing, lineHeight: BASE.lineHeight })
+    expect(normal.page.marginHorizontal).toBe(BASE.margin.horizontal)
+    expect(normal.colors.text).toBe(BASE.colors.text)
   })
 
   it('uses the accent colour, and the default for a value that is not a hex colour', () => {
@@ -23,6 +46,7 @@ describe('resolveTheme', () => {
     expect(compact.spacing.section).toBeLessThan(normal.spacing.section)
     expect(relaxed.spacing.section).toBeGreaterThan(normal.spacing.section)
     expect(compact.fontSizes.body).toBeLessThan(normal.fontSizes.body)
+    expect(compact.spacing.lineHeight).toBeLessThan(normal.spacing.lineHeight)
   })
 
   it('uses the template font pair for "default" and for an unknown id', () => {

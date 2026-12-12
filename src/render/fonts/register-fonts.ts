@@ -1,5 +1,6 @@
 import { Font } from '@react-pdf/renderer'
 import { fontFamilies, type FontFamily } from '~/render/fonts/font-families'
+import { wordBreaks } from '~/render/fonts/word-breaks'
 
 /**
  * Gives the source of a font file for the PDF library: a same-origin URL in the
@@ -7,10 +8,7 @@ import { fontFamilies, type FontFamily } from '~/render/fonts/font-families'
  */
 export type FontFileResolver = (file: string) => string
 
-/** No hyphenation: a word split by a hyphen breaks the text that an ATS reads. */
-const keepWordsWhole = (word: string) => [word]
-
-/** The one place that registers fonts with the PDF library. */
+/** The one place that registers fonts and the word-break rule with the PDF library. */
 export function registerFonts(resolveFile: FontFileResolver, families: readonly FontFamily[] = fontFamilies): void {
   for (const { family, faces } of families) {
     Font.register({
@@ -22,5 +20,5 @@ export function registerFonts(resolveFile: FontFileResolver, families: readonly 
       })),
     })
   }
-  Font.registerHyphenationCallback(keepWordsWhole)
+  Font.registerHyphenationCallback(wordBreaks)
 }
