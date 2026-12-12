@@ -1,9 +1,9 @@
 import { useState } from 'react'
 import type { LegacyNotice } from '~/editor/session/legacy-notice'
 import { BackLink } from '~/editor/shell/back-link'
-import { EditorDownloadButton } from '~/editor/shell/EditorDownloadButton'
 import { EditorTabs, panelId, tabId, type EditorView } from '~/editor/shell/EditorTabs'
 import { formPanels } from '~/editor/shell/form-panels'
+import { headerActions } from '~/editor/shell/header-actions'
 import { LegacyNoticeBanner } from '~/editor/shell/LegacyNoticeBanner'
 import { PreviewPane } from '~/editor/shell/PreviewPane'
 import { SaveStatusIndicator } from '~/editor/shell/SaveStatusIndicator'
@@ -36,7 +36,11 @@ export function EditorScreen({ notice }: EditorScreenProps) {
           <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white">{cvName}</h1>
           <SaveStatusIndicator />
         </div>
-        <EditorDownloadButton />
+        <div className="flex flex-wrap items-center gap-2">
+          {headerActions.map((Action, index) => (
+            <Action key={index} />
+          ))}
+        </div>
       </header>
 
       {notice ? <LegacyNoticeBanner notice={notice} /> : null}

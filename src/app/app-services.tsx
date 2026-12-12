@@ -4,6 +4,7 @@ import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker } from '~/editor/s
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer, TemplateCatalog } from '~/render'
 import type { CVRepository, LegacyCVMoveResult } from '~/storage'
+import type { SaveBackupFile } from '~/backup'
 
 /**
  * The services that the app edge makes (`browser-services.ts`) and that any
@@ -45,7 +46,12 @@ export type SessionServices = {
   saveTracker: SaveTracker
 }
 
-export type AppServices = StorageServices & DocumentServices & DownloadServices & SessionServices & TemplateServices
+/** Gives a Backup file to the user. */
+export type BackupServices = {
+  saveBackupFile: SaveBackupFile
+}
+
+export type AppServices = StorageServices & DocumentServices & DownloadServices & SessionServices & TemplateServices & BackupServices
 
 const AppServicesContext = createContext<AppServices | null>(null)
 
@@ -82,4 +88,9 @@ export function useSessionServices(): SessionServices {
 export function useTemplateServices(): TemplateServices {
   const { templates } = useAppServices()
   return { templates }
+}
+
+export function useBackupServices(): BackupServices {
+  const { saveBackupFile } = useAppServices()
+  return { saveBackupFile }
 }

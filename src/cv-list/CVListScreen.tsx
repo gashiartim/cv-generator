@@ -3,6 +3,7 @@ import { useMemo, useRef } from 'react'
 import { useDocumentServices, useSessionServices } from '~/app/app-services'
 import type { CV } from '~/cv'
 import { CVCard, cvFocusSelector } from '~/cv-list/CVCard'
+import { cvCardActions, cvCardNotices, cvListPageActions } from '~/cv-list/cv-list-extensions'
 import { EmptyCVList, emptyListActionSelector } from '~/cv-list/EmptyCVList'
 import { formatChangeDate } from '~/cv-list/format-change-date'
 import type { CVLinkComponent, ScreenLinkComponent } from '~/cv-list/links'
@@ -66,12 +67,17 @@ export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
             {cvs.length > 0 ? `${countText(cvs.length)} · saved in this browser` : 'Saved in this browser'}
           </p>
         </div>
-        {cvs.length > 0 ? (
-          <NewCVLink className={primaryButtonClass}>
-            <Plus aria-hidden className="size-4" />
-            New CV
-          </NewCVLink>
-        ) : null}
+        <div className="flex flex-wrap items-center gap-2">
+          {cvListPageActions.map((Action, index) => (
+            <Action key={index} />
+          ))}
+          {cvs.length > 0 ? (
+            <NewCVLink className={primaryButtonClass}>
+              <Plus aria-hidden className="size-4" />
+              New CV
+            </NewCVLink>
+          ) : null}
+        </div>
       </header>
 
       {actions.problem ? (
@@ -97,6 +103,12 @@ export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
                 onRename={(name) => actions.rename(cv, name)}
                 onDuplicate={() => void duplicate(cv)}
                 onDelete={() => void remove(cv, index)}
+                actions={cvCardActions.map((Action, position) => (
+                  <Action key={position} cv={cv} />
+                ))}
+                notices={cvCardNotices.map((Notice, position) => (
+                  <Notice key={position} cv={cv} />
+                ))}
               />
             </li>
           ))}

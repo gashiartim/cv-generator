@@ -6,6 +6,7 @@ import { createSaveTracker } from '~/editor/state/save-tracker'
 import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
 import { createLazyTemplateCatalog } from '~/render'
 import { startBrowserStorage, type BrowserStorage } from '~/storage'
+import { downloadBackupFile } from '~/backup/download-backup-file'
 
 /**
  * The app edge: the browser implementations of the app services. Use it in
@@ -76,6 +77,7 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
     templates: createLazyTemplateCatalog(),
+    saveBackupFile: downloadBackupFile,
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
 }
