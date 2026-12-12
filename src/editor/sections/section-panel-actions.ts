@@ -2,6 +2,10 @@ import type { ComponentType } from 'react'
 import type { Section } from '~/cv'
 import type { DragReorder } from '~/editor/reorder/use-drag-reorder'
 import type { MoveProps } from '~/editor/reorder/use-reorderable-list'
+import { DeleteControl } from '~/editor/sections/controls/DeleteControl'
+import { MoveControl } from '~/editor/sections/controls/MoveControl'
+import { RenameControl } from '~/editor/sections/controls/RenameControl'
+import { VisibilityControl } from '~/editor/sections/controls/VisibilityControl'
 
 /** The list behaviour for one section (from `useReorderableList` in `SectionList`). */
 export type SectionControls = {
@@ -26,4 +30,9 @@ export type SectionPanelActionProps = {
  * show / hide, move up / down, rename, delete of a section). To add a
  * control, write its component and add it to this list.
  */
-export const sectionPanelActions: readonly ComponentType<SectionPanelActionProps>[] = []
+export const sectionPanelActions: readonly ComponentType<SectionPanelActionProps>[] = [
+  VisibilityControl,
+  RenameControl,
+  MoveControl,
+  DeleteControl,
+]
