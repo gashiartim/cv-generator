@@ -10,16 +10,24 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as CvsRouteRouteImport } from './routes/cvs/route'
 import { Route as EditorRouteRouteImport } from './routes/editor/route'
 import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as BuilderIndexRouteImport } from './routes/builder/index'
 import { Route as BuilderSplatRouteImport } from './routes/builder/$'
+import { Route as CvsIndexRouteImport } from './routes/cvs/index'
+import { Route as CvsNewRouteImport } from './routes/cvs/new'
 import { Route as EditorIndexRouteImport } from './routes/editor/index'
 import { Route as EditorCvIdRouteImport } from './routes/editor/$cvId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const CvsRouteRoute = CvsRouteRouteImport.update({
+  id: '/cvs',
+  path: '/cvs',
   getParentRoute: () => rootRouteImport,
 } as any)
 const EditorRouteRoute = EditorRouteRouteImport.update({
@@ -42,6 +50,16 @@ const BuilderSplatRoute = BuilderSplatRouteImport.update({
   path: '/builder/$',
   getParentRoute: () => rootRouteImport,
 } as any)
+const CvsIndexRoute = CvsIndexRouteImport.update({
+  id: '/',
+  path: '/',
+  getParentRoute: () => CvsRouteRoute,
+} as any)
+const CvsNewRoute = CvsNewRouteImport.update({
+  id: '/new',
+  path: '/new',
+  getParentRoute: () => CvsRouteRoute,
+} as any)
 const EditorIndexRoute = EditorIndexRouteImport.update({
   id: '/',
   path: '/',
@@ -55,56 +73,79 @@ const EditorCvIdRoute = EditorCvIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/cvs': typeof CvsRouteRouteWithChildren
   '/editor': typeof EditorRouteRouteWithChildren
   '/preview': typeof PreviewRoute
   '/builder/$': typeof BuilderSplatRoute
+  '/cvs/new': typeof CvsNewRoute
   '/editor/$cvId': typeof EditorCvIdRoute
   '/builder/': typeof BuilderIndexRoute
+  '/cvs/': typeof CvsIndexRoute
   '/editor/': typeof EditorIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/preview': typeof PreviewRoute
   '/builder/$': typeof BuilderSplatRoute
+  '/cvs/new': typeof CvsNewRoute
   '/editor/$cvId': typeof EditorCvIdRoute
   '/builder': typeof BuilderIndexRoute
+  '/cvs': typeof CvsIndexRoute
   '/editor': typeof EditorIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/cvs': typeof CvsRouteRouteWithChildren
   '/editor': typeof EditorRouteRouteWithChildren
   '/preview': typeof PreviewRoute
   '/builder/$': typeof BuilderSplatRoute
+  '/cvs/new': typeof CvsNewRoute
   '/editor/$cvId': typeof EditorCvIdRoute
   '/builder/': typeof BuilderIndexRoute
+  '/cvs/': typeof CvsIndexRoute
   '/editor/': typeof EditorIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
+    | '/cvs'
     | '/editor'
     | '/preview'
     | '/builder/$'
+    | '/cvs/new'
     | '/editor/$cvId'
     | '/builder/'
+    | '/cvs/'
     | '/editor/'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/preview' | '/builder/$' | '/editor/$cvId' | '/builder' | '/editor'
+  to:
+    | '/'
+    | '/preview'
+    | '/builder/$'
+    | '/cvs/new'
+    | '/editor/$cvId'
+    | '/builder'
+    | '/cvs'
+    | '/editor'
   id:
     | '__root__'
     | '/'
+    | '/cvs'
     | '/editor'
     | '/preview'
     | '/builder/$'
+    | '/cvs/new'
     | '/editor/$cvId'
     | '/builder/'
+    | '/cvs/'
     | '/editor/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  CvsRouteRoute: typeof CvsRouteRouteWithChildren
   EditorRouteRoute: typeof EditorRouteRouteWithChildren
   PreviewRoute: typeof PreviewRoute
   BuilderSplatRoute: typeof BuilderSplatRoute
@@ -118,6 +159,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/cvs': {
+      id: '/cvs'
+      path: '/cvs'
+      fullPath: '/cvs'
+      preLoaderRoute: typeof CvsRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/editor': {
@@ -148,6 +196,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuilderSplatRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/cvs/': {
+      id: '/cvs/'
+      path: '/'
+      fullPath: '/cvs/'
+      preLoaderRoute: typeof CvsIndexRouteImport
+      parentRoute: typeof CvsRouteRoute
+    }
+    '/cvs/new': {
+      id: '/cvs/new'
+      path: '/new'
+      fullPath: '/cvs/new'
+      preLoaderRoute: typeof CvsNewRouteImport
+      parentRoute: typeof CvsRouteRoute
+    }
     '/editor/': {
       id: '/editor/'
       path: '/'
@@ -165,6 +227,20 @@ declare module '@tanstack/react-router' {
   }
 }
 
+interface CvsRouteRouteChildren {
+  CvsNewRoute: typeof CvsNewRoute
+  CvsIndexRoute: typeof CvsIndexRoute
+}
+
+const CvsRouteRouteChildren: CvsRouteRouteChildren = {
+  CvsNewRoute: CvsNewRoute,
+  CvsIndexRoute: CvsIndexRoute,
+}
+
+const CvsRouteRouteWithChildren = CvsRouteRoute._addFileChildren(
+  CvsRouteRouteChildren,
+)
+
 interface EditorRouteRouteChildren {
   EditorCvIdRoute: typeof EditorCvIdRoute
   EditorIndexRoute: typeof EditorIndexRoute
@@ -181,6 +257,7 @@ const EditorRouteRouteWithChildren = EditorRouteRoute._addFileChildren(
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  CvsRouteRoute: CvsRouteRouteWithChildren,
   EditorRouteRoute: EditorRouteRouteWithChildren,
   PreviewRoute: PreviewRoute,
   BuilderSplatRoute: BuilderSplatRoute,

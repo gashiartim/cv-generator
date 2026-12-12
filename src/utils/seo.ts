@@ -95,6 +95,20 @@ export const seoPresets = {
     keywords: 'cv editor, resume builder, create cv online, cv pdf',
     type: 'website' as const,
   },
+  cvList: {
+    title: 'Your CVs | CraftCV',
+    description: 'All the CVs that you keep in this browser. Open, rename, duplicate or delete a CV, or start a new one.',
+    keywords: 'cv list, my cvs, cv builder',
+    type: 'website' as const,
+    robots: 'noindex',
+  },
+  newCV: {
+    title: 'Start a new CV | CraftCV',
+    description: 'Start a new CV from a blank CV or from an example CV. No account. The CV stays in your browser.',
+    keywords: 'new cv, create cv online, cv example, free cv builder',
+    type: 'website' as const,
+    robots: 'noindex',
+  },
 }
 
 // JSON-LD Structured Data Generators

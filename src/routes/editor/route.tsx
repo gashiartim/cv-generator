@@ -1,5 +1,8 @@
-import { createFileRoute, Outlet } from '@tanstack/react-router'
+import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
+import { ArrowLeft } from 'lucide-react'
 import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
+import { BackLinkProvider } from '~/editor/shell/back-link'
+import { focusRing } from '~/ui/styles'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
 /** The editor routes. The browser services (storage, PDF, download) come from the app edge. */
@@ -10,10 +13,22 @@ export const Route = createFileRoute('/editor')({
   component: EditorLayout,
 })
 
+const backToCVList = (
+  <Link
+    to="/cvs"
+    className={`-ml-1 inline-flex min-h-6 items-center gap-1 rounded-md px-1 text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline hover:underline-offset-2 dark:text-slate-300 dark:hover:text-white ${focusRing}`}
+  >
+    <ArrowLeft aria-hidden className="size-4" />
+    Your CVs
+  </Link>
+)
+
 function EditorLayout() {
   return (
     <BrowserServicesBoundary>
-      <Outlet />
+      <BackLinkProvider link={backToCVList}>
+        <Outlet />
+      </BackLinkProvider>
     </BrowserServicesBoundary>
   )
 }

@@ -9,3 +9,5 @@ export { useCVDocument, PREVIEW_DELAY_MS, type CVDocument } from '~/preview/use-
 export type { PdfPages, PdfReader } from '~/preview/pdf-pages'
 export { browserPdfReader, browserRenderer } from '~/preview/browser-adapters'
 export { downloadPdf } from '~/preview/download-pdf'
+export { CVThumbnail } from '~/preview/CVThumbnail'
+export { createTaskQueue, type TaskQueue } from '~/preview/task-queue'

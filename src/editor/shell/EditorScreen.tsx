@@ -1,5 +1,6 @@
 import { useState } from 'react'
 import type { LegacyNotice } from '~/editor/session/legacy-notice'
+import { BackLink } from '~/editor/shell/back-link'
 import { EditorDownloadButton } from '~/editor/shell/EditorDownloadButton'
 import { EditorTabs, panelId, tabId, type EditorView } from '~/editor/shell/EditorTabs'
 import { formPanels } from '~/editor/shell/form-panels'
@@ -30,7 +31,8 @@ export function EditorScreen({ notice }: EditorScreenProps) {
   return (
     <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
-        <div className="flex min-w-0 flex-col">
+        <div className="flex min-w-0 flex-col items-start">
+          <BackLink />
           <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white">{cvName}</h1>
           <SaveStatusIndicator />
         </div>
