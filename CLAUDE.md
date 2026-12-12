@@ -67,6 +67,18 @@ The CV document always renders on a white background. It is intentionally not da
 - `DevAutofillPanel` shows only when `import.meta.env.DEV` is true. It fills the store with demo data.
 - SEO meta tags come from `generateSEO` and `seoPresets` in `src/utils/seo.ts`, used in each route's `head`.
 
+## Design rule: SOLID (strict, no exceptions)
+
+All new and changed code must obey the SOLID principles. The owner accepts no compromise on this.
+
+- **Single responsibility**: one reason to change per module, component, hook and function. Keep UI, state, storage, and PDF render logic in different modules.
+- **Open/closed**: add a section type, template, or style option through a registry or a new module. Do not edit a central `switch` or `if` chain to add one.
+- **Liskov substitution**: each implementation of an interface (template, storage, migration) must work wherever the interface is used, with no special cases at the call site.
+- **Interface segregation**: small, focused props and interfaces. A consumer must not depend on fields or methods it does not use.
+- **Dependency inversion**: UI and model code depend on interfaces (storage, render), not on IndexedDB, `localStorage`, or `@react-pdf/renderer` directly. Pass the implementation in at the edge.
+
+A change that breaks one of these rules is not complete.
+
 ## Agent skills
 
 ### Issue tracker
