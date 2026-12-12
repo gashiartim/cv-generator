@@ -32,7 +32,7 @@ const sectionTitles = () =>
   screen
     .getAllByRole('heading', { level: 2 })
     .map((heading) => heading.textContent)
-    .filter((text) => text && !['Edit', 'Preview', 'Contact details', 'Add a section'].includes(text))
+    .filter((text) => text && !['Edit', 'Preview', 'Contact details', 'Add a section', 'Hints'].includes(text))
 
 /** The last message of the screen reader announcer (the polite region of `AnnouncerProvider`). */
 const announcement = () => document.querySelector('.sr-only[role="status"][aria-live="polite"]')?.textContent
