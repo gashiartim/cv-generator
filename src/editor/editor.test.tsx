@@ -47,10 +47,10 @@ describe('the editor', () => {
   })
 
   it('lists each section; a section type with no editor yet shows a message and keeps its content', async () => {
-    const { cv, repository } = await setup((current) => addSection(current, sequentialIds('extra'), 'languages'))
-    expect(findSectionEditor('languages')).toBeUndefined()
-    expect(screen.getByRole('heading', { name: 'Languages' })).toBeTruthy()
-    expect(screen.getByText(/cannot edit the Languages section here yet/)).toBeTruthy()
+    const { cv, repository } = await setup((current) => addSection(current, sequentialIds('extra'), 'publications'))
+    expect(findSectionEditor('publications')).toBeUndefined()
+    expect(screen.getByRole('heading', { name: 'Publications' })).toBeTruthy()
+    expect(screen.getByText(/cannot edit the Publications section here yet/)).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane' } })
     cleanup()

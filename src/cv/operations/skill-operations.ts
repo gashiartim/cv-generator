@@ -1,6 +1,6 @@
 import type { CV } from '~/cv/model/cv'
 import type { IdFactory } from '~/cv/model/id'
-import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { append, insertAt, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 import { updateSectionContent } from '~/cv/operations/section-access'
 import { createSkill, type Skill } from '~/cv/sections/skills'
@@ -31,4 +31,9 @@ export function removeSkill(cv: CV, sectionId: string, groupId: string, skillId:
 
 export function moveSkill(cv: CV, sectionId: string, groupId: string, skillId: string, toIndex: number): CV {
   return mapSkills(cv, sectionId, groupId, (skills) => moveById(skills, skillId, toIndex))
+}
+
+/** Puts a skill back at index in its group, for example to undo a delete. */
+export function insertSkill(cv: CV, sectionId: string, groupId: string, skill: Skill, index: number): CV {
+  return mapSkills(cv, sectionId, groupId, (skills) => insertAt(skills, skill, index))
 }

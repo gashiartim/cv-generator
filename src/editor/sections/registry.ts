@@ -1,6 +1,9 @@
 import type { SectionType } from '~/cv'
+import { customEditor } from '~/editor/sections/custom/custom-editor'
 import { experienceEditor } from '~/editor/sections/experience/experience-editor'
 import type { AnySectionEditor, SectionEditor } from '~/editor/sections/section-editor'
+import { languagesEditor } from '~/editor/sections/languages/languages-editor'
+import { skillsEditor } from '~/editor/sections/skills/skills-editor'
 import { summaryEditor } from '~/editor/sections/summary/summary-editor'
 
 /**
@@ -12,6 +15,9 @@ import { summaryEditor } from '~/editor/sections/summary/summary-editor'
 export const sectionEditors: readonly AnySectionEditor[] = [
   summaryEditor,
   experienceEditor,
+  skillsEditor,
+  languagesEditor,
+  customEditor,
 ]
 
 const editorsByType = new Map<SectionType, AnySectionEditor>(sectionEditors.map((editor) => [editor.type, editor]))
