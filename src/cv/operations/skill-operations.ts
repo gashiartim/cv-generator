@@ -1,0 +1,35 @@
+import type { CV } from '~/cv/model/cv'
+import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import { updateSectionContent } from '~/cv/operations/section-access'
+import { createSkill, type Skill } from '~/cv/sections/skills'
+
+/**
+ * Skill groups are the entries of the Skills section: use the entry operations
+ * to add, rename, remove, reorder and duplicate them. These functions change
+ * the skills in one skill group.
+ */
+function mapSkills(cv: CV, sectionId: string, groupId: string, update: (skills: Skill[]) => Skill[]): CV {
+  return updateSectionContent(cv, sectionId, 'skills', (content) => {
+    const entries = replaceById(content.entries, groupId, (group) => {
+      const skills = update(group.skills)
+      return skills === group.skills ? group : { ...group, skills }
+    })
+    return entries === content.entries ? content : { ...content, entries }
+  })
+}
+
+export function addSkill(cv: CV, sectionId: string, groupId: string, name = ''): CV {
+  return mapSkills(cv, sectionId, groupId, (skills) => append(skills, createSkill(name)))
+}
+
+export function renameSkill(cv: CV, sectionId: string, groupId: string, skillId: string, name: string): CV {
+  return mapSkills(cv, sectionId, groupId, (skills) => replaceById(skills, skillId, (skill) => ({ ...skill, name })))
+}
+
+export function removeSkill(cv: CV, sectionId: string, groupId: string, skillId: string): CV {
+  return mapSkills(cv, sectionId, groupId, (skills) => removeById(skills, skillId))
+}
+
+export function moveSkill(cv: CV, sectionId: string, groupId: string, skillId: string, toIndex: number): CV {
+  return mapSkills(cv, sectionId, groupId, (skills) => moveById(skills, skillId, toIndex))
+}

@@ -1,0 +1,44 @@
+import { createBullet, type Bullet } from '~/cv/model/bullet'
+import type { CV } from '~/cv/model/cv'
+import type { RichText } from '~/cv/model/rich-text'
+import { mapEntries } from '~/cv/operations/entry-operations'
+import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
+import type { WithId } from '~/cv/sections/section-definition'
+
+type EntryWithBullets = WithId & { bullets: Bullet[] }
+
+function hasBullets(entry: WithId): entry is EntryWithBullets {
+  return Array.isArray((entry as { bullets?: unknown }).bullets)
+}
+
+/**
+ * Changes the bullets of one entry. Nothing changes when the entry does not
+ * exist or has no bullets (for example a language entry).
+ */
+function mapBullets(cv: CV, sectionId: string, entryId: string, update: (bullets: Bullet[]) => Bullet[]): CV {
+  return mapEntries(cv, sectionId, (entries) =>
+    replaceById(entries, entryId, (entry) => {
+      if (!hasBullets(entry)) return entry
+      const bullets = update(entry.bullets)
+      return bullets === entry.bullets ? entry : { ...entry, bullets }
+    }),
+  )
+}
+
+export function addBullet(cv: CV, sectionId: string, entryId: string, text: RichText = []): CV {
+  return mapBullets(cv, sectionId, entryId, (bullets) => append(bullets, createBullet(text)))
+}
+
+export function updateBullet(cv: CV, sectionId: string, entryId: string, bulletId: string, text: RichText): CV {
+  return mapBullets(cv, sectionId, entryId, (bullets) =>
+    replaceById(bullets, bulletId, (bullet) => ({ ...bullet, text })),
+  )
+}
+
+export function removeBullet(cv: CV, sectionId: string, entryId: string, bulletId: string): CV {
+  return mapBullets(cv, sectionId, entryId, (bullets) => removeById(bullets, bulletId))
+}
+
+export function moveBullet(cv: CV, sectionId: string, entryId: string, bulletId: string, toIndex: number): CV {
+  return mapBullets(cv, sectionId, entryId, (bullets) => moveById(bullets, bulletId, toIndex))
+}

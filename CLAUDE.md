@@ -46,6 +46,22 @@ One TanStack Store (`cvStore`) holds the full `CVState` (`cv.types.ts`). Rules:
 - The app renders with SSR, so the store starts with default state. `useHydrateCVStore()` loads `localStorage` in a `useEffect`. Each top-level route that shows CV data must call it (`builder/route.tsx` and `preview.tsx` do). Do not call `hydrateCVStore` in a loader or in server code: the `hydrated` flag is a module singleton.
 - `migrateState` reads all persisted data defensively. When you change the `CVState` shape, update `migrateState`, `cv.defaults.ts`, and increase `STORAGE_VERSION`.
 
+This old store is used by the current UI only. The new editor (issue #7) replaces it with the CV model below.
+
+### CV model (`src/cv`)
+
+The new CV data shape, all changes to it, and the migration chain. Pure TypeScript: no React, no storage, no PDF library, no import from outside `src/cv` (`module-boundary.test.ts` checks this). Import from `~/cv` (`index.ts`) only.
+
+- `model/` — the `CV` type, `createCV`, contact details, dates (year + optional month, `PRESENT`, text for old dates that do not parse), rich text (spans with bold, italic, link), style options, paper size.
+- `sections/` — one module per section type, and `registry.ts`. The `Section` union comes from the registry list.
+- `operations/` — pure change functions: `(cv, ...) => cv`. They never change their input and return the same CV when nothing changes. They do not set timestamps: the caller that saves calls `touchCV(cv, now)`.
+- `read/` — defensive readers. `readCV` reads data of unknown shape and never throws.
+- `migrations/` — the ordered chain of single steps and the runner `migrateCV`. The same runner reads the old `localStorage` data (versions 1 and 2), stored CVs and backup files. It returns `{ ok: true, cv } | { ok: false, reason }` and never throws.
+
+To add a section type: write `sections/<type>.ts` with a `SectionDefinition` (or `defineEntryListSection` for a list of entries), and add it to `sectionDefinitions` in `registry.ts`. Do not add a `switch` on the section type. Templates (render module) must handle the new type.
+
+To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `from: N`, `to: N + 1`), append it to `migrations/migrations.ts`, increase `CURRENT_SCHEMA_VERSION` in `model/cv.ts`, update `readCV` and the defaults, and add a test for the step. Do not change an old step.
+
 ### Builder steps
 
 - `src/components/builder/steps.ts` is the source of truth for step order and paths. `StepNav` and the next/previous logic use it. After the last step, "next" goes to `/preview`.
