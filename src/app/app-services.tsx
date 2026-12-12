@@ -58,7 +58,13 @@ export type AppServices = StorageServices &
   DownloadServices &
   SessionServices &
   TemplateServices &
-  PhotoServices
+  PhotoServices &
+  BackupServices
+
+/** Gives a Backup file (JSON text) to the user: a download in the browser. */
+export type BackupServices = {
+  saveBackupFile: (text: string, fileName: string) => void
+}
 
 const AppServicesContext = createContext<AppServices | null>(null)
 
@@ -100,4 +106,9 @@ export function useTemplateServices(): TemplateServices {
 export function usePhotoServices(): PhotoServices {
   const { photoCodec } = useAppServices()
   return { photoCodec }
+}
+
+export function useBackupServices(): BackupServices {
+  const { saveBackupFile } = useAppServices()
+  return { saveBackupFile }
 }

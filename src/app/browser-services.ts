@@ -13,6 +13,7 @@ import {
 import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
 import { createLazyTemplateCatalog } from '~/render'
 import { startBrowserStorage, type BrowserStorage } from '~/storage'
+import { downloadBackupFile } from '~/app/browser-backup-file'
 
 /**
  * The app edge: the browser implementations of the app services. Use it in
@@ -100,6 +101,7 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     saveTracker: createSaveTracker(),
     templates: createLazyTemplateCatalog(),
     photoCodec: browserPhotoCodec,
+    saveBackupFile: downloadBackupFile,
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
 }

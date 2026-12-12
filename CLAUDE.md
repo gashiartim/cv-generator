@@ -152,8 +152,19 @@ The CV list and the start screen. Import from `~/cv-list` (`index.ts`). It depen
 - `use-cv-list.ts` — the list in repository order (most recently changed first). It reads again on each notice of the change feed (`SessionServices.changes`), so saves and deletes in other tabs show.
 - `use-cv-list-actions.ts` — binds the commands to the services, publishes each change on the change feed, announces, and reports each delete with `useReportRemoval()` (`{ noun: 'CV', index, restore }`, `restore` saves the CV again).
 - `CVListScreen`, `CVCard`, `RenameCVForm` (Enter saves, Escape cancels), `EmptyCVList` (one action). Focus after duplicate goes to the copy, after delete to the next CV (else the previous, else the empty-list action).
-- `start/` — the start screen. `start-choices.ts` is the list of choices (`StartChoiceProps`: `create(cv)`, `disabled`); Blank CV and Example CV now. To add one (backup file import, #12), write a component and append it.
+- `start/` — the start screen. `start-choices.ts` is the list of choices (`StartChoiceProps`: `create(cv)`, `disabled`): Blank CV, Example CV, Backup file. To add one, write a component and append it.
 - Thumbnails: `CVThumbnail` of `~/preview` (page 1, rendered while near the viewport, one at a time through one `createTaskQueue()` per screen, again only when `updatedAt` changes). `CVThumbnail` and `TemplateThumbnail` are thin wrappers of `preview/PageThumbnail.tsx` (`useInView` + `useFirstPagePicture`).
+- `cv-list-extensions.ts` — the extension points: `cvCardActions` (icon buttons of each card), `cvCardNotices` (bottom of each card), `cvListPageActions` (header). A feature appends its component here; it does not edit `CVCard` or `CVListScreen`.
+
+### Backup files (`src/backup`)
+
+Glossary: Backup file. Import from `~/backup` (`index.ts`). The files outside `ui/` are pure (no React, no browser). The browser download is in the app edge (`src/app/browser-backup-file.ts`; it is `BackupServices.saveBackupFile`, hook `useBackupServices()`); `src/app` does not import `~/backup`.
+
+- Format: the file is the CV JSON with its `schemaVersion` (one CV per file, spec #1). `createBackupFile(cv, now)` sets `lastBackupAt` and the file name `<CV name>-backup-<UTC date>.json`. `readBackupFile(text, context)` accepts only JSON with a numeric `schemaVersion` and reads it with `migrateCV` (no second reader): `not-a-backup | newer-version | damaged`.
+- `readChosenFile` checks type (`.json` or `application/json`) and size (`MAX_BACKUP_FILE_BYTES`) before it reads. `ChosenFile` is the shape of a browser `File`.
+- Id rule (`imported-cv.ts`): an import never replaces a CV. It stores with `create`; a taken id gives a copy with new ids and the name "<name> (imported)". An imported CV gets `updatedAt` and `lastBackupAt` = now.
+- `exportBackup` gives the file, then stores the backup time with `saveIfUnchanged` (it does not change `updatedAt`). `needsBackup(cv)` is the reminder rule: changes after the last export (a new, unchanged CV needs none).
+- UI: `ExportBackupAction`, `BackupReminder` (hide until the next change), `ImportBackupAction` (several files, `ImportSummary`, announced) in `cv-list-extensions.ts`; `cv-list/start/BackupFileChoice` in `start-choices.ts`; `editor/shell/EditorBackupButton` in `editor/shell/header-actions.ts` (it flushes the save, and stores the backup time only when the stored CV has the content on the screen, `hasSameContent`).
 
 ### Other notes
 
