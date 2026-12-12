@@ -5,12 +5,13 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppFeedback } from '~/app/AppFeedback'
 import { AppServicesProvider } from '~/app/app-services'
 import { TEST_NOW as NOW, testServices } from '~/app/testing/test-services'
-import { addSection, createCV, type CV } from '~/cv'
+import { addSection, createCV, SECTION_TYPES, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { usePageCount, RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { EditorSession } from '~/editor/session/EditorSession'
 import { StartCV } from '~/editor/session/StartCV'
 import { findSectionEditor } from '~/editor/sections/registry'
+import { SectionWithoutEditor } from '~/editor/sections/SectionWithoutEditor'
 import { createEditorStore } from '~/editor/state/editor-store'
 import { EditorStoreProvider } from '~/editor/state/editor-store-context'
 
@@ -46,11 +47,19 @@ describe('the editor', () => {
     expect(screen.queryByRole('button', { name: /^save$/i })).toBeNull()
   })
 
-  it('lists each section; a section type with no editor yet shows a message and keeps its content', async () => {
+  it('has an editor for each section type of the model', () => {
+    expect(SECTION_TYPES.filter((type) => !findSectionEditor(type))).toEqual([])
+  })
+
+  it('shows the fallback message for a section with no editor', () => {
+    const section = createCV({ now: NOW, newId: sequentialIds('fallback') }).sections[0]!
+    render(<SectionWithoutEditor section={section} />)
+    expect(screen.getByText(new RegExp(`cannot edit the ${section.title} section here yet`))).toBeTruthy()
+  })
+
+  it('keeps every section on save when a different field changes', async () => {
     const { cv, repository } = await setup((current) => addSection(current, sequentialIds('extra'), 'publications'))
-    expect(findSectionEditor('publications')).toBeUndefined()
     expect(screen.getByRole('heading', { name: 'Publications' })).toBeTruthy()
-    expect(screen.getByText(/cannot edit the Publications section here yet/)).toBeTruthy()
 
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane' } })
     cleanup()
