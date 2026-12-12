@@ -1,4 +1,4 @@
-import type { PhotoCodec, SquareCrop } from '~/editor/contact/photo/photo-codec'
+import type { PhotoCodec, SquareCrop } from '~/photo-port/photo-codec'
 
 export type FakeImage = {
   width: number

@@ -6,7 +6,7 @@ import {
   preparePhoto,
   squareCrop,
 } from '~/editor/contact/photo/prepare-photo'
-import { FAKE_JPEG_DATA_URL, fakePhotoCodec } from '~/editor/contact/photo/testing/fake-photo-codec'
+import { FAKE_JPEG_DATA_URL, fakePhotoCodec } from '~/photo-port/testing/fake-photo-codec'
 
 const file = (type: string, size = 1000) => ({ type, size }) as Blob
 

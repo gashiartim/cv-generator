@@ -57,6 +57,7 @@ function ProjectsEditor({ section }: SectionEditorProps<'projects'>) {
       sectionId={section.id}
       entries={section.content.entries}
       addLabel="Add project"
+      noun="project"
       emptyText="No projects yet. Add a project that shows your best work."
       entryTitle={(entry, index) => entryTitleFrom(index, 'name', entry.name)}
       entrySubtitle={(entry) => formatDateRange(entry.startDate, entry.endDate)}

@@ -2,6 +2,7 @@ import { ImagePlus, Trash2, UserRound } from 'lucide-react'
 import { useId, useRef, type ChangeEvent } from 'react'
 import { usePhotoActions } from '~/editor/actions/photo-actions'
 import { PHOTO_FILE_TYPES, PHOTO_PROBLEM_MESSAGES } from '~/editor/contact/photo/photo-messages'
+import { TemplatePhotoNote } from '~/editor/contact/photo/TemplatePhotoNote'
 import { usePhotoUpload } from '~/editor/contact/photo/use-photo-upload'
 import { useCVSelector } from '~/editor/state/editor-store-context'
 import { useAnnounce } from '~/ui/announcer'
@@ -30,6 +31,7 @@ export function PhotoField() {
   const id = useId()
   const descriptionId = `${id}-description`
   const problemId = `${id}-problem`
+  const templateNoteId = `${id}-template-note`
 
   async function onFileChosen(event: ChangeEvent<HTMLInputElement>) {
     const input = event.currentTarget
@@ -54,7 +56,7 @@ export function PhotoField() {
   }
 
   return (
-    <fieldset className="flex flex-col gap-3" aria-describedby={descriptionId}>
+    <fieldset className="flex flex-col gap-3" aria-describedby={`${descriptionId} ${templateNoteId}`}>
       <legend className={`${labelClass} mb-1.5`}>Photo (optional)</legend>
       <div className="flex flex-wrap items-center gap-4">
         <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
@@ -94,9 +96,9 @@ export function PhotoField() {
         />
       </div>
       <p id={descriptionId} className={descriptionClass}>
-        JPEG, PNG or WebP. The photo stays in this browser and in your backup files. Only a template with a photo
-        position, such as Sidebar, shows it.
+        JPEG, PNG or WebP. The photo stays in this browser and in your backup files.
       </p>
+      <TemplatePhotoNote id={templateNoteId} />
       {upload.busy ? (
         <p role="status" className="text-sm text-slate-700 dark:text-slate-300">
           Preparing the photo…

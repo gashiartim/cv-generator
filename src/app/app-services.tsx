@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
-import type { PhotoCodec } from '~/editor/contact/photo/photo-codec'
+import type { PhotoCodec } from '~/photo-port'
 import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker, Timers } from '~/session-ports'
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer, TemplateCatalog } from '~/render'

@@ -54,6 +54,7 @@ function EducationEditor({ section }: SectionEditorProps<'education'>) {
       sectionId={section.id}
       entries={section.content.entries}
       addLabel="Add education"
+      noun="education"
       emptyText="No education yet. Add your highest degree first."
       entryTitle={(entry, index) => entryTitleFrom(index, 'degree', entry.degree, entry.school)}
       entrySubtitle={(entry) => formatDateRange(entry.startDate, entry.endDate)}

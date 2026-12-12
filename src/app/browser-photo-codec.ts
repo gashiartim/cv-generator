@@ -1,4 +1,4 @@
-import type { OpenedImage, PhotoCodec } from '~/editor/contact/photo/photo-codec'
+import type { OpenedImage, PhotoCodec } from '~/photo-port'
 
 /**
  * The browser implementation of `PhotoCodec`: `createImageBitmap` reads the

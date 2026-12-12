@@ -2,10 +2,11 @@
 import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppServicesProvider } from '~/app/app-services'
-import { TEST_NOW, testServices } from '~/app/testing/test-services'
-import { createCV, setPhoto, type CV } from '~/cv'
+import { TEST_NOW, TEST_TEMPLATES, testServices } from '~/app/testing/test-services'
+import { createCV, setPhoto, setTemplate, type CV } from '~/cv'
 import { PhotoField } from '~/editor/contact/PhotoField'
-import { FAKE_JPEG_DATA_URL, fakePhotoCodec } from '~/editor/contact/photo/testing/fake-photo-codec'
+import { FAKE_JPEG_DATA_URL, fakePhotoCodec } from '~/photo-port/testing/fake-photo-codec'
+import type { TemplateSummary } from '~/render'
 import { createEditorStore, type EditorStore } from '~/editor/state/editor-store'
 import { EditorStoreProvider } from '~/editor/state/editor-store-context'
 import type { Removal } from '~/ui/removal/removal'
@@ -15,8 +16,14 @@ afterEach(() => {
   cleanup()
 })
 
-function setup({ cv: change = (cv: CV) => cv, codec = fakePhotoCodec() } = {}) {
-  const services = testServices({ photoCodec: codec })
+/** The fake catalog and one template with a photo position. */
+const TEMPLATES_WITH_PHOTO: readonly TemplateSummary[] = [
+  ...TEST_TEMPLATES,
+  { id: 'sidebar', name: 'Sidebar', defaultFontPairId: 'inter', showsPhoto: true },
+]
+
+function setup({ cv: change = (cv: CV) => cv, codec = fakePhotoCodec(), templates = TEST_TEMPLATES } = {}) {
+  const services = testServices({ photoCodec: codec, templates: { list: async () => templates } })
   const cv = change(createCV({ now: TEST_NOW, locale: 'en-GB', newId: services.newId }))
   const store: EditorStore = createEditorStore({
     cv,
@@ -102,5 +109,22 @@ describe('PhotoField', () => {
 
     await act(async () => removals[0]!.restore())
     expect(contact().photo).toEqual({ dataUrl: 'data:image/png;base64,AAAA' })
+  })
+
+  it('says so when the selected template does not show a photo, and names the templates that do', async () => {
+    setup({ cv: (cv) => setTemplate(cv, 'modern'), templates: TEMPLATES_WITH_PHOTO })
+    const note = await screen.findByText(/does not show a photo/)
+    expect(note.textContent).toBe(
+      'The selected template, Modern, does not show a photo. To show your photo, select Sidebar under Template and style.',
+    )
+    const describedBy = screen.getByRole('group', { name: 'Photo (optional)' }).getAttribute('aria-describedby')
+    expect(describedBy?.split(' ')).toContain(note.id)
+  })
+
+  it('says nothing about the template when the selected template shows the photo', async () => {
+    setup({ cv: (cv) => setTemplate(cv, 'sidebar'), templates: TEMPLATES_WITH_PHOTO })
+    await act(async () => undefined)
+    expect(screen.queryByText(/does not show a photo/)).toBeNull()
+    expect(screen.getByText(/stays in this browser/)).toBeTruthy()
   })
 })

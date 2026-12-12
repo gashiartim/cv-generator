@@ -6,6 +6,8 @@ export type TemplateSummary = {
   name: string
   /** The font pair of the style option "default" for this template. */
   defaultFontPairId: FontPairId
+  /** True when the template draws the photo of the contact details (it has a photo position). */
+  showsPhoto: boolean
 }
 
 /** The list of templates for the UI. Templates come from the registry, so a new template shows with no change here. */
@@ -23,7 +25,12 @@ export function createLazyTemplateCatalog(): TemplateCatalog {
   return {
     list() {
       summaries ??= import('~/render/templates/registry').then(
-        ({ templates }) => templates.map(({ id, name, defaultFontPairId }) => ({ id, name, defaultFontPairId })),
+        ({ templates }) => templates.map(({ id, name, defaultFontPairId, showsPhoto }) => ({
+          id,
+          name,
+          defaultFontPairId,
+          showsPhoto: showsPhoto ?? false,
+        })),
         (error: unknown) => {
           summaries = null
           throw error

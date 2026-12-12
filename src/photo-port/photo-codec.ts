@@ -1,7 +1,7 @@
 /**
  * The image work that needs a browser: read an image file, draw a part of it
  * at a new size, encode it. The app edge gives the browser implementation
- * (`src/app/browser-photo-codec.ts`); tests give a fake. The photo never leaves
+ * (`src/app/browser-photo-codec.ts`); tests give a fake (`testing/fake-photo-codec.ts`). The photo never leaves
  * the browser: nothing here sends data.
  */
 

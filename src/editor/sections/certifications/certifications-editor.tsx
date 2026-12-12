@@ -50,6 +50,7 @@ function CertificationsEditor({ section }: SectionEditorProps<'certifications'>)
       sectionId={section.id}
       entries={section.content.entries}
       addLabel="Add certification"
+      noun="certification"
       emptyText="No certifications yet. Add a certification that fits the job."
       entryTitle={(entry, index) => entryTitleFrom(index, 'name', entry.name, entry.issuer)}
       entrySubtitle={(entry) => formatDateRange(entry.date, null)}

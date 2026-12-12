@@ -42,6 +42,7 @@ function SkillsEditor({ section }: SectionEditorProps<'skills'>) {
       sectionId={section.id}
       entries={section.content.entries}
       addLabel="Add skill group"
+      noun="skill group"
       emptyText="No skill groups yet. Add a group, for example Frontend, and list its skills."
       entryTitle={groupTitle}
       entrySubtitle={groupSubtitle}

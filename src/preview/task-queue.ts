@@ -3,8 +3,9 @@ export type QueuedTask<T> = (signal: AbortSignal) => Promise<T>
 
 /**
  * Runs tasks one at a time, in the order they come. A task whose signal
- * aborted before its turn is not started (its promise rejects). Thumbnails
- * use one queue, so a list of many CVs renders one PDF at a time.
+ * aborted before its turn is not started (its promise rejects). The
+ * thumbnails of a screen (CV list, template gallery) use one queue, so they
+ * render one PDF at a time.
  */
 export interface TaskQueue {
   run<T>(task: QueuedTask<T>, signal: AbortSignal): Promise<T>

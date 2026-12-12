@@ -1,5 +1,5 @@
 import { isSafeImageDataUrl, type Photo } from '~/cv'
-import type { PhotoCodec, SquareCrop } from '~/editor/contact/photo/photo-codec'
+import type { PhotoCodec, SquareCrop } from '~/photo-port'
 
 /** A file larger than this is refused before it is read. */
 export const MAX_PHOTO_FILE_BYTES = 10 * 1024 * 1024
