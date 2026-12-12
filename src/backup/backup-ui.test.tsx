@@ -10,6 +10,7 @@ import { createCV, touchCV, type CV } from '~/cv'
 import { CVListScreen, StartScreen, type CVLinkProps, type LinkProps } from '~/cv-list'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { EditorSession } from '~/editor/session/EditorSession'
+import { createLocalCalendar } from '~/session-ports'
 
 afterEach(cleanup)
 
@@ -51,6 +52,23 @@ describe('the import summary', () => {
     { fileName: 'notes.txt', status: 'skipped', reason: 'wrong-type' },
   ]
 
+  const imported: ImportOutcome = { fileName: 'jane.json', status: 'imported', cv: savedCV('Jane – Frontend') }
+  const skipped: ImportOutcome = { fileName: 'notes.txt', status: 'skipped', reason: 'wrong-type' }
+
+  it.each([
+    ['all imported: success (green)', [imported], 'success', '1 CV imported.', 'bg-emerald-50', 'lucide-circle-check'],
+    ['some imported: warning (amber) with both counts', [imported, skipped], 'partial', '1 CV imported. 1 file not imported.', 'bg-amber-50', 'lucide-triangle-alert'],
+    ['none imported: error (red)', [skipped], 'failed', '1 file not imported.', 'bg-red-50', 'lucide-circle-x'],
+  ] as const)('%s', (_name, list, tone, title, background, icon) => {
+    render(<ImportSummary outcomes={list} onClose={() => undefined} />)
+    const summary = screen.getByRole('region', { name: title })
+    expect(summary.dataset.tone).toBe(tone)
+    expect(summary.className).toContain(background)
+    // Not by colour only: the title says the counts, and the icon of the state differs.
+    expect(within(summary).getByRole('heading').textContent).toBe(title)
+    expect(summary.firstElementChild?.getAttribute('class')).toContain(icon)
+  })
+
   it('shows the count and one line per file with the reason', () => {
     render(<ImportSummary outcomes={outcomes} onClose={() => undefined} />)
     const summary = screen.getByRole('region', { name: '1 CV imported. 1 file not imported.' })
@@ -70,8 +88,8 @@ describe('the import summary', () => {
 })
 
 describe('Backup files in the CV list', () => {
-  async function setupList(cvs: CV[]) {
-    const services = testServices()
+  async function setupList(cvs: CV[], overrides: Partial<AppServices> = {}) {
+    const services = testServices(overrides)
     for (const cv of cvs) await services.repository.save(cv)
     render(withServices(services, <CVListScreen CVLink={CVLink} NewCVLink={NewCVLink} />))
     await settle()
@@ -89,12 +107,27 @@ describe('Backup files in the CV list', () => {
     await settle()
 
     expect(services.saveBackupFile).toHaveBeenCalledWith(
-      createBackupFile(cv, TEST_NOW).text,
+      createBackupFile(cv, TEST_NOW, TEST_NOW.slice(0, 10)).text,
       'Frontend-backup-2026-04-01.json',
     )
     expect((await services.repository.get(cv.id))?.lastBackupAt).toBe(TEST_NOW)
     expect(within(screen.getByRole('article', { name: 'Frontend' })).queryByText('No backup file yet.')).toBeNull()
     expect(announced()).toContain('Backup file saved: Frontend-backup-2026-04-01.json')
+  })
+
+  it.each([
+    // Tokyo (UTC+9): 15:00Z is 00:00 of the next day there.
+    ['east of UTC, just before local midnight', 'Asia/Tokyo', '2026-04-01T14:59:00.000Z', 'Frontend-backup-2026-04-01.json'],
+    ['east of UTC, just after local midnight', 'Asia/Tokyo', '2026-04-01T15:01:00.000Z', 'Frontend-backup-2026-04-02.json'],
+    // Los Angeles (UTC-7 in April): 07:00Z is 00:00 there, so the UTC date is a day ahead before it.
+    ['west of UTC, just before local midnight', 'America/Los_Angeles', '2026-04-02T06:59:00.000Z', 'Frontend-backup-2026-04-01.json'],
+    ['west of UTC, just after local midnight', 'America/Los_Angeles', '2026-04-02T07:01:00.000Z', 'Frontend-backup-2026-04-02.json'],
+  ])('names the Backup file with the local date of the user (%s)', async (_name, zone, now, fileName) => {
+    const services = await setupList([savedCV('Frontend')], { clock: { now: () => now }, calendar: createLocalCalendar(zone) })
+    fireEvent.click(screen.getByRole('button', { name: 'Export backup file of Frontend' }))
+    await settle()
+
+    expect(services.saveBackupFile).toHaveBeenCalledWith(expect.any(String), fileName)
   })
 
   it('shows the reminder only on a CV with changes after its last export; the user can hide it', async () => {
@@ -113,7 +146,7 @@ describe('Backup files in the CV list', () => {
   it('imports files as new CVs, never replaces one, and announces the result', async () => {
     const existing = savedCV('Existing')
     const services = await setupList([existing])
-    const backup = createBackupFile(existing, CHANGED)
+    const backup = createBackupFile(existing, CHANGED, CHANGED.slice(0, 10))
 
     await chooseFiles('Backup files to import', [
       jsonFile('existing.json', backup.text),
@@ -155,7 +188,7 @@ describe('the Backup file choice of the start screen', () => {
     const cv = savedCV('From file')
     const { services, created } = await setupStart()
     expect(screen.getByRole('button', { name: /Backup file/ })).toBeTruthy()
-    await chooseFiles('Backup file to start from', [jsonFile('cv.json', createBackupFile(cv, CHANGED).text)])
+    await chooseFiles('Backup file to start from', [jsonFile('cv.json', createBackupFile(cv, CHANGED, CHANGED.slice(0, 10)).text)])
     expect(created).toEqual([cv.id])
     expect((await services.repository.get(cv.id))?.name).toBe('From file')
   })
@@ -163,7 +196,7 @@ describe('the Backup file choice of the start screen', () => {
   it('makes a copy when the CV of the file is already saved', async () => {
     const cv = savedCV('Mine')
     const { services, created } = await setupStart([cv])
-    await chooseFiles('Backup file to start from', [jsonFile('cv.json', createBackupFile(cv, CHANGED).text)])
+    await chooseFiles('Backup file to start from', [jsonFile('cv.json', createBackupFile(cv, CHANGED, CHANGED.slice(0, 10)).text)])
     expect(created).toHaveLength(1)
     expect(created[0]).not.toBe(cv.id)
     expect(await services.repository.get(cv.id)).toEqual(cv)

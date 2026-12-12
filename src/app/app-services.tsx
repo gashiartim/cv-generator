@@ -1,10 +1,10 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
 import type { PhotoCodec } from '~/photo-port'
-import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker, Timers } from '~/session-ports'
+import type { Clock, CVChangeFeed, LocalCalendar, PageLifecycle, SaveTracker, Timers } from '~/session-ports'
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer, TemplateCatalog } from '~/render'
-import type { CVRepository, LegacyCVMoveResult } from '~/storage'
+import type { CVRepository, LegacyCVMoveResult, PendingEditStore } from '~/storage'
 
 /**
  * The services that the app edge makes (`browser-services.ts`) and that any
@@ -38,6 +38,8 @@ export type DownloadServices = {
 /** What an editor session needs besides storage. */
 export type SessionServices = {
   clock: Clock
+  /** The local date of a time (for example the date in a Backup file name). */
+  calendar: LocalCalendar
   /** The timers of the autosave and of the reopen deadline. */
   timers: Timers
   newId: IdFactory
@@ -46,6 +48,8 @@ export type SessionServices = {
   changes: CVChangeFeed
   pageLifecycle: PageLifecycle
   saveTracker: SaveTracker
+  /** The unsaved changes that an editor writes ahead when the page is hidden (synchronous; it survives the unload). */
+  pendingEdits: PendingEditStore
 }
 
 /** Image work for the photo of the contact details (read, resize, encode), in the browser. */
@@ -94,8 +98,8 @@ export function useDownloadServices(): DownloadServices & Pick<DocumentServices,
 }
 
 export function useSessionServices(): SessionServices {
-  const { clock, timers, newId, locale, changes, pageLifecycle, saveTracker } = useAppServices()
-  return { clock, timers, newId, locale, changes, pageLifecycle, saveTracker }
+  const { clock, calendar, timers, newId, locale, changes, pageLifecycle, saveTracker, pendingEdits } = useAppServices()
+  return { clock, calendar, timers, newId, locale, changes, pageLifecycle, saveTracker, pendingEdits }
 }
 
 export function useTemplateServices(): TemplateServices {

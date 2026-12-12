@@ -55,7 +55,8 @@ export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
     // The focus goes to the next CV, else to the one before, else to the action of the empty list.
     const next = cvs[index + 1] ?? cvs[index - 1]
     focusAfterUpdate([...(next ? [cvFocusSelector(next.id)] : []), emptyListActionSelector])
-    await actions.remove(cv, index)
+    // After an undo, the focus goes to the CV that came back (the empty-list action is gone then).
+    await actions.remove(cv, index, () => focusAfterUpdate([cvFocusSelector(cv.id)]))
   }
 
   return (

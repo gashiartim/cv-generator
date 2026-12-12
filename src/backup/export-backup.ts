@@ -9,6 +9,8 @@ export type ExportBackupOptions = {
   /** The stored CV to export (its `updatedAt` is the stored one). */
   cv: CV
   now: string
+  /** The user's local date of `now`, "YYYY-MM-DD" (for the file name). */
+  localDate: string
   save: SaveBackupFile
   /** Stores the backup time. */
   writer: CVConditionalWriter
@@ -33,8 +35,8 @@ export type ExportBackupResult = {
  * The backup time does not change `updatedAt`. Rejects only when the file
  * cannot be given.
  */
-export async function exportBackup({ cv, now, save, writer }: ExportBackupOptions): Promise<ExportBackupResult> {
-  const file = createBackupFile(cv, now)
+export async function exportBackup({ cv, now, localDate, save, writer }: ExportBackupOptions): Promise<ExportBackupResult> {
+  const file = createBackupFile(cv, now, localDate)
   save(file.text, file.fileName)
   const marked = await writer.saveIfUnchanged(file.cv, cv.updatedAt).catch(() => 'failed' as const)
   return { fileName: file.fileName, cv: file.cv, marked }

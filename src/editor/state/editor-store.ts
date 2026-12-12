@@ -2,6 +2,7 @@ import { Store } from '@tanstack/store'
 import { touchCV, type CV, type IdFactory } from '~/cv'
 import type { Clock, CVChangeFeed, Timers } from '~/session-ports'
 import type { CVConditionalWriter, CVReader, CVWriter } from '~/storage'
+import type { RecoveredEdit, UnsavedEdit } from '~/editor/state/pending-edit-journal'
 
 export type { Clock, Timers } from '~/session-ports'
 
@@ -75,6 +76,8 @@ export interface EditorStore {
    * loads the saved CV and drops this session's changes, and never writes.
    */
   resolveConflict(choice: ConflictChoice): Promise<ConflictResult>
+  /** The changes that are not stored yet (also in a conflict), or null when the stored CV is the current CV. */
+  unsavedEdit(): UnsavedEdit | null
   /**
    * Starts the session: listens to the change feed and accepts edits.
    * Returns the function that ends it (stops the timer and the feed; edits
@@ -95,6 +98,11 @@ export type EditorStoreOptions = {
   changes: CVChangeFeed
   timers: Timers
   autosaveDelayMs?: number
+  /**
+   * Changes of an earlier page that were not stored (`recoverEdit`). The
+   * session opens with them as unsaved changes, or in a conflict.
+   */
+  recovered?: RecoveredEdit | null
 }
 
 /** The autosave waits this long after the last change. */
@@ -123,15 +131,19 @@ export function createEditorStore({
   changes,
   timers,
   autosaveDelayMs = AUTOSAVE_DELAY_MS,
+  recovered = null,
 }: EditorStoreOptions): EditorStore {
   const cvId = cv.id
-  const store = new Store<EditorState>({ cv, saveStatus: { kind: 'saved' } })
+  const store = new Store<EditorState>({
+    cv: recovered?.cv ?? cv,
+    saveStatus: recovered ? { kind: recovered.conflict ? 'conflict' : 'pending' } : { kind: 'saved' },
+  })
   /** The CV (by reference) that is in the repository, and its stored `updatedAt`. */
   let storedCV = cv
   let storedUpdatedAt = cv.updatedAt
   let timer: unknown = null
   let running: Promise<void> | null = null
-  let inConflict = false
+  let inConflict = recovered?.conflict ?? false
   /** True after the session ended (dispose, or the function from `connect`). */
   let closed = false
   let unsubscribe: (() => void) | null = null
@@ -290,12 +302,15 @@ export function createEditorStore({
     edit,
     flush,
     resolveConflict,
+    unsavedEdit: () => (store.state.cv === storedCV ? null : { cv: store.state.cv, baseUpdatedAt: storedUpdatedAt }),
     connect() {
       closed = false
       unsubscribe?.()
       unsubscribe = changes.subscribe((notice) => {
         if (notice.cvId === cvId) void onRemoteSave(notice.updatedAt)
       })
+      // Recovered changes (or changes from before a reconnect) are saved as after an edit.
+      if (store.state.cv !== storedCV && !inConflict && timer === null && !running) schedule()
       return disconnect
     },
     dispose: disconnect,

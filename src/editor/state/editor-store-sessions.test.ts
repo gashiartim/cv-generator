@@ -9,7 +9,7 @@ import { useEditorSession } from '~/editor/state/use-editor-session'
 import { createLocalChangeFeed } from '~/session-ports'
 import type { CVChangeFeed } from '~/session-ports'
 import { createSaveTracker } from '~/session-ports'
-import { InMemoryCVRepository } from '~/storage'
+import { createMemoryPendingEditStorage, createPendingEditStore, InMemoryCVRepository } from '~/storage'
 import { testTimers } from '~/app/testing/test-services'
 
 /**
@@ -289,7 +289,11 @@ describe('useEditorSession in React StrictMode', () => {
   it('keeps listening to the change feed after the mount, cleanup, mount cycle', async () => {
     const { open, repository, cv, feed } = await world()
     const loaded = (await repository.get(cv.id))!
-    const lifecycle = { pageLifecycle: { onHide: () => () => undefined, blockClose: () => () => undefined }, saveTracker: createSaveTracker() }
+    const lifecycle = {
+      pageLifecycle: { onHide: () => () => undefined, blockClose: () => () => undefined },
+      saveTracker: createSaveTracker(),
+      pendingEdits: createPendingEditStore(createMemoryPendingEditStorage(), { now: clock.now, newId: sequentialIds('p'), locale: 'en-GB' }),
+    }
     const { result } = renderHook(
       () =>
         useEditorSession(

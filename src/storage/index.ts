@@ -43,5 +43,15 @@ export {
   type PersistentStorageResult,
 } from '~/storage/persistent-storage'
 
+// Unsaved edits written ahead when the page goes away
+export {
+  createMemoryPendingEditStorage,
+  createPendingEditStore,
+  pendingEditKey,
+  type PendingEdit,
+  type PendingEditStorage,
+  type PendingEditStore,
+} from '~/storage/pending-edit-store'
+
 // The browser edge
 export { startBrowserStorage, type BrowserStorage } from '~/storage/browser-storage'

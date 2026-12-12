@@ -30,6 +30,7 @@ import {
 } from '~/backup'
 
 const EXPORT_TIME = '2026-04-01T08:00:00.000Z'
+const EXPORT_DATE = '2026-04-01'
 const IMPORT_TIME = '2026-05-01T08:00:00.000Z'
 const PHOTO = 'data:image/png;base64,iVBORw0KGgo='
 
@@ -53,7 +54,7 @@ function repository() {
 describe('Backup file export', () => {
   it('writes the full CV with its schema version and the export time as the last backup', () => {
     const cv = fullCV()
-    const backup = createBackupFile(cv, EXPORT_TIME)
+    const backup = createBackupFile(cv, EXPORT_TIME, EXPORT_DATE)
     const json = JSON.parse(backup.text)
     expect(json.schemaVersion).toBe(CURRENT_SCHEMA_VERSION)
     expect(json.lastBackupAt).toBe(EXPORT_TIME)
@@ -62,8 +63,14 @@ describe('Backup file export', () => {
   })
 
   it('names the file after the CV name and the export date', () => {
-    expect(backupFileName({ name: 'Frontend: Acme / 2026' }, EXPORT_TIME)).toBe('Frontend-Acme-2026-backup-2026-04-01.json')
-    expect(backupFileName({ name: '   ' }, EXPORT_TIME)).toBe('CV-backup-2026-04-01.json')
+    expect(backupFileName({ name: 'Frontend: Acme / 2026' }, EXPORT_DATE)).toBe('Frontend-Acme-2026-backup-2026-04-01.json')
+    expect(backupFileName({ name: '   ' }, EXPORT_DATE)).toBe('CV-backup-2026-04-01.json')
+  })
+
+  it('names the file with the local date it gets, not the UTC date of the export time', () => {
+    const backup = createBackupFile(fullCV(), '2026-04-01T23:30:00.000Z', '2026-04-02')
+    expect(backup.fileName.endsWith('-backup-2026-04-02.json')).toBe(true)
+    expect(backup.cv.lastBackupAt).toBe('2026-04-01T23:30:00.000Z')
   })
 
   it('gives the file, then stores the backup time with a compare-and-save that keeps updatedAt', async () => {
@@ -71,7 +78,7 @@ describe('Backup file export', () => {
     const cv = fullCV()
     await repo.save(cv)
     const save = vi.fn()
-    const result = await exportBackup({ cv, now: EXPORT_TIME, save, writer: repo })
+    const result = await exportBackup({ cv, now: EXPORT_TIME, localDate: EXPORT_DATE, save, writer: repo })
     expect(save).toHaveBeenCalledWith(expect.stringContaining('"schemaVersion"'), result.fileName)
     expect(result.marked).toBe('saved')
     expect(await repo.get(cv.id)).toEqual({ ...cv, lastBackupAt: EXPORT_TIME })
@@ -83,7 +90,7 @@ describe('Backup file export', () => {
     const newer = touchCV(cv, '2026-03-01T00:00:00.000Z')
     await repo.save(newer)
     const save = vi.fn()
-    const result = await exportBackup({ cv, now: EXPORT_TIME, save, writer: repo })
+    const result = await exportBackup({ cv, now: EXPORT_TIME, localDate: EXPORT_DATE, save, writer: repo })
     expect(save).toHaveBeenCalledOnce()
     expect(result.marked).toBe('changed')
     expect(await repo.get(cv.id)).toEqual(newer)
@@ -92,7 +99,7 @@ describe('Backup file export', () => {
   it('still gives the file when the storage fails', async () => {
     const writer = { saveIfUnchanged: vi.fn(async () => Promise.reject(new Error('quota'))) }
     const save = vi.fn()
-    const result = await exportBackup({ cv: fullCV(), now: EXPORT_TIME, save, writer })
+    const result = await exportBackup({ cv: fullCV(), now: EXPORT_TIME, localDate: EXPORT_DATE, save, writer })
     expect(save).toHaveBeenCalledOnce()
     expect(result.marked).toBe('failed')
   })
@@ -102,7 +109,7 @@ describe('Backup file import', () => {
   it('round trip: export then import gives the same CV, with each section type and the photo', () => {
     const cv = fullCV()
     expect(new Set(cv.sections.map((section) => section.type))).toEqual(new Set(SECTION_TYPES))
-    const backup = createBackupFile(cv, EXPORT_TIME)
+    const backup = createBackupFile(cv, EXPORT_TIME, EXPORT_DATE)
     const read = readBackupFile(backup.text, context())
     expect(read).toEqual({ ok: true, cv: backup.cv })
     if (read.ok) expect(read.cv.contactDetails.photo).toEqual({ dataUrl: PHOTO })
@@ -214,7 +221,7 @@ describe('the import id rule: never replaces a CV', () => {
 describe('importBackupFiles', () => {
   it('imports each valid file and skips each other one with a reason; a skipped file changes nothing', async () => {
     const repo = repository()
-    const good = createBackupFile(fullCV(), EXPORT_TIME)
+    const good = createBackupFile(fullCV(), EXPORT_TIME, EXPORT_DATE)
     const outcomes = await importBackupFiles(
       [
         file('good.json', good.text),
@@ -238,7 +245,7 @@ describe('importBackupFiles', () => {
 
   it('reports a failed store as not imported', async () => {
     const creator = { create: vi.fn(async () => Promise.reject(new Error('quota'))) }
-    const [outcome] = await importBackupFiles([file('cv.json', createBackupFile(fullCV(), EXPORT_TIME).text)], {
+    const [outcome] = await importBackupFiles([file('cv.json', createBackupFile(fullCV(), EXPORT_TIME, EXPORT_DATE).text)], {
       repository: creator,
       context: context(),
     })
@@ -288,7 +295,7 @@ describe('the backup reminder', () => {
   it('goes away after an export and comes back after the next change', () => {
     const cv = fullCV()
     expect(needsBackup(cv)).toBe(true)
-    const exported = createBackupFile(cv, EXPORT_TIME).cv
+    const exported = createBackupFile(cv, EXPORT_TIME, EXPORT_DATE).cv
     expect(needsBackup(exported)).toBe(false)
     expect(needsBackup(touchCV(exported, '2026-04-02T00:00:00.000Z'))).toBe(true)
   })

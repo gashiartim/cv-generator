@@ -2,6 +2,7 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
+import { AppFeedback } from '~/app/AppFeedback'
 import { AppServicesProvider, type AppServices } from '~/app/app-services'
 import { testServices } from '~/app/testing/test-services'
 import { createCV, type CV } from '~/cv'
@@ -125,6 +126,50 @@ describe('the CV list', () => {
     fireEvent.click(screen.getByRole('button', { name: 'Delete Only' }))
     await settle()
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Create a CV' }))
+  })
+
+  describe('Undo of a delete (the real Undo message)', () => {
+    async function setupWithUndo(names: string[]) {
+      const services = testServices()
+      for (const [index, name] of names.entries()) {
+        const updatedAt = `2026-0${index + 1}-01T10:00:00.000Z`
+        await services.repository.save({ ...createCV({ now: updatedAt, newId: sequentialIds(name), name }), updatedAt })
+      }
+      render(
+        <AppServicesProvider services={services}>
+          <AppFeedback>
+            <CVListScreen CVLink={CVLink} NewCVLink={NewCVLink} />
+          </AppFeedback>
+        </AppServicesProvider>,
+      )
+      await settle()
+    }
+
+    async function deleteAndUndo(name: string) {
+      fireEvent.click(screen.getByRole('button', { name: `Delete ${name}` }))
+      await settle()
+      const undo = within(screen.getByRole('region', { name: 'Undo' })).getByRole('button', { name: 'Undo' })
+      undo.focus()
+      fireEvent.click(undo)
+      await settle()
+      await settle()
+    }
+
+    it('moves the focus to the restored CV after the last CV is deleted (the empty-list action is gone)', async () => {
+      await setupWithUndo(['Only'])
+      await deleteAndUndo('Only')
+
+      expect(cardNames()).toEqual(['Only'])
+      expect(document.activeElement).toBe(screen.getByRole('link', { name: 'Only' }))
+    })
+
+    it('moves the focus to the restored CV when other CVs stay in the list', async () => {
+      await setupWithUndo(['A', 'B'])
+      await deleteAndUndo('B')
+
+      expect(cardNames()).toEqual(['B', 'A'])
+      expect(document.activeElement).toBe(screen.getByRole('link', { name: 'B' }))
+    })
   })
 
   it('shows the changes of another tab (save, delete) and does not crash on a CV deleted there', async () => {

@@ -36,3 +36,12 @@ export function importOutcomeMessage(outcome: ImportOutcome): string {
     ? `${outcome.fileName}: imported as “${outcome.cv.name}”.`
     : importFailureMessage(outcome.fileName, outcome.reason)
 }
+
+/** How the import went: `success` (every file imported), `partial` (some imported, some not), `failed` (none imported). */
+export type ImportSummaryTone = 'success' | 'partial' | 'failed'
+
+export function importSummaryTone(outcomes: readonly ImportOutcome[]): ImportSummaryTone {
+  const imported = outcomes.filter((outcome) => outcome.status === 'imported').length
+  if (imported === 0) return 'failed'
+  return imported === outcomes.length ? 'success' : 'partial'
+}

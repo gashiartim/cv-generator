@@ -12,6 +12,12 @@ export type Clock = {
   now(): string
 }
 
+/** The user's calendar: the date of a time in the user's time zone (not the UTC date). */
+export type LocalCalendar = {
+  /** The local date of an ISO 8601 timestamp, as "YYYY-MM-DD". */
+  localDate(timestamp: string): string
+}
+
 /** The timer functions (the autosave delay, the reopen deadline). */
 export type Timers = {
   setTimeout(callback: () => void, delayMs: number): unknown

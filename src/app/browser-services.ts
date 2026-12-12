@@ -2,6 +2,7 @@ import { createId } from '~/cv'
 import type { AppServices } from '~/app/app-services'
 import { browserPhotoCodec } from '~/app/browser-photo-codec'
 import {
+  createLocalCalendar,
   createLocalChangeFeed,
   createSaveTracker,
   type Clock,
@@ -12,7 +13,13 @@ import {
 } from '~/session-ports'
 import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
 import { createLazyTemplateCatalog } from '~/render'
-import { startBrowserStorage, type BrowserStorage } from '~/storage'
+import {
+  createMemoryPendingEditStorage,
+  createPendingEditStore,
+  startBrowserStorage,
+  type BrowserStorage,
+  type PendingEditStorage,
+} from '~/storage'
 import { downloadBackupFile } from '~/app/browser-backup-file'
 
 /**
@@ -84,6 +91,15 @@ const browserTimers: Timers = {
   clearTimeout: (handle) => window.clearTimeout(handle as number),
 }
 
+/** `localStorage` (it keeps a pending edit when the tab closes); in memory when the browser blocks site data. */
+function pendingEditStorage(): PendingEditStorage {
+  try {
+    return window.localStorage
+  } catch {
+    return createMemoryPendingEditStorage()
+  }
+}
+
 let pageServices: Omit<AppServices, 'repository' | 'legacyMove'> | null = null
 
 /** The services of this page. The parts with no storage are made one time per page. */
@@ -93,12 +109,14 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     reader: browserPdfReader,
     savePdf: downloadPdf,
     clock: systemClock,
+    calendar: createLocalCalendar(),
     timers: browserTimers,
     newId: createId,
     locale: navigator.language,
     changes: createBrowserChangeFeed(),
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
+    pendingEdits: createPendingEditStore(pendingEditStorage(), { now: systemClock.now, newId: createId, locale: navigator.language }),
     templates: createLazyTemplateCatalog(),
     photoCodec: browserPhotoCodec,
     saveBackupFile: downloadBackupFile,

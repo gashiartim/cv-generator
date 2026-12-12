@@ -16,7 +16,7 @@ export {
   type ImportFailure,
   type ImportOutcome,
 } from '~/backup/import-backup'
-export { importFailureMessage, importOutcomeMessage, importSummaryText } from '~/backup/import-messages'
+export { importFailureMessage, importOutcomeMessage, importSummaryText, importSummaryTone, type ImportSummaryTone } from '~/backup/import-messages'
 export { exportBackup, type SaveBackupFile } from '~/backup/export-backup'
 export { needsBackup } from '~/backup/backup-reminder'
 export { hasSameContent } from '~/backup/same-content'

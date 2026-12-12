@@ -2,11 +2,11 @@ import { vi } from 'vitest'
 import type { AppServices } from '~/app/app-services'
 import { fakePhotoCodec } from '~/photo-port/testing/fake-photo-codec'
 import { sequentialIds } from '~/cv/testing/test-helpers'
-import { createLocalChangeFeed, type Timers } from '~/session-ports'
+import { createLocalCalendar, createLocalChangeFeed, type Timers } from '~/session-ports'
 import { createSaveTracker } from '~/session-ports'
 import type { PdfReader } from '~/preview'
 import type { CVRenderer, TemplateSummary } from '~/render'
-import { InMemoryCVRepository } from '~/storage'
+import { createMemoryPendingEditStorage, createPendingEditStore, InMemoryCVRepository } from '~/storage'
 
 export const TEST_NOW = '2026-04-01T08:00:00.000Z'
 
@@ -41,12 +41,14 @@ export function testServices(overrides: Partial<AppServices> = {}): AppServices 
     reader,
     savePdf: vi.fn(),
     clock: { now: () => TEST_NOW },
+    calendar: createLocalCalendar('UTC'),
     timers: testTimers,
     newId,
     locale: 'en-GB',
     changes: createLocalChangeFeed(),
     pageLifecycle: { onHide: () => () => undefined, blockClose: () => () => undefined },
     saveTracker: createSaveTracker(),
+    pendingEdits: createPendingEditStore(createMemoryPendingEditStorage(), { now: () => TEST_NOW, newId, locale: 'en-GB' }),
     templates: { list: async () => TEST_TEMPLATES },
     photoCodec: fakePhotoCodec(),
     saveBackupFile: vi.fn(),
