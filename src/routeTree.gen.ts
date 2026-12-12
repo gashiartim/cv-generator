@@ -19,6 +19,7 @@ import { Route as BuilderExperienceRouteImport } from './routes/builder/experien
 import { Route as BuilderPersonalRouteImport } from './routes/builder/personal'
 import { Route as BuilderSkillsRouteImport } from './routes/builder/skills'
 import { Route as BuilderSummaryRouteImport } from './routes/builder/summary'
+import { Route as DemoPreviewRouteImport } from './routes/demo/preview'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
@@ -70,6 +71,11 @@ const BuilderSummaryRoute = BuilderSummaryRouteImport.update({
   path: '/summary',
   getParentRoute: () => BuilderRouteRoute,
 } as any)
+const DemoPreviewRoute = DemoPreviewRouteImport.update({
+  id: '/demo/preview',
+  path: '/demo/preview',
+  getParentRoute: () => rootRouteImport,
+} as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
@@ -81,6 +87,7 @@ export interface FileRoutesByFullPath {
   '/builder/personal': typeof BuilderPersonalRoute
   '/builder/skills': typeof BuilderSkillsRoute
   '/builder/summary': typeof BuilderSummaryRoute
+  '/demo/preview': typeof DemoPreviewRoute
   '/builder/': typeof BuilderIndexRoute
 }
 export interface FileRoutesByTo {
@@ -92,6 +99,7 @@ export interface FileRoutesByTo {
   '/builder/personal': typeof BuilderPersonalRoute
   '/builder/skills': typeof BuilderSkillsRoute
   '/builder/summary': typeof BuilderSummaryRoute
+  '/demo/preview': typeof DemoPreviewRoute
   '/builder': typeof BuilderIndexRoute
 }
 export interface FileRoutesById {
@@ -105,6 +113,7 @@ export interface FileRoutesById {
   '/builder/personal': typeof BuilderPersonalRoute
   '/builder/skills': typeof BuilderSkillsRoute
   '/builder/summary': typeof BuilderSummaryRoute
+  '/demo/preview': typeof DemoPreviewRoute
   '/builder/': typeof BuilderIndexRoute
 }
 export interface FileRouteTypes {
@@ -119,6 +128,7 @@ export interface FileRouteTypes {
     | '/builder/personal'
     | '/builder/skills'
     | '/builder/summary'
+    | '/demo/preview'
     | '/builder/'
   fileRoutesByTo: FileRoutesByTo
   to:
@@ -130,6 +140,7 @@ export interface FileRouteTypes {
     | '/builder/personal'
     | '/builder/skills'
     | '/builder/summary'
+    | '/demo/preview'
     | '/builder'
   id:
     | '__root__'
@@ -142,6 +153,7 @@ export interface FileRouteTypes {
     | '/builder/personal'
     | '/builder/skills'
     | '/builder/summary'
+    | '/demo/preview'
     | '/builder/'
   fileRoutesById: FileRoutesById
 }
@@ -149,6 +161,7 @@ export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
   BuilderRouteRoute: typeof BuilderRouteRouteWithChildren
   PreviewRoute: typeof PreviewRoute
+  DemoPreviewRoute: typeof DemoPreviewRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -223,6 +236,13 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof BuilderSummaryRouteImport
       parentRoute: typeof BuilderRouteRoute
     }
+    '/demo/preview': {
+      id: '/demo/preview'
+      path: '/demo/preview'
+      fullPath: '/demo/preview'
+      preLoaderRoute: typeof DemoPreviewRouteImport
+      parentRoute: typeof rootRouteImport
+    }
   }
 }
 
@@ -254,6 +274,7 @@ const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
   BuilderRouteRoute: BuilderRouteRouteWithChildren,
   PreviewRoute: PreviewRoute,
+  DemoPreviewRoute: DemoPreviewRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

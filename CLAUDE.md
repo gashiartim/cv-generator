@@ -64,6 +64,26 @@ To add a section type: write `sections/<type>.ts` with a `SectionDefinition` (or
 
 To change the CV shape: add a step `migrations/v<N>-to-v<N+1>.ts` (one change, `from: N`, `to: N + 1`) and a frozen snapshot type of version N+1 (as `migrations/v3-shape.ts`). Append the step to `migrations/migrations.ts`, increase `CURRENT_SCHEMA_VERSION` in `model/cv.ts`, update `readCV` and the defaults, and add a test for the step. A step must not import from `model/`, `sections/` or `operations/` (`module-boundary.test.ts` checks this). Do not change an old step.
 
+### Render module (`src/render`) and Preview (`src/preview`)
+
+The new templates (ADR 0001, 0002). A template is written one time with `@react-pdf/renderer`; the Preview draws the real PDF pages on canvas. The old templates below are deleted when the editor (#7) replaces the old UI.
+
+- `~/render` (`index.ts`) is the light API, with no PDF library: `CVRenderer` (`render(cv) → Promise<PdfBytes>`), `PdfBytes`, `cvFileName(cv)`.
+- `render/browser.ts` (`createBrowserRenderer`) and `preview/pdfjs-reader.ts` import the PDF libraries. Load them only with a dynamic `import()`, as `preview/browser-adapters.ts` does (`browserRenderer`, `browserPdfReader`). `preview/module-boundary.test.ts` checks this.
+- `render-cv.tsx` — `renderCV(cv, getTemplate)`: selects the template, resolves the theme, puts the template's pages in a `<Document>`.
+- `template.ts` — the `Template` interface (`id`, `name`, `defaultFontPairId`, `Pages`) and `SectionParts` (the look primitives: `Entry`, `EntryHeader`, `Paragraph`, `Detail`, `BulletList`, `InlineList`).
+- `sections/` — one renderer per section type (`hasContent`, `Body`), in `sections/registry.tsx`. A renderer maps section data to `SectionParts`, so templates have no switch on the section type. A section that is hidden or has no content is left out with its title.
+- `theme/resolve-theme.ts` — the one place where style options and paper size become tokens (`Theme`). Templates read tokens only.
+- `fonts/` — font files (`font-families.ts`, files and licence in `public/fonts/<family>/`), font pairs (`font-pairs.ts`), and `registerFonts` (the one place that registers fonts; it turns hyphenation off). Fonts have an open licence and the app serves them; never a CDN.
+- `preview/CVPreview.tsx` gets a `CVRenderer` and a `PdfReader` as props. Debounce (`use-debounced-value.ts`), rendering (`use-rendered-pdf.ts`), opening (`use-pdf-pages.ts`) and drawing (`PdfPageCanvas.tsx`) are separate. The previous pages stay visible until the new ones are drawn.
+- `/demo/preview` shows the Preview with the example CVs (`src/examples/`) until the editor exists.
+
+To add a template: write `src/render/templates/<id>/` with a `Template` object (compose `sectionsToShow` and `SectionBody` from `sections/registry.tsx` with your own `SectionParts`), and add it to `templates` in `templates/registry.ts`. The render tests (`render-cv.test.ts`) run for each template in the registry: reading order of the example CV, links, empty CV, long CV. A template with a different reading order (for example two columns) adds its own expected order.
+
+To add a section type to the render module: write `sections/<type>.tsx` and add it to `sectionRenderers`. The `SectionRenderers` mapped type fails the type check until you do.
+
+Tests render in Node with `createNodeRenderer()` (`render/testing/`) and read the PDF with pdf.js (`readPdf`).
+
 ### Builder steps
 
 - `src/components/builder/steps.ts` is the source of truth for step order and paths. `StepNav` and the next/previous logic use it. After the last step, "next" goes to `/preview`.

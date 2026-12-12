@@ -1,0 +1,54 @@
+import type { ComponentType, ReactNode } from 'react'
+import type { Bullet, CV, FontPairId, RichText, TemplateId } from '~/cv'
+import type { Theme } from '~/render/theme/theme'
+
+/** The content that a template renders. It changes only the look, never the content. */
+export type TemplateContent = Pick<CV, 'contactDetails' | 'sections'>
+
+export type TemplateProps = {
+  cv: TemplateContent
+  theme: Theme
+}
+
+/**
+ * A layout that turns a CV into pages. `Pages` returns one or more react-pdf
+ * `<Page>` elements; the render function puts them in the `<Document>`.
+ * To add a template: write `templates/<id>/` and add it to `templates/registry.ts`.
+ */
+export interface Template {
+  readonly id: TemplateId
+  /** The name in the UI, for example "Modern". */
+  readonly name: string
+  /** Used when the style option font pair is "default". */
+  readonly defaultFontPairId: FontPairId
+  readonly Pages: ComponentType<TemplateProps>
+}
+
+export type TemplateLookup = (id: TemplateId) => Template
+
+export type EntryLink = { href: string; text: string }
+
+export type EntryHeaderProps = {
+  title: string
+  subtitle?: string
+  /** A formatted date or date range. */
+  date?: string
+  location?: string
+  link?: EntryLink
+}
+
+/**
+ * The look primitives that a template gives to the section renderers.
+ * Section renderers map the data of one section type to these parts, so a
+ * template sets the look of all section types without a switch on the type.
+ */
+export interface SectionParts {
+  Entry: ComponentType<{ children: ReactNode }>
+  EntryHeader: ComponentType<EntryHeaderProps>
+  Paragraph: ComponentType<{ text: RichText }>
+  /** A short secondary line, for example the authors or a grade. */
+  Detail: ComponentType<{ children: ReactNode }>
+  BulletList: ComponentType<{ bullets: readonly Bullet[] }>
+  /** A labelled list on one line, for example a skill group. */
+  InlineList: ComponentType<{ label?: string; items: readonly string[] }>
+}
