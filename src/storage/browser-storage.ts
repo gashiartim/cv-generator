@@ -1,6 +1,6 @@
 import { createId } from '~/cv'
 import type { CVRepository } from '~/storage/cv-repository'
-import { openCVDatabase } from '~/storage/indexeddb/cv-database'
+import { openCVDatabase, type Deadline } from '~/storage/indexeddb/cv-database'
 import { IndexedDBCVRepository } from '~/storage/indexeddb/indexeddb-cv-repository'
 import { moveLegacyCV, type LegacyCVMoveResult, type LegacyCVSource } from '~/storage/legacy-cv-move'
 import { requestPersistentStorage, type PersistentStorageResult } from '~/storage/persistent-storage'
@@ -10,6 +10,14 @@ export type BrowserStorage = {
   repository: CVRepository
   legacyMove: LegacyCVMoveResult
   persistence: PersistentStorageResult
+}
+
+/** How long the app waits for the database before it shows an error. */
+const OPEN_TIMEOUT_MS = 10_000
+
+const openDeadline: Deadline = (onExpire) => {
+  const timer = setTimeout(onExpire, OPEN_TIMEOUT_MS)
+  return () => clearTimeout(timer)
 }
 
 const NO_LEGACY_SOURCE: LegacyCVSource = { getItem: () => null, removeItem: () => undefined }
@@ -27,7 +35,8 @@ function legacySource(): LegacyCVSource {
  * The edge of the storage module: the one place that uses the browser
  * globals. It opens the IndexedDB repository, moves the old `localStorage`
  * CV into it, and asks for persistent storage. Call it in the browser only
- * (not in a loader or in server code). Rejects when IndexedDB cannot be opened.
+ * (not in a loader or in server code). Rejects when IndexedDB cannot be opened
+ * (`CVDatabaseTimeoutError` when the open takes too long).
  */
 export async function startBrowserStorage(): Promise<BrowserStorage> {
   const context: StoredCVContext = {
@@ -36,7 +45,7 @@ export async function startBrowserStorage(): Promise<BrowserStorage> {
     locale: navigator.language,
   }
   const persistence = requestPersistentStorage(navigator.storage)
-  const repository = new IndexedDBCVRepository(await openCVDatabase(indexedDB), context)
+  const repository = new IndexedDBCVRepository(await openCVDatabase(indexedDB, { deadline: openDeadline }), context)
   const legacyMove = await moveLegacyCV({ source: legacySource(), repository, context })
   return { repository, legacyMove, persistence: await persistence }
 }

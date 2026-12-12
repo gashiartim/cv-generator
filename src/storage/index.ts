@@ -4,18 +4,24 @@
  */
 
 // The interface. Depend on these types, not on an implementation.
-export type { CVReader, CVRepository, CVWriter } from '~/storage/cv-repository'
+export type { CreateResult, CVCreator, CVReader, CVRepository, CVWriter } from '~/storage/cv-repository'
 export type { StoredCVContext } from '~/storage/stored-cv'
 
 // Implementations
 export { IndexedDBCVRepository } from '~/storage/indexeddb/indexeddb-cv-repository'
-export { CV_DATABASE_NAME, openCVDatabase } from '~/storage/indexeddb/cv-database'
+export {
+  CV_DATABASE_NAME,
+  CVDatabaseTimeoutError,
+  openCVDatabase,
+  type Deadline,
+  type OpenCVDatabaseOptions,
+} from '~/storage/indexeddb/cv-database'
 export { InMemoryCVRepository, type InMemoryCVRepositoryOptions } from '~/storage/in-memory-cv-repository'
 
 // Move of the old single CV
 export {
-  LEGACY_CV_ID,
   LEGACY_STORAGE_KEY,
+  legacyCVId,
   moveLegacyCV,
   type LegacyCVMoveOptions,
   type LegacyCVMoveResult,

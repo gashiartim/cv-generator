@@ -12,9 +12,23 @@ function sourceFiles(dir: string): string[] {
   })
 }
 
-const files = sourceFiles(MODULE_DIR).map((file) => ({ file: relative(MODULE_DIR, file), text: readFileSync(file, 'utf8') }))
+/** The code without comments, so a name in a comment is not a use. */
+function withoutComments(text: string): string {
+  return text.replace(/\/\*[\s\S]*?\*\//g, '').replace(/(^|[^:])\/\/.*$/gm, '$1')
+}
+
+const files = sourceFiles(MODULE_DIR).map((file) => ({
+  file: relative(MODULE_DIR, file),
+  text: withoutComments(readFileSync(file, 'utf8')),
+}))
 const offenders = (pattern: RegExp, allowed: (file: string) => boolean = () => false) =>
   files.filter(({ file, text }) => !allowed(file) && pattern.test(text)).map(({ file }) => file)
+
+describe('withoutComments', () => {
+  it('removes block and line comments', () => {
+    expect(withoutComments('/** indexedDB */ a // localStorage\nb')).toBe(' a \nb')
+  })
+})
 
 describe('storage module boundary', () => {
   it('has source files', () => {
@@ -26,7 +40,9 @@ describe('storage module boundary', () => {
   })
 
   it('uses the browser globals only at the edge (browser-storage.ts)', () => {
-    expect(offenders(/\b(localStorage|indexedDB|navigator|window)\s*[.[]/, (file) => file === 'browser-storage.ts')).toEqual([])
+    const browserGlobal = /\b(localStorage|indexedDB|navigator|window)\b/
+    expect(browserGlobal.test('openCVDatabase(indexedDB)')).toBe(true)
+    expect(offenders(browserGlobal, (file) => file === 'browser-storage.ts')).toEqual([])
   })
 
   it('has IndexedDB code only in indexeddb/ and the edge', () => {

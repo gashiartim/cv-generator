@@ -1,6 +1,7 @@
 import type { CV } from '~/cv'
-import type { CVRepository } from '~/storage/cv-repository'
-import { compareForList, readStoredCV, type StoredCVContext } from '~/storage/stored-cv'
+import type { CreateResult, CVRepository } from '~/storage/cv-repository'
+import { compareForList } from '~/storage/list-order'
+import { readStoredCV, type StoredCVContext } from '~/storage/stored-cv'
 
 export type InMemoryCVRepositoryOptions = {
   context: StoredCVContext
@@ -34,6 +35,12 @@ export class InMemoryCVRepository implements CVRepository {
 
   async save(cv: CV): Promise<void> {
     this.records.set(cv.id, structuredClone(cv))
+  }
+
+  async create(cv: CV): Promise<CreateResult> {
+    if (this.records.has(cv.id)) return 'exists'
+    this.records.set(cv.id, structuredClone(cv))
+    return 'created'
   }
 
   async delete(id: string): Promise<CV | null> {

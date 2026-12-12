@@ -26,4 +26,16 @@ export interface CVWriter {
   delete(id: string): Promise<CV | null>
 }
 
-export interface CVRepository extends CVReader, CVWriter {}
+/**
+ * Adds a CV only when no record has its id. It never replaces a stored
+ * record, also not one that cannot be read (for example data of a newer
+ * version). The promise resolves only after the change is committed.
+ */
+export interface CVCreator {
+  create(cv: CV): Promise<CreateResult>
+}
+
+/** `exists`: a record with this id is stored, and it is not changed. */
+export type CreateResult = 'created' | 'exists'
+
+export interface CVRepository extends CVReader, CVWriter, CVCreator {}

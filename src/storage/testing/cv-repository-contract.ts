@@ -69,6 +69,33 @@ export function describeCVRepositoryContract(name: string, makeRepository: MakeR
       expect(await repository.get(cv.id)).toMatchObject({ name: 'Frontend – Acme', contactDetails: { name: 'Jane Doe' } })
     })
 
+    it('creates a CV that does not exist', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV()
+
+      expect(await repository.create(cv)).toBe('created')
+      expect(await repository.get(cv.id)).toEqual(cv)
+    })
+
+    it('does not replace a stored CV on create', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV()
+      await repository.save(cv)
+
+      expect(await repository.create({ ...cv, name: 'Replacement' })).toBe('exists')
+      expect(await repository.get(cv.id)).toEqual(cv)
+    })
+
+    it('stores a copy on create', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV()
+
+      await repository.create(cv)
+      cv.name = 'Changed after create'
+
+      expect(await repository.get(cv.id)).toMatchObject({ name: 'Frontend – Acme' })
+    })
+
     it('deletes a CV and returns it', async () => {
       const repository = await makeRepository()
       const kept = exampleCV({ name: 'Kept' })
@@ -125,6 +152,15 @@ export function describeCVRepositoryContract(name: string, makeRepository: MakeR
 
         expect(await repository.delete('unknown-shape')).toBeNull()
         expect(await repository.get('unknown-shape')).toBeNull()
+      })
+
+      it('does not replace it on create', async () => {
+        const repository = await makeRepository(corrupt)
+        const cv = { ...exampleCV(), id: 'newer' }
+
+        expect(await repository.create(cv)).toBe('exists')
+        expect(await repository.get('newer')).toBeNull()
+        expect(await repository.list()).toEqual([])
       })
 
       it('reads a partial CV with defaults', async () => {

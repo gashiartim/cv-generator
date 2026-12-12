@@ -1,7 +1,8 @@
 import type { CV } from '~/cv'
-import type { CVRepository } from '~/storage/cv-repository'
+import type { CreateResult, CVRepository } from '~/storage/cv-repository'
 import { CV_STORE } from '~/storage/indexeddb/cv-database'
-import { compareForList, readStoredCV, type StoredCVContext } from '~/storage/stored-cv'
+import { compareForList } from '~/storage/list-order'
+import { readStoredCV, type StoredCVContext } from '~/storage/stored-cv'
 
 function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   return new Promise((resolve, reject) => {
@@ -10,12 +11,20 @@ function requestResult<T>(request: IDBRequest<T>): Promise<T> {
   })
 }
 
-/** Resolves when the transaction is committed, rejects when it fails or is aborted. */
+/**
+ * Resolves when the transaction is committed, rejects with an Error when it
+ * fails or is aborted. On a request error that bubbles to the transaction,
+ * `transaction.error` is often still null, so the request error comes first.
+ */
 function committed(transaction: IDBTransaction): Promise<void> {
   return new Promise((resolve, reject) => {
+    const fail = (event: Event) => {
+      const target = event.target as Partial<IDBRequest> | null
+      reject(target?.error ?? transaction.error ?? new Error('The CV transaction was aborted'))
+    }
     transaction.oncomplete = () => resolve()
-    transaction.onerror = () => reject(transaction.error)
-    transaction.onabort = () => reject(transaction.error ?? new Error('The transaction was aborted'))
+    transaction.onerror = fail
+    transaction.onabort = fail
   })
 }
 
@@ -48,6 +57,21 @@ export class IndexedDBCVRepository implements CVRepository {
     await this.write((store) => {
       store.put(cv)
     })
+  }
+
+  async create(cv: CV): Promise<CreateResult> {
+    let result: CreateResult = 'created'
+    await this.write((store) => {
+      const request = store.add(cv)
+      request.onerror = (event) => {
+        if (request.error?.name !== 'ConstraintError') return
+        // The id is taken: keep the stored record and let the transaction commit.
+        event.preventDefault()
+        event.stopPropagation()
+        result = 'exists'
+      }
+    })
+    return result
   }
 
   async delete(id: string): Promise<CV | null> {
