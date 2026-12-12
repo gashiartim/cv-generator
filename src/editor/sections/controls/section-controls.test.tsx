@@ -144,7 +144,7 @@ describe('add and delete sections', () => {
     expect(screen.queryByRole('button', { name: 'Add Skills section' })).toBeNull()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete section Skills' })))
     expect(sectionTitles()).toEqual(['Summary', 'Experience', 'Education'])
-    expect(announcement()).toBe('Section deleted')
+    expect(announcement()).toBe('Section deleted. Undo is available.')
     expect(screen.getByRole('button', { name: 'Add Skills section' })).toBeTruthy()
   })
 
