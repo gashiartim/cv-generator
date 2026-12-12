@@ -2,7 +2,7 @@ import type { Bullet } from '~/cv/model/bullet'
 import type { CVDate, EndDate } from '~/cv/model/cv-date'
 import type { RichText } from '~/cv/model/rich-text'
 import { isRecord, readId, readString } from '~/cv/read/guards'
-import { readBullets, readDate, readEndDate, readRichText } from '~/cv/read/read-parts'
+import { readBullets, readDate, readEndDate, readLinkUrl, readRichText } from '~/cv/read/read-parts'
 import { defineEntryListSection } from '~/cv/sections/section-definition'
 
 export type ProjectEntry = {
@@ -35,7 +35,7 @@ export const projectsSection = defineEntryListSection({
           id: readId(raw.id, newId),
           name: readString(raw.name),
           role: readString(raw.role),
-          url: readString(raw.url),
+          url: readLinkUrl(raw.url),
           startDate: readDate(raw.startDate),
           endDate: readEndDate(raw.endDate),
           paragraph: readRichText(raw.paragraph),

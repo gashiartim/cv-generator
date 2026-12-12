@@ -9,8 +9,9 @@ import {
 } from '~/cv'
 import { sectionOfType, sequentialIds } from '~/cv/testing/test-helpers'
 import { createEditorStore, type Clock, type EditorRepository } from '~/editor/state/editor-store'
-import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
+import { createLocalChangeFeed } from '~/session-ports'
 import { InMemoryCVRepository } from '~/storage'
+import { testTimers } from '~/app/testing/test-services'
 
 const CREATED = '2026-01-01T00:00:00.000Z'
 const SAVED = '2026-05-05T12:00:00.000Z'
@@ -43,6 +44,7 @@ function setup({ save }: { save?: SaveFn } = {}) {
     clock,
     newId: sequentialIds('new'),
     changes: createLocalChangeFeed(),
+    timers: testTimers,
     autosaveDelayMs: DELAY,
   })
   return { cv, repository, store, saveSpy }

@@ -1,6 +1,6 @@
 import { AlertTriangle, Check, Loader2 } from 'lucide-react'
-import { useEffect, useRef } from 'react'
-import type { SaveStatus } from '~/editor/state/editor-store'
+import { useEffect, useRef, type ReactNode } from 'react'
+import { hasUnsavedProblem, type ConflictChoice, type SaveStatus } from '~/editor/state/editor-store'
 import { useFlushSave, useResolveConflict, useSaveStatus } from '~/editor/state/editor-store-context'
 import { useAnnounce } from '~/ui/announcer'
 
@@ -16,54 +16,108 @@ const problemButtonClass =
 /**
  * The autosave status. There is no save button: each change is saved
  * automatically. The normal status is not announced (it changes on each
- * keystroke); only a problem (an alert) and the save after a problem are.
+ * keystroke); only a problem (an alert) and its end are. One container stays
+ * for all states: when a problem ends after the user chose an action here,
+ * the focus moves to it, so a keyboard user does not lose the place.
  */
 export function SaveStatusIndicator() {
   const status = useSaveStatus()
   const retry = useFlushSave()
   const resolveConflict = useResolveConflict()
   const announce = useAnnounce()
+  const box = useRef<HTMLDivElement>(null)
   const hadProblem = useRef(false)
+  /** The user acted in this box while there was a problem: keep the focus here. */
+  const actedHere = useRef(false)
+  /** The user chose "Use the other version": this session's changes were dropped, not saved. */
+  const discarded = useRef(false)
 
   useEffect(() => {
-    if (status.kind === 'failed' || status.kind === 'conflict') hadProblem.current = true
-    else if (status.kind === 'saved' && hadProblem.current) {
-      hadProblem.current = false
-      announce('Your changes are saved')
+    if (hasUnsavedProblem(status)) {
+      hadProblem.current = true
+      return
     }
+    if (status.kind !== 'saved' && !actedHere.current) return
+    if (actedHere.current && box.current && !box.current.contains(document.activeElement)) box.current.focus()
+    if (status.kind !== 'saved' || !hadProblem.current) return
+    hadProblem.current = false
+    actedHere.current = false
+    announce(
+      discarded.current
+        ? 'The other version is open. Your changes in this tab were discarded.'
+        : 'Your changes are saved',
+    )
+    discarded.current = false
   }, [status, announce])
 
-  if (status.kind === 'failed') {
-    return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700 dark:text-red-300">
-        <AlertTriangle aria-hidden className="size-4 shrink-0" />
-        <span>Your last changes are not saved.</span>
-        <button type="button" onClick={() => void retry()} className={problemButtonClass}>
-          Try again
-        </button>
-      </div>
-    )
+  function act(action: () => Promise<unknown>) {
+    actedHere.current = true
+    void action()
   }
 
-  if (status.kind === 'conflict') {
-    return (
-      <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700 dark:text-red-300">
-        <AlertTriangle aria-hidden className="size-4 shrink-0" />
-        <span>This CV was changed in another tab. Your changes here are not saved yet.</span>
-        <button type="button" onClick={() => void resolveConflict('keep-mine')} className={problemButtonClass}>
-          Keep my version
-        </button>
-        <button type="button" onClick={() => void resolveConflict('use-saved')} className={problemButtonClass}>
-          Use the other version
-        </button>
-      </div>
-    )
+  function choose(choice: ConflictChoice) {
+    discarded.current = choice === 'use-saved'
+    act(() => resolveConflict(choice))
   }
 
-  return <NormalStatus kind={status.kind} />
+  return (
+    <div ref={box} tabIndex={-1} className="rounded-md outline-none focus-visible:outline-2 focus-visible:outline-blue-600">
+      <StatusContent status={status} onRetry={() => act(retry)} onChoose={choose} />
+    </div>
+  )
 }
 
-function NormalStatus({ kind }: { kind: Exclude<SaveStatus['kind'], 'failed' | 'conflict'> }) {
+type StatusContentProps = {
+  status: SaveStatus
+  onRetry: () => void
+  onChoose: (choice: ConflictChoice) => void
+}
+
+function StatusContent({ status, onRetry, onChoose }: StatusContentProps) {
+  switch (status.kind) {
+    case 'failed':
+      return (
+        <Problem text="Your last changes are not saved.">
+          <button type="button" onClick={onRetry} className={problemButtonClass}>
+            Try again
+          </button>
+        </Problem>
+      )
+    case 'conflict':
+      return (
+        <Problem text="This CV was changed in another tab. Your changes here are not saved yet.">
+          <button type="button" onClick={() => onChoose('keep-mine')} className={problemButtonClass}>
+            Keep my version
+          </button>
+          <button type="button" onClick={() => onChoose('use-saved')} className={problemButtonClass}>
+            Use the other version
+          </button>
+        </Problem>
+      )
+    case 'unavailable':
+      return (
+        <Problem text="The other version cannot be opened here: the CV was deleted, or a newer version of CraftCV changed it. Nothing was overwritten. Your changes here are not saved.">
+          <button type="button" onClick={() => onChoose('keep-mine')} className={problemButtonClass}>
+            Keep my version
+          </button>
+        </Problem>
+      )
+    default:
+      return <NormalStatus kind={status.kind} />
+  }
+}
+
+function Problem({ text, children }: { text: string; children: ReactNode }) {
+  return (
+    <div role="alert" className="flex flex-wrap items-center gap-2 text-sm text-red-700 dark:text-red-300">
+      <AlertTriangle aria-hidden className="size-4 shrink-0" />
+      <span>{text}</span>
+      {children}
+    </div>
+  )
+}
+
+function NormalStatus({ kind }: { kind: 'saved' | 'pending' | 'saving' }) {
   return (
     <p className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
       {kind === 'saved' ? (

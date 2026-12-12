@@ -1,6 +1,7 @@
 import { readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { moduleFiles, offenders as moduleOffenders, srcFolders, staticFrom as moduleStaticFrom } from '~/testing/module-files'
 
 const SRC = join(import.meta.dirname, '..')
 
@@ -50,11 +51,17 @@ describe('the PDF libraries stay behind interfaces and dynamic imports', () => {
 })
 
 describe('other modules use the Preview and render modules only through their entry points', () => {
-  const deepImport = staticImport('~/(render|preview)/')
+  const deepImport = moduleStaticFrom('~/(render|preview)/')
+  const folders = srcFolders().filter((dir) => !['render', 'preview', 'routes'].includes(dir))
 
-  it.each(['editor', 'app'])('src/%s imports ~/render and ~/preview, not their files', (dir) => {
-    const offenders = sourceFiles(join(SRC, dir)).filter((file) => deepImport.test(read(file)))
-    expect(offenders).toEqual([])
+  it('the pattern finds an import and a re-export', () => {
+    expect(deepImport.test("import { a } from '~/render/format/links'")).toBe(true)
+    expect(deepImport.test("export { linkText } from '~/render/format/links'")).toBe(true)
+    expect(deepImport.test("import { a } from '~/render'")).toBe(false)
+  })
+
+  it.each(folders)('src/%s imports ~/render and ~/preview, not their files', (dir) => {
+    expect(moduleOffenders(moduleFiles(dir), deepImport)).toEqual([])
   })
 
   it('the Preview entry point has no static import of a PDF library', () => {

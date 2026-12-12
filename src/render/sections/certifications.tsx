@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDate } from '~/render/format/dates'
-import { displayUrl, linkHref } from '~/render/format/links'
+import { entryLink } from '~/render/format/links'
 import { filledEntries, hasText } from '~/render/sections/content-checks'
 import type { SectionBodyProps, SectionRenderer } from '~/render/sections/section-renderer'
 
@@ -19,7 +19,7 @@ function CertificationsBody({
         title={entry.name}
         subtitle={entry.issuer}
         date={entry.date ? formatDate(entry.date) : undefined}
-        link={hasText(entry.url) ? { href: linkHref(entry.url), text: displayUrl(entry.url) } : undefined}
+        link={entryLink(entry.url)}
       />
       {hasText(entry.credentialId) ? <Detail>Credential ID: {entry.credentialId.trim()}</Detail> : null}
     </Fragment>

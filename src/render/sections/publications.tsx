@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDate } from '~/render/format/dates'
-import { displayUrl, doiHref, linkHref } from '~/render/format/links'
+import { doiHref, entryLink } from '~/render/format/links'
 import { filledEntries, hasText } from '~/render/sections/content-checks'
 import type { SectionBodyProps, SectionRenderer } from '~/render/sections/section-renderer'
 import type { EntryLink } from '~/render/template'
@@ -13,8 +13,7 @@ const isFilled = (entry: PublicationEntry) => hasText(entry.title, entry.venue, 
 /** The DOI when there is one, else the URL. */
 function publicationLink(entry: PublicationEntry): EntryLink | undefined {
   if (hasText(entry.doi)) return { href: doiHref(entry.doi), text: `DOI: ${entry.doi.trim()}` }
-  if (hasText(entry.url)) return { href: linkHref(entry.url), text: displayUrl(entry.url) }
-  return undefined
+  return entryLink(entry.url)
 }
 
 function PublicationsBody({

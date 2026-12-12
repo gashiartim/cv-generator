@@ -18,7 +18,8 @@ export function contactItems(contact: ContactDetails): ContactItem[] {
   if (contact.phone.trim()) items.push({ key: 'phone', text: contact.phone.trim(), href: phoneHref(contact.phone) })
   if (contact.location.trim()) items.push({ key: 'location', text: contact.location.trim() })
   for (const link of contact.links) {
-    if (link.url.trim()) items.push({ key: link.id, text: linkText(link), href: linkHref(link.url) })
+    const href = linkHref(link.url)
+    if (href) items.push({ key: link.id, text: linkText(link), href })
   }
   return items
 }

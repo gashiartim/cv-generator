@@ -214,7 +214,7 @@ describe('BulletListEditor', () => {
         onRemove={(id) => {
           const index = bullets.findIndex((bullet) => bullet.id === id)
           setBullets((list) => list.filter((bullet) => bullet.id !== id))
-          return { noun: 'Bullet', index, restore: () => undefined }
+          return { noun: 'Bullet', index, restore: () => true }
         }}
         onMove={(id, toIndex) =>
           setBullets((list) => {

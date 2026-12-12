@@ -1,8 +1,14 @@
 import { createId } from '~/cv'
 import type { AppServices } from '~/app/app-services'
-import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
-import type { Clock, CVChangeFeed, CVChangeNotice, PageLifecycle } from '~/editor/state/ports'
-import { createSaveTracker } from '~/editor/state/save-tracker'
+import {
+  createLocalChangeFeed,
+  createSaveTracker,
+  type Clock,
+  type CVChangeFeed,
+  type CVChangeNotice,
+  type PageLifecycle,
+  type Timers,
+} from '~/session-ports'
 import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
 import { startBrowserStorage, type BrowserStorage } from '~/storage'
 
@@ -58,6 +64,21 @@ const browserPageLifecycle: PageLifecycle = {
       document.removeEventListener('visibilitychange', onVisibility)
     }
   },
+  blockClose(active) {
+    const onBeforeUnload = (event: BeforeUnloadEvent) => {
+      if (!active()) return
+      // The browser shows its own "Leave site?" message.
+      event.preventDefault()
+      event.returnValue = ''
+    }
+    window.addEventListener('beforeunload', onBeforeUnload)
+    return () => window.removeEventListener('beforeunload', onBeforeUnload)
+  },
+}
+
+const browserTimers: Timers = {
+  setTimeout: (callback, delayMs) => window.setTimeout(callback, delayMs),
+  clearTimeout: (handle) => window.clearTimeout(handle as number),
 }
 
 let pageServices: Omit<AppServices, 'repository' | 'legacyMove'> | null = null
@@ -69,6 +90,7 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     reader: browserPdfReader,
     savePdf: downloadPdf,
     clock: systemClock,
+    timers: browserTimers,
     newId: createId,
     locale: navigator.language,
     changes: createBrowserChangeFeed(),

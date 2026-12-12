@@ -1,7 +1,7 @@
 import { Fragment } from 'react'
 import type { EntryOf } from '~/cv'
 import { formatDateRange } from '~/render/format/dates'
-import { displayUrl, linkHref } from '~/render/format/links'
+import { entryLink } from '~/render/format/links'
 import { filledEntries, hasEntryText, hasText } from '~/render/sections/content-checks'
 import { EntryText } from '~/render/sections/entry-text'
 import type { SectionBodyProps, SectionRenderer } from '~/render/sections/section-renderer'
@@ -21,7 +21,7 @@ function ProjectsBody({
         title={entry.name}
         subtitle={entry.role}
         date={formatDateRange(entry.startDate, entry.endDate)}
-        link={hasText(entry.url) ? { href: linkHref(entry.url), text: displayUrl(entry.url) } : undefined}
+        link={entryLink(entry.url)}
       />
       <EntryText entry={entry} parts={parts} />
     </Fragment>

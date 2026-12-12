@@ -49,6 +49,12 @@ export type ReorderableList = {
   /** A ref callback that registers the focus target of one item. */
   focusRef(id: string): (target: FocusTarget | null) => void
   addButtonRef: RefObject<HTMLButtonElement | null>
+  /**
+   * The list container: the focus target after the last item is deleted in a
+   * list with no add button. Put it on the container with `tabIndex={-1}` and
+   * an accessible name (for example `aria-label="Sections"`).
+   */
+  listRef: RefObject<HTMLElement | null>
   /** The id of the item that the last add made, until it gets the focus (for example to open it). */
   addedId: string | null
 }
@@ -74,6 +80,7 @@ export function useReorderableList({
   const reportRemoval = useReportRemoval()
   const targets = useRef(new Map<string, FocusTarget>())
   const addButtonRef = useRef<HTMLButtonElement>(null)
+  const listRef = useRef<HTMLElement>(null)
   const [request, setRequest] = useState<FocusRequest | null>(null)
 
   function move(id: string, toIndex: number) {
@@ -84,7 +91,7 @@ export function useReorderableList({
 
   useEffect(() => {
     if (!request) return
-    if (request.id === null) addButtonRef.current?.focus()
+    if (request.id === null) (addButtonRef.current ?? listRef.current)?.focus()
     else targets.current.get(request.id)?.focus(request.at)
     setRequest(null)
   }, [request, items])
@@ -128,6 +135,7 @@ export function useReorderableList({
       else targets.current.delete(id)
     },
     addButtonRef,
+    listRef,
     addedId: request && request.id !== null ? request.id : null,
   }
 }

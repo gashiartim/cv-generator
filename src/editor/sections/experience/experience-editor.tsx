@@ -1,12 +1,11 @@
 import { memo } from 'react'
 import type { EntryOf } from '~/cv'
-import { useBulletActions, useEntryUpdate } from '~/editor/actions/entry-actions'
-import { BulletListEditor } from '~/editor/fields/BulletListEditor'
+import { useEntryUpdate } from '~/editor/actions/entry-actions'
 import { DateRangeField } from '~/editor/fields/DateRangeField'
-import { RichTextField } from '~/editor/fields/rich-text/RichTextField'
 import { TextField } from '~/editor/fields/TextField'
 import { defineSectionEditor, type SectionEditorProps } from '~/editor/sections/section-editor'
 import { EntryList } from '~/editor/sections/shared/EntryList'
+import { EntryTextFields } from '~/editor/sections/shared/EntryTextFields'
 import { formatDateRange } from '~/render'
 
 type ExperienceEntry = EntryOf<'experience'>
@@ -24,7 +23,6 @@ const ExperienceEntryFields = memo(function ExperienceEntryFields({
   entry: ExperienceEntry
 }) {
   const update = useEntryUpdate(sectionId, 'experience')
-  const bullets = useBulletActions(sectionId, entry.id)
   const change = (changes: Parameters<typeof update>[1]) => update(entry.id, changes)
   return (
     <>
@@ -40,19 +38,11 @@ const ExperienceEntryFields = memo(function ExperienceEntryFields({
         onEndDateChange={(endDate) => change({ endDate })}
         presentLabel="I work here now"
       />
-      <RichTextField
-        label="Description (optional)"
-        multiline
-        value={entry.paragraph}
-        onChange={(paragraph) => change({ paragraph })}
+      <EntryTextFields
+        sectionId={sectionId}
+        entry={entry}
+        onParagraphChange={(paragraph) => change({ paragraph })}
         placeholder="A short paragraph about the role, if bullets are not enough."
-      />
-      <BulletListEditor
-        bullets={entry.bullets}
-        onAdd={bullets.add}
-        onChange={bullets.update}
-        onRemove={bullets.remove}
-        onMove={bullets.move}
       />
     </>
   )

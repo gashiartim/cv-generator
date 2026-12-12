@@ -5,13 +5,16 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppFeedback } from '~/app/AppFeedback'
 import { AppServicesProvider } from '~/app/app-services'
 import { TEST_NOW as NOW, testServices } from '~/app/testing/test-services'
-import { addSection, createCV, type CV } from '~/cv'
+import { addSection, createCV, updateContactDetails, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { usePageCount, RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { EditorSession } from '~/editor/session/EditorSession'
+import { OpenCV, SETTLE_TIMEOUT_MS } from '~/editor/session/OpenCV'
 import { StartCV } from '~/editor/session/StartCV'
 import { findSectionEditor } from '~/editor/sections/registry'
-import { createEditorStore } from '~/editor/state/editor-store'
+import { createEditorStore, type EditorStore } from '~/editor/state/editor-store'
+import { SaveStatusIndicator } from '~/editor/shell/SaveStatusIndicator'
+import { AnnouncerProvider } from '~/ui/announcer'
 import { EditorStoreProvider } from '~/editor/state/editor-store-context'
 
 afterEach(() => {
@@ -115,7 +118,7 @@ describe('the editor', () => {
 describe('the page lifecycle (from the app edge)', () => {
   it('saves at once when the page is hidden, and tracks the last save when the editor closes', async () => {
     let hide: () => void = () => undefined
-    const services = testServices({ pageLifecycle: { onHide: (callback) => ((hide = callback), () => undefined) } })
+    const services = testServices({ pageLifecycle: { onHide: (callback) => ((hide = callback), () => undefined), blockClose: () => () => undefined } })
     const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
     await services.repository.save(cv)
     const view = render(
@@ -175,5 +178,110 @@ describe('the rendered document', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(1000)))
     expect(screen.getByText('Pages: 1')).toBeTruthy()
     expect(services.renderer.render).toHaveBeenCalledTimes(1)
+  })
+})
+
+describe('opening a CV after a save that never ends', () => {
+  it('opens the editor after the deadline', async () => {
+    vi.useFakeTimers()
+    const services = testServices()
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
+    await services.repository.save(cv)
+    services.saveTracker.track(cv.id, new Promise(() => undefined))
+    render(
+      <AppServicesProvider services={services}>
+        <AppFeedback>
+          <OpenCV cvId={cv.id} notFound={<p>Not found</p>} />
+        </AppFeedback>
+      </AppServicesProvider>,
+    )
+    await act(async () => void (await vi.advanceTimersByTimeAsync(100)))
+    expect(screen.queryByLabelText('Name')).toBeNull()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(SETTLE_TIMEOUT_MS)))
+    expect(screen.getByLabelText('Name')).toBeTruthy()
+  })
+})
+
+describe('the save status during a conflict', () => {
+  async function conflict() {
+    vi.useFakeTimers()
+    const services = testServices()
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
+    await services.repository.save(cv)
+    const make = () => {
+      const store = createEditorStore({ cv, ...services, autosaveDelayMs: 800 })
+      store.connect()
+      return store
+    }
+    const other = make()
+    const mine: EditorStore = make()
+    render(
+      <AnnouncerProvider>
+        <EditorStoreProvider store={mine}>
+          <SaveStatusIndicator />
+        </EditorStoreProvider>
+      </AnnouncerProvider>,
+    )
+    await act(async () => {
+      other.edit((current) => updateContactDetails(current, { name: 'Other' }))
+      mine.edit((current) => updateContactDetails(current, { location: 'Mine' }))
+      await vi.advanceTimersByTimeAsync(1000)
+    })
+    return { mine, services }
+  }
+
+  it('"Use the other version": the focus stays in the status and the discard is announced', async () => {
+    const { mine } = await conflict()
+    const button = screen.getByRole('button', { name: 'Use the other version' })
+    button.focus()
+    await act(async () => {
+      fireEvent.click(button)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(mine.state.get().cv.contactDetails.name).toBe('Other')
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(document.activeElement?.textContent).toBe('Saved in this browser')
+    expect(screen.getByText('The other version is open. Your changes in this tab were discarded.')).toBeTruthy()
+    expect(screen.queryByText('Your changes are saved')).toBeNull()
+  })
+
+  it('"Keep my version": the focus stays in the status and the save is announced', async () => {
+    const { mine, services } = await conflict()
+    const button = screen.getByRole('button', { name: 'Keep my version' })
+    button.focus()
+    await act(async () => {
+      fireEvent.click(button)
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect((await services.repository.get(mine.state.get().cv.id))?.contactDetails.location).toBe('Mine')
+    expect(document.activeElement?.textContent).toBe('Saved in this browser')
+    expect(screen.getByText('Your changes are saved')).toBeTruthy()
+  })
+})
+
+describe('the close-tab warning', () => {
+  it('is active only while changes cannot be saved', async () => {
+    vi.useFakeTimers()
+    let active: () => boolean = () => false
+    const services = testServices({
+      pageLifecycle: { onHide: () => () => undefined, blockClose: (check) => ((active = check), () => undefined) },
+    })
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
+    await services.repository.save(cv)
+    vi.spyOn(services.repository, 'saveIfUnchanged').mockRejectedValueOnce(new Error('disk full'))
+    render(
+      <AppServicesProvider services={services}>
+        <AppFeedback>
+          <EditorSession cv={cv} />
+        </AppFeedback>
+      </AppServicesProvider>,
+    )
+    expect(active()).toBe(false)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane' } })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)))
+    expect(screen.getByRole('alert').textContent).toMatch(/not saved/)
+    expect(active()).toBe(true)
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
+    expect(active()).toBe(false)
   })
 })
