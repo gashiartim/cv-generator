@@ -130,3 +130,4 @@ export {
 } from '~/cv/migrations/migrate-cv'
 export type { Migration, MigrationContext } from '~/cv/migrations/migration'
 export { migrations } from '~/cv/migrations/migrations'
+export { isSafeImageDataUrl } from '~/cv/read/safe-url'

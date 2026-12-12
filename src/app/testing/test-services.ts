@@ -1,5 +1,6 @@
 import { vi } from 'vitest'
 import type { AppServices } from '~/app/app-services'
+import { fakePhotoCodec } from '~/editor/contact/photo/testing/fake-photo-codec'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
 import { createSaveTracker } from '~/editor/state/save-tracker'
@@ -33,6 +34,7 @@ export function testServices(overrides: Partial<AppServices> = {}): AppServices 
     changes: createLocalChangeFeed(),
     pageLifecycle: { onHide: () => () => undefined },
     saveTracker: createSaveTracker(),
+    photoCodec: fakePhotoCodec(),
     ...overrides,
   } as AppServices & { repository: InMemoryCVRepository }
 }

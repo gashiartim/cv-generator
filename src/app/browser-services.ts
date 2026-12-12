@@ -1,5 +1,6 @@
 import { createId } from '~/cv'
 import type { AppServices } from '~/app/app-services'
+import { browserPhotoCodec } from '~/app/browser-photo-codec'
 import { createLocalChangeFeed } from '~/editor/state/local-change-feed'
 import type { Clock, CVChangeFeed, CVChangeNotice, PageLifecycle } from '~/editor/state/ports'
 import { createSaveTracker } from '~/editor/state/save-tracker'
@@ -74,6 +75,7 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     changes: createBrowserChangeFeed(),
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
+    photoCodec: browserPhotoCodec,
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
 }

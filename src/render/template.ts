@@ -23,6 +23,12 @@ export interface Template {
   readonly defaultFontPairId: FontPairId
   /** The look at normal density. The style options and the paper size change it (see `resolveTheme`). */
   readonly baseTokens: BaseTokens
+  /**
+   * True when the template has a photo position: it draws the photo of the
+   * contact details when the user shows it. A template without one leaves this
+   * out and does not read the photo.
+   */
+  readonly showsPhoto?: boolean
   readonly Pages: ComponentType<TemplateProps>
 }
 

@@ -1,5 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
+import type { PhotoCodec } from '~/editor/contact/photo/photo-codec'
 import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker } from '~/editor/state/ports'
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer } from '~/render'
@@ -40,7 +41,12 @@ export type SessionServices = {
   saveTracker: SaveTracker
 }
 
-export type AppServices = StorageServices & DocumentServices & DownloadServices & SessionServices
+/** Image work for the photo of the contact details (read, resize, encode), in the browser. */
+export type PhotoServices = {
+  photoCodec: PhotoCodec
+}
+
+export type AppServices = StorageServices & DocumentServices & DownloadServices & SessionServices & PhotoServices
 
 const AppServicesContext = createContext<AppServices | null>(null)
 
@@ -72,4 +78,9 @@ export function useDownloadServices(): DownloadServices & Pick<DocumentServices,
 export function useSessionServices(): SessionServices {
   const { clock, newId, locale, changes, pageLifecycle, saveTracker } = useAppServices()
   return { clock, newId, locale, changes, pageLifecycle, saveTracker }
+}
+
+export function usePhotoServices(): PhotoServices {
+  const { photoCodec } = useAppServices()
+  return { photoCodec }
 }
