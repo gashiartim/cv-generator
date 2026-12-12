@@ -8,5 +8,10 @@ export type Removal = {
   noun: string
   /** The position of the item before the delete, from 0. */
   index: number
-  restore: () => void | Promise<void>
+  /**
+   * Puts the item back. Returns false when it cannot go back (for example
+   * its section was deleted later, or the editor of that CV is closed): then
+   * nothing changed, and a host does not say "restored".
+   */
+  restore: () => boolean | Promise<boolean>
 }

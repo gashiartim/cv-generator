@@ -92,9 +92,12 @@ export function useCVListActions(reload: () => void): CVListActions {
         reportRemoval({
           noun: 'CV',
           index,
+          // Insert only: a restore must never replace a CV that now has this id.
           restore: async () => {
-            await repository.save(removed)
+            const result = await repository.create(removed)
+            if (result !== 'created') return false
             published(removed)
+            return true
           },
         })
         return true

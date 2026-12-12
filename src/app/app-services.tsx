@@ -1,6 +1,6 @@
 import { createContext, useContext, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
-import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker } from '~/editor/state/ports'
+import type { Clock, CVChangeFeed, PageLifecycle, SaveTracker, Timers } from '~/session-ports'
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer, TemplateCatalog } from '~/render'
 import type { CVRepository, LegacyCVMoveResult } from '~/storage'
@@ -37,6 +37,8 @@ export type DownloadServices = {
 /** What an editor session needs besides storage. */
 export type SessionServices = {
   clock: Clock
+  /** The timers of the autosave and of the reopen deadline. */
+  timers: Timers
   newId: IdFactory
   /** The browser locale. It selects the default paper size of a new CV. */
   locale: string
@@ -75,8 +77,8 @@ export function useDownloadServices(): DownloadServices & Pick<DocumentServices,
 }
 
 export function useSessionServices(): SessionServices {
-  const { clock, newId, locale, changes, pageLifecycle, saveTracker } = useAppServices()
-  return { clock, newId, locale, changes, pageLifecycle, saveTracker }
+  const { clock, timers, newId, locale, changes, pageLifecycle, saveTracker } = useAppServices()
+  return { clock, timers, newId, locale, changes, pageLifecycle, saveTracker }
 }
 
 export function useTemplateServices(): TemplateServices {

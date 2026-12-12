@@ -19,6 +19,11 @@ function readSpan(raw: unknown): TextSpan | null {
   return span
 }
 
+/** A link URL of an entry (project, certificate, publication): kept only when it is safe (`isSafeLinkUrl`), else empty. */
+export function readLinkUrl(value: unknown): string {
+  return typeof value === 'string' && isSafeLinkUrl(value) ? value : ''
+}
+
 export function readRichText(value: unknown): RichText {
   return normalizeRichText(readList(value, readSpan))
 }

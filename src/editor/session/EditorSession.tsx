@@ -10,8 +10,8 @@ import { useEditorSession } from '~/editor/state/use-editor-session'
 /** The editor for one loaded CV: its store (autosave to the repository), its rendered PDF and the screen. */
 export function EditorSession({ cv }: { cv: CV }) {
   const { repository, legacyMove } = useStorageServices()
-  const { clock, newId, changes, pageLifecycle, saveTracker } = useSessionServices()
-  const store = useEditorSession({ cv, repository, clock, newId, changes }, { pageLifecycle, saveTracker })
+  const { clock, timers, newId, changes, pageLifecycle, saveTracker } = useSessionServices()
+  const store = useEditorSession({ cv, repository, clock, timers, newId, changes }, { pageLifecycle, saveTracker })
   const notice = useMemo(
     () => (legacyMove.status === 'moved' && legacyMove.cv.id !== cv.id ? null : legacyNotice(legacyMove)),
     [legacyMove, cv.id],

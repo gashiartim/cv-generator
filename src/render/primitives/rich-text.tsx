@@ -21,15 +21,16 @@ type RichTextSpansProps = {
  * links. Put it inside a `<Text>` that sets the font and size.
  */
 export function RichTextSpans({ text, linkStyle }: RichTextSpansProps) {
-  return text.map((span, index) =>
-    span.href ? (
-      <Link key={index} src={linkHref(span.href)} style={[spanStyle(span), linkStyle ?? {}]}>
+  return text.map((span, index) => {
+    const href = span.href ? linkHref(span.href) : ''
+    return href ? (
+      <Link key={index} src={href} style={[spanStyle(span), linkStyle ?? {}]}>
         {span.text}
       </Link>
     ) : (
       <Text key={index} style={spanStyle(span)}>
         {span.text}
       </Text>
-    ),
-  )
+    )
+  })
 }

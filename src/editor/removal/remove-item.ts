@@ -28,7 +28,7 @@ export function removeItem<Item extends { id: string }>(
     const item = items[index]
     if (!item) return cv
     const change = restore(item, index)
-    removal = { noun, index, restore: () => void edit(change) }
+    removal = { noun, index, restore: () => edit(change).changed }
     return remove(cv)
   })
   return removal

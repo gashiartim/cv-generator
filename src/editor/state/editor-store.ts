@@ -1,15 +1,9 @@
 import { Store } from '@tanstack/store'
 import { touchCV, type CV, type IdFactory } from '~/cv'
-import type { Clock, CVChangeFeed } from '~/editor/state/ports'
+import type { Clock, CVChangeFeed, Timers } from '~/session-ports'
 import type { CVConditionalWriter, CVReader, CVWriter } from '~/storage'
 
-export type { Clock } from '~/editor/state/ports'
-
-/** The timer functions of the autosave. The default is the global `setTimeout`. */
-export type Timers = {
-  setTimeout(callback: () => void, delayMs: number): unknown
-  clearTimeout(handle: unknown): void
-}
+export type { Clock, Timers } from '~/session-ports'
 
 export type SaveStatus =
   /** The stored CV is the current CV. */
@@ -25,6 +19,17 @@ export type SaveStatus =
    * until the user chooses a version (`resolveConflict`). Nothing is overwritten.
    */
   | { kind: 'conflict' }
+  /**
+   * After a conflict, the other version cannot be opened here: the CV was
+   * deleted, or a newer version of CraftCV saved it. Nothing was overwritten;
+   * the autosave stays stopped.
+   */
+  | { kind: 'unavailable' }
+
+/** The status kinds in which changes of this session are not stored (the page warns before it closes). */
+export function hasUnsavedProblem(status: SaveStatus): boolean {
+  return status.kind === 'failed' || status.kind === 'conflict' || status.kind === 'unavailable'
+}
 
 export type EditorState = {
   cv: CV
@@ -49,14 +54,34 @@ export type EditorStateSource = Pick<Store<EditorState>, 'get' | 'subscribe'>
 
 export type ConflictChoice = 'keep-mine' | 'use-saved'
 
+/**
+ * What `resolveConflict` did. `kept-mine`: this session's CV is saved.
+ * `opened-other`: the saved CV is open and this session's changes are
+ * dropped. `conflict`: nothing changed (another save came in between, or the
+ * save failed); the user can choose again. `unavailable`: the other version
+ * cannot be opened here and nothing was written.
+ */
+export type ConflictResult = 'kept-mine' | 'opened-other' | 'conflict' | 'unavailable'
+
 export interface EditorStore {
   readonly state: EditorStateSource
+  /** Applies one change. After `dispose` (or while disconnected) nothing changes and nothing is saved. */
   edit(change: CVChange): EditResult
   /** Saves now when the CV has changes that are not stored. Resolves when the save is done. */
   flush(): Promise<void>
-  /** After a conflict: save this session's CV over the other one, or load the saved CV and drop this session's changes. */
-  resolveConflict(choice: ConflictChoice): Promise<void>
-  /** Stops the autosave timer and the change feed. Call `flush` first to keep the last changes. */
+  /**
+   * After a conflict: `keep-mine` saves this session's CV over the other
+   * version (never over a version that this app cannot read); `use-saved`
+   * loads the saved CV and drops this session's changes, and never writes.
+   */
+  resolveConflict(choice: ConflictChoice): Promise<ConflictResult>
+  /**
+   * Starts the session: listens to the change feed and accepts edits.
+   * Returns the function that ends it (stops the timer and the feed; edits
+   * after that change nothing). It can connect again (React StrictMode).
+   */
+  connect(): () => void
+  /** Ends the session, as the function from `connect` does. Call `flush` first to keep the last changes. */
   dispose(): void
 }
 
@@ -68,17 +93,12 @@ export type EditorStoreOptions = {
   clock: Clock
   newId: IdFactory
   changes: CVChangeFeed
+  timers: Timers
   autosaveDelayMs?: number
-  timers?: Timers
 }
 
 /** The autosave waits this long after the last change. */
 export const AUTOSAVE_DELAY_MS = 800
-
-const globalTimers: Timers = {
-  setTimeout: (callback, delayMs) => globalThis.setTimeout(callback, delayMs),
-  clearTimeout: (handle) => globalThis.clearTimeout(handle as ReturnType<typeof setTimeout>),
-}
 
 /** A timestamp after `previous`, so each save gives the stored CV a new `updatedAt`. */
 function nextTimestamp(now: string, previous: string): string {
@@ -101,8 +121,8 @@ export function createEditorStore({
   clock,
   newId,
   changes,
+  timers,
   autosaveDelayMs = AUTOSAVE_DELAY_MS,
-  timers = globalTimers,
 }: EditorStoreOptions): EditorStore {
   const cvId = cv.id
   const store = new Store<EditorState>({ cv, saveStatus: { kind: 'saved' } })
@@ -112,6 +132,9 @@ export function createEditorStore({
   let timer: unknown = null
   let running: Promise<void> | null = null
   let inConflict = false
+  /** True after the session ended (dispose, or the function from `connect`). */
+  let closed = false
+  let unsubscribe: (() => void) | null = null
 
   const setStatus = (saveStatus: SaveStatus) => store.setState((state) => ({ ...state, saveStatus }))
 
@@ -123,6 +146,8 @@ export function createEditorStore({
 
   function schedule() {
     cancelTimer()
+    // An ended session does not wait: it stores what is left now.
+    if (closed) return void flush()
     timer = timers.setTimeout(() => {
       timer = null
       void flush()
@@ -189,6 +214,7 @@ export function createEditorStore({
       createdIds.push(id)
       return id
     }
+    if (closed) return { changed: false, createdIds: [] }
     const current = store.state.cv
     const next = change(current, trackedNewId)
     if (next === current) return { changed: false, createdIds: [] }
@@ -212,37 +238,66 @@ export function createEditorStore({
     if (latest && store.state.cv === storedCV && !running && !inConflict) showStored(latest)
   }
 
-  async function resolveConflict(choice: ConflictChoice): Promise<void> {
-    if (!inConflict) return
-    const latest = choice === 'use-saved' ? await repository.get(cvId) : null
-    if (latest) return showStored(latest)
-    // Keep mine (or the other version was deleted): save this session's CV over it.
+  async function resolveConflict(choice: ConflictChoice): Promise<ConflictResult> {
+    if (!inConflict) return 'conflict'
+    const latest = await repository.get(cvId)
+    if (choice === 'use-saved') {
+      if (latest) {
+        showStored(latest)
+        return 'opened-other'
+      }
+      // Deleted, or written by a newer version that this app cannot read: never write here.
+      setStatus({ kind: 'unavailable' })
+      return 'unavailable'
+    }
+    return keepMine(latest)
+  }
+
+  /** Saves this session's CV over the other version, with compare-and-save, so an unreadable record is never overwritten. */
+  async function keepMine(latest: CV | null): Promise<ConflictResult> {
     const current = store.state.cv
-    const toSave = touchCV(current, nextTimestamp(clock.now(), storedUpdatedAt))
+    const toSave = touchCV(current, nextTimestamp(clock.now(), latest?.updatedAt ?? storedUpdatedAt))
     setStatus({ kind: 'saving' })
     try {
-      await repository.save(toSave)
+      const result = await repository.saveIfUnchanged(toSave, latest?.updatedAt ?? storedUpdatedAt)
+      if (result === 'changed') {
+        // With a readable version: another save came in between. Without: a record this app cannot read.
+        setStatus(latest ? { kind: 'conflict' } : { kind: 'unavailable' })
+        return latest ? 'conflict' : 'unavailable'
+      }
+      // 'missing': the CV was deleted in another place; the user chose to keep this version.
+      if (result === 'missing') await repository.save(toSave)
       inConflict = false
       markStored(current, toSave.updatedAt)
       statusAfterSave(current)
+      return 'kept-mine'
     } catch {
-      // Still nothing is overwritten: the user can choose again.
+      // Nothing is overwritten: the user can choose again.
       setStatus({ kind: 'conflict' })
+      return 'conflict'
     }
   }
 
-  const unsubscribe = changes.subscribe((notice) => {
-    if (notice.cvId === cvId) void onRemoteSave(notice.updatedAt)
-  })
+  function disconnect() {
+    closed = true
+    cancelTimer()
+    unsubscribe?.()
+    unsubscribe = null
+  }
 
   return {
     state: store,
     edit,
     flush,
     resolveConflict,
-    dispose() {
-      cancelTimer()
-      unsubscribe()
+    connect() {
+      closed = false
+      unsubscribe?.()
+      unsubscribe = changes.subscribe((notice) => {
+        if (notice.cvId === cvId) void onRemoteSave(notice.updatedAt)
+      })
+      return disconnect
     },
+    dispose: disconnect,
   }
 }

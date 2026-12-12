@@ -4,6 +4,9 @@ import { EditorSession } from '~/editor/session/EditorSession'
 import { StatusMessage } from '~/ui/StatusMessage'
 import { useAsync } from '~/ui/use-async'
 
+/** The longest wait for the saves of a closed editor of the same CV. */
+export const SETTLE_TIMEOUT_MS = 3000
+
 type OpenCVProps = {
   cvId: string
   /** What to show when there is no CV with this id (for example a link to start). */
@@ -12,16 +15,18 @@ type OpenCVProps = {
 
 /**
  * Loads the CV with this id and opens the editor for it. It first waits for
- * the saves of an editor of the same CV that just closed, so it loads the
- * last saved version.
+ * the saves of an editor of the same CV that just closed (at most
+ * `SETTLE_TIMEOUT_MS`), so it loads the last saved version.
  */
 export function OpenCV({ cvId, notFound }: OpenCVProps) {
   const { repository } = useStorageServices()
-  const { saveTracker } = useSessionServices()
+  const { saveTracker, timers } = useSessionServices()
   const loaded = useAsync(async () => {
-    await saveTracker.settled(cvId)
+    // A save that never ends (a stuck database) must not block the editor. A late save is safe:
+    // compare-and-save turns it into a conflict, not a loss.
+    await Promise.race([saveTracker.settled(cvId), new Promise<void>((resolve) => timers.setTimeout(resolve, SETTLE_TIMEOUT_MS))])
     return repository.get(cvId)
-  }, [repository, saveTracker, cvId])
+  }, [repository, saveTracker, timers, cvId])
 
   if (loaded.status === 'loading') return <StatusMessage tone="loading" title="Opening your CV…" />
   if (loaded.status === 'failed') {
