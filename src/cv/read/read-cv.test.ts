@@ -1,14 +1,14 @@
 import { describe, expect, it } from 'vitest'
-import { addEntry, addLink, addSection, CURRENT_SCHEMA_VERSION, readCV, removeEntry, sectionDefinitions } from '~/cv'
+import { addEntry, addLink, addSection, CURRENT_SCHEMA_VERSION, readCV, removeEntry, sectionDefinitions, createId } from '~/cv'
 import { blankCV, entriesOf, NOW, sequentialIds, testContext } from '~/cv/testing/test-helpers'
 
 const context = testContext('en-US')
 
 describe('readCV', () => {
   it('reads a valid CV back unchanged', () => {
-    let cv = addLink(blankCV(), 'https://jane.dev', 'Site')
-    for (const definition of sectionDefinitions) cv = addSection(cv, definition.type)
-    for (const section of cv.sections) cv = addEntry(cv, section.id)
+    let cv = addLink(blankCV(), createId, 'https://jane.dev', 'Site')
+    for (const definition of sectionDefinitions) cv = addSection(cv, createId, definition.type)
+    for (const section of cv.sections) cv = addEntry(cv, createId, section.id)
     const stored = JSON.parse(JSON.stringify(cv))
 
     expect(readCV(stored, context)).toEqual(cv)

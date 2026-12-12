@@ -9,6 +9,7 @@ import {
   SECTION_TYPES,
   setSectionVisible,
   type CV,
+  createId,
 } from '~/cv'
 import { allIds, blankCV, deepFreeze, entriesOf, sectionOfType, withoutIds } from '~/cv/testing/test-helpers'
 
@@ -16,7 +17,7 @@ const types = (cv: CV) => cv.sections.map((section) => section.type)
 
 describe('section operations', () => {
   it.each(SECTION_TYPES)('adds a %s section at the end with its default title', (type) => {
-    const cv = addSection(deepFreeze(blankCV()), type)
+    const cv = addSection(deepFreeze(blankCV()), createId, type)
     const added = cv.sections.at(-1)
 
     expect(cv.sections).toHaveLength(5)
@@ -26,8 +27,8 @@ describe('section operations', () => {
   })
 
   it('adds a custom section with a user-given title, more than once', () => {
-    let cv = addSection(deepFreeze(blankCV()), 'custom', 'Volunteering')
-    cv = addSection(cv, 'custom', 'Awards')
+    let cv = addSection(deepFreeze(blankCV()), createId, 'custom', 'Volunteering')
+    cv = addSection(cv, createId, 'custom', 'Awards')
 
     expect(cv.sections.slice(-2).map((section) => [section.type, section.title])).toEqual([
       ['custom', 'Volunteering'],
@@ -76,7 +77,7 @@ describe('section operations', () => {
   it('hides and shows a section and keeps its content', () => {
     const base = blankCV()
     const experience = sectionOfType(base, 'experience')
-    const cv = deepFreeze(addEntry(base, experience.id))
+    const cv = deepFreeze(addEntry(base, createId, experience.id))
 
     const hidden = setSectionVisible(cv, experience.id, false)
     expect(sectionOfType(hidden, 'experience').visible).toBe(false)
@@ -87,9 +88,9 @@ describe('section operations', () => {
   it('duplicates a section directly after it, with new ids', () => {
     const base = blankCV()
     const experience = sectionOfType(base, 'experience')
-    const cv = deepFreeze(addEntry(base, experience.id))
+    const cv = deepFreeze(addEntry(base, createId, experience.id))
 
-    const result = duplicateSection(cv, experience.id)
+    const result = duplicateSection(cv, createId, experience.id)
     const [original, copy] = result.sections.filter((section) => section.type === 'experience')
 
     expect(types(result)).toEqual(['summary', 'experience', 'experience', 'education', 'skills'])
@@ -104,6 +105,6 @@ describe('section operations', () => {
     expect(moveSection(cv, 'missing', 0)).toBe(cv)
     expect(renameSection(cv, 'missing', 'x')).toBe(cv)
     expect(setSectionVisible(cv, 'missing', false)).toBe(cv)
-    expect(duplicateSection(cv, 'missing')).toBe(cv)
+    expect(duplicateSection(cv, createId, 'missing')).toBe(cv)
   })
 })

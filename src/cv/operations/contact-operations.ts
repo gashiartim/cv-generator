@@ -6,7 +6,7 @@ import {
   type Photo,
 } from '~/cv/model/contact-details'
 import type { CV } from '~/cv/model/cv'
-import { createId, type IdFactory } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 
@@ -22,7 +22,7 @@ export function updateContactDetails(cv: CV, changes: Partial<ContactFields>): C
   return mapContactDetails(cv, (details) => patch<ContactDetails>(details, changes))
 }
 
-export function addLink(cv: CV, url = '', label = '', newId: IdFactory = createId): CV {
+export function addLink(cv: CV, newId: IdFactory, url = '', label = ''): CV {
   return mapLinks(cv, (links) => append(links, createLink(newId, url, label)))
 }
 

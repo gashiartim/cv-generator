@@ -12,6 +12,7 @@ import {
   updateEntry,
   updateSectionContent,
   type CV,
+  createId,
 } from '~/cv'
 import { blankCV, deepFreeze, entriesOf, sectionById, sectionOfType } from '~/cv/testing/test-helpers'
 
@@ -19,11 +20,11 @@ describe('skills', () => {
   function skillsCV() {
     let cv = blankCV()
     const sectionId = sectionOfType(cv, 'skills').id
-    cv = addEntry(addEntry(cv, sectionId), sectionId)
+    cv = addEntry(addEntry(cv, createId, sectionId), createId, sectionId)
     const [frontend, backend] = entriesOf(cv, sectionId).map((group) => group.id)
     cv = updateEntry(cv, sectionId, 'skills', frontend!, { name: 'Frontend' })
     cv = updateEntry(cv, sectionId, 'skills', backend!, { name: 'Backend' })
-    for (const name of ['React', 'CSS', 'TypeScript']) cv = addSkill(cv, sectionId, frontend!, name)
+    for (const name of ['React', 'CSS', 'TypeScript']) cv = addSkill(cv, createId, sectionId, frontend!, name)
     return { cv: deepFreeze(cv), sectionId, groupId: frontend!, otherGroupId: backend! }
   }
 
@@ -66,17 +67,17 @@ describe('skills', () => {
     const { cv, sectionId, groupId, otherGroupId } = skillsCV()
     const summaryId = sectionOfType(cv, 'summary').id
 
-    expect(skillNames(addSkill(cv, sectionId, groupId, 'Vue'), sectionId, otherGroupId)).toEqual([])
-    expect(addSkill(cv, summaryId, groupId, 'Vue')).toBe(cv)
-    expect(addSkill(cv, sectionId, 'missing', 'Vue')).toBe(cv)
+    expect(skillNames(addSkill(cv, createId, sectionId, groupId, 'Vue'), sectionId, otherGroupId)).toEqual([])
+    expect(addSkill(cv, createId, summaryId, groupId, 'Vue')).toBe(cv)
+    expect(addSkill(cv, createId, sectionId, 'missing', 'Vue')).toBe(cv)
   })
 })
 
 describe('languages', () => {
   it('sets the language level and selects the CEFR display', () => {
-    const base = addSection(blankCV(), 'languages')
+    const base = addSection(blankCV(), createId, 'languages')
     const sectionId = base.sections.at(-1)!.id
-    const withEntry = addEntry(base, sectionId)
+    const withEntry = addEntry(base, createId, sectionId)
     const entryId = entriesOf(withEntry, sectionId)[0]!.id
     const cv = deepFreeze(updateEntry(withEntry, sectionId, 'languages', entryId, { name: 'German', level: 'fluent' }))
 

@@ -11,13 +11,14 @@ import {
   updateEntry,
   monthYear,
   type CV,
+  createId,
 } from '~/cv'
 import { allIds, blankCV, deepFreeze, entriesOf, sectionOfType, withoutIds } from '~/cv/testing/test-helpers'
 
 function cvWithThreeJobs(): { cv: CV; sectionId: string; ids: string[] } {
   let cv = blankCV()
   const sectionId = sectionOfType(cv, 'experience').id
-  cv = addEntry(addEntry(addEntry(cv, sectionId), sectionId), sectionId)
+  cv = addEntry(addEntry(addEntry(cv, createId, sectionId), createId, sectionId), createId, sectionId)
   const ids = entriesOf(cv, sectionId).map((entry) => entry.id)
   ids.forEach((id, index) => {
     cv = updateEntry(cv, sectionId, 'experience', id, { company: `Company ${index + 1}` })
@@ -29,10 +30,10 @@ const companies = (cv: CV, sectionId: string) => entriesOf(cv, sectionId).map((e
 
 describe('entry operations', () => {
   it.each(SECTION_TYPES.filter((type) => type !== 'summary'))('adds an empty %s entry', (type) => {
-    const base = addSection(blankCV(), type)
+    const base = addSection(blankCV(), createId, type)
     const sectionId = base.sections.at(-1)!.id
 
-    const entries = entriesOf(addEntry(deepFreeze(base), sectionId), sectionId)
+    const entries = entriesOf(addEntry(deepFreeze(base), createId, sectionId), sectionId)
 
     expect(entries).toHaveLength(1)
     expect(typeof entries[0]?.id).toBe('string')
@@ -41,7 +42,7 @@ describe('entry operations', () => {
   it('does nothing for a section with no entries (Summary)', () => {
     const cv = deepFreeze(blankCV())
 
-    expect(addEntry(cv, sectionOfType(cv, 'summary').id)).toBe(cv)
+    expect(addEntry(cv, createId, sectionOfType(cv, 'summary').id)).toBe(cv)
   })
 
   it('updates the fields of one entry and keeps its id', () => {
@@ -74,7 +75,7 @@ describe('entry operations', () => {
   it('does nothing when the section has a different type', () => {
     const base = blankCV()
     const educationId = sectionOfType(base, 'education').id
-    const withEntry = addEntry(base, educationId)
+    const withEntry = addEntry(base, createId, educationId)
     const entryId = entriesOf(withEntry, educationId)[0]!.id
     const cv = deepFreeze(withEntry)
 
@@ -103,9 +104,9 @@ describe('entry operations', () => {
 
   it('duplicates an entry directly after it, with new ids for the entry and its bullets', () => {
     const { cv: base, sectionId, ids } = cvWithThreeJobs()
-    const cv = deepFreeze(addBullet(base, sectionId, ids[0]!, [{ text: 'Led a team' }]))
+    const cv = deepFreeze(addBullet(base, createId, sectionId, ids[0]!, [{ text: 'Led a team' }]))
 
-    const result = duplicateEntry(cv, sectionId, ids[0]!)
+    const result = duplicateEntry(cv, createId, sectionId, ids[0]!)
     const [original, copy] = entriesOf(result, sectionId)
 
     expect(companies(result, sectionId)).toEqual(['Company 1', 'Company 1', 'Company 2', 'Company 3'])
@@ -116,11 +117,11 @@ describe('entry operations', () => {
   it('returns the same CV for an unknown section or entry id', () => {
     const { cv, sectionId } = cvWithThreeJobs()
 
-    expect(addEntry(cv, 'missing')).toBe(cv)
+    expect(addEntry(cv, createId, 'missing')).toBe(cv)
     expect(updateEntry(cv, sectionId, 'experience', 'missing', {})).toBe(cv)
     expect(removeEntry(cv, sectionId, 'missing')).toBe(cv)
     expect(moveEntry(cv, 'missing', 'missing', 0)).toBe(cv)
-    expect(duplicateEntry(cv, sectionId, 'missing')).toBe(cv)
+    expect(duplicateEntry(cv, createId, sectionId, 'missing')).toBe(cv)
   })
 
   it('changes no other section', () => {

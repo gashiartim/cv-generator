@@ -1,6 +1,6 @@
 import { createBullet, type Bullet } from '~/cv/model/bullet'
 import type { CV } from '~/cv/model/cv'
-import { createId, type IdFactory } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import type { RichText } from '~/cv/model/rich-text'
 import { mapEntries } from '~/cv/operations/entry-operations'
 import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
@@ -26,13 +26,7 @@ function mapBullets(cv: CV, sectionId: string, entryId: string, update: (bullets
   )
 }
 
-export function addBullet(
-  cv: CV,
-  sectionId: string,
-  entryId: string,
-  text: RichText = [],
-  newId: IdFactory = createId,
-): CV {
+export function addBullet(cv: CV, newId: IdFactory, sectionId: string, entryId: string, text: RichText = []): CV {
   return mapBullets(cv, sectionId, entryId, (bullets) => append(bullets, createBullet(newId, text)))
 }
 

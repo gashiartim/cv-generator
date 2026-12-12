@@ -1,5 +1,5 @@
 import type { CV } from '~/cv/model/cv'
-import { createId, type IdFactory } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import { cloneWithNewIds } from '~/cv/operations/clone-with-new-ids'
 import { append, duplicateById, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
@@ -37,7 +37,7 @@ export function mapEntries(cv: CV, sectionId: string, update: (entries: WithId[]
 }
 
 /** Adds an empty entry of the section type at the end. */
-export function addEntry(cv: CV, sectionId: string, newId: IdFactory = createId): CV {
+export function addEntry(cv: CV, newId: IdFactory, sectionId: string): CV {
   return mapSection(cv, sectionId, (section) => {
     const definition = getSectionDefinition(section.type)
     if (!definition || !hasEntryFactory(definition)) return section
@@ -74,7 +74,7 @@ export function moveEntry(cv: CV, sectionId: string, entryId: string, toIndex: n
 }
 
 /** Inserts a copy (with new ids) directly after the entry. */
-export function duplicateEntry(cv: CV, sectionId: string, entryId: string, newId: IdFactory = createId): CV {
+export function duplicateEntry(cv: CV, newId: IdFactory, sectionId: string, entryId: string): CV {
   return mapEntries(cv, sectionId, (entries) =>
     duplicateById(entries, entryId, (entry) => cloneWithNewIds(entry, newId)),
   )

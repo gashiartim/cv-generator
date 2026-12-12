@@ -47,9 +47,9 @@ describe('duplicateCV', () => {
   function filledCV() {
     const cv = blankCV()
     const experience = sectionOfType(cv, 'experience')
-    const withEntry = addEntry(cv, experience.id)
+    const withEntry = addEntry(cv, createId, experience.id)
     const entryId = (sectionOfType(withEntry, 'experience').content as { entries: { id: string }[] }).entries[0]!.id
-    return deepFreeze(markBackedUp(addBullet(withEntry, experience.id, entryId, [{ text: 'Shipped' }]), LATER))
+    return deepFreeze(markBackedUp(addBullet(withEntry, createId, experience.id, entryId, [{ text: 'Shipped' }]), LATER))
   }
 
   it('copies all content with new ids everywhere', () => {

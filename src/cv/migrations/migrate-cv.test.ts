@@ -7,6 +7,7 @@ import {
   toPlainText,
   type CV,
   type Migration,
+  createId,
 } from '~/cv'
 import { legacyV1State, legacyV2State } from '~/cv/migrations/legacy-fixtures'
 import { blankCV, NOW, sectionOfType, sequentialIds, testContext } from '~/cv/testing/test-helpers'
@@ -100,7 +101,7 @@ describe('migrateCV', () => {
 
   it('reads a stored CV or backup file of the current version', () => {
     const base = blankCV()
-    const cv = addEntry(base, sectionOfType(base, 'experience').id)
+    const cv = addEntry(base, createId, sectionOfType(base, 'experience').id)
     const backup = JSON.parse(JSON.stringify(cv))
 
     expect(migrateCV(backup, context)).toEqual({ ok: true, cv, fromVersion: CURRENT_SCHEMA_VERSION })

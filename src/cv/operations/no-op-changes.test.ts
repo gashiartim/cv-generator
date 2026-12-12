@@ -22,19 +22,20 @@ import {
   updateLink,
   updateStyleOptions,
   type CV,
+  createId,
 } from '~/cv'
 import { blankCV, deepFreeze, entriesOf, NOW, sectionOfType } from '~/cv/testing/test-helpers'
 
 /** A CV with one of each part, to check that setting a current value changes nothing. */
 function fullCV() {
-  let cv = addLink(blankCV(), 'https://jane.dev', 'Site')
+  let cv = addLink(blankCV(), createId, 'https://jane.dev', 'Site')
   const experienceId = sectionOfType(cv, 'experience').id
   const skillsId = sectionOfType(cv, 'skills').id
-  cv = addEntry(addEntry(cv, experienceId), skillsId)
+  cv = addEntry(addEntry(cv, createId, experienceId), createId, skillsId)
   const entryId = entriesOf(cv, experienceId)[0]!.id
   const groupId = entriesOf(cv, skillsId)[0]!.id
-  cv = addSkill(addBullet(cv, experienceId, entryId, [{ text: 'Shipped' }]), skillsId, groupId, 'React')
-  cv = addSection(cv, 'languages')
+  cv = addSkill(addBullet(cv, createId, experienceId, entryId, [{ text: 'Shipped' }]), createId, skillsId, groupId, 'React')
+  cv = addSection(cv, createId, 'languages')
   return { cv: deepFreeze(cv), experienceId, skillsId, entryId, groupId }
 }
 

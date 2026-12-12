@@ -35,6 +35,15 @@ describe('migration steps are frozen snapshots', () => {
   })
 })
 
+describe('operations get ids by injection', () => {
+  it('no operation imports the default id factory', () => {
+    const operations = sourceFiles(join(MODULE_DIR, 'operations'))
+    const offenders = operations.filter((file) => /\bcreateId\b/.test(readFileSync(file, 'utf8')))
+    expect(operations.length).toBeGreaterThan(0)
+    expect(offenders).toEqual([])
+  })
+})
+
 describe('CV model module boundary', () => {
   const files = sourceFiles(MODULE_DIR)
 

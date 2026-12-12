@@ -8,14 +8,15 @@ import {
   updateContactDetails,
   updateLink,
   type CV,
+  createId,
 } from '~/cv'
 import { blankCV, deepFreeze } from '~/cv/testing/test-helpers'
 
 function withLinks(): CV {
   let cv = blankCV()
-  cv = addLink(cv, 'https://linkedin.com/in/jane', 'LinkedIn')
-  cv = addLink(cv, 'https://github.com/jane')
-  cv = addLink(cv, 'https://jane.dev', 'Portfolio')
+  cv = addLink(cv, createId, 'https://linkedin.com/in/jane', 'LinkedIn')
+  cv = addLink(cv, createId, 'https://github.com/jane')
+  cv = addLink(cv, createId, 'https://jane.dev', 'Portfolio')
   return deepFreeze(cv)
 }
 

@@ -1,5 +1,5 @@
 import type { CV } from '~/cv/model/cv'
-import { createId, type IdFactory } from '~/cv/model/id'
+import type { IdFactory } from '~/cv/model/id'
 import { append, moveById, removeById, replaceById } from '~/cv/operations/list'
 import { patch } from '~/cv/operations/patch'
 import { updateSectionContent } from '~/cv/operations/section-access'
@@ -17,7 +17,7 @@ function mapSkills(cv: CV, sectionId: string, groupId: string, update: (skills: 
   })
 }
 
-export function addSkill(cv: CV, sectionId: string, groupId: string, name = '', newId: IdFactory = createId): CV {
+export function addSkill(cv: CV, newId: IdFactory, sectionId: string, groupId: string, name = ''): CV {
   return mapSkills(cv, sectionId, groupId, (skills) => append(skills, createSkill(newId, name)))
 }
 
