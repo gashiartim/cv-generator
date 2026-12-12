@@ -25,7 +25,7 @@ export function HintItem({ hint }: { hint: Hint }) {
           onClick={(event) => focusFirstAnchor(event.currentTarget.ownerDocument, anchors)}
           className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-slate-800 ${focusRing}`}
         >
-          <span className="truncate">Go to {label}</span>
+          <span className="[overflow-wrap:anywhere]">Go to {label}</span>
           <ArrowRight aria-hidden className="size-4 shrink-0" />
         </button>
       ) : null}

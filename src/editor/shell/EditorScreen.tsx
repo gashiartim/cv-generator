@@ -27,13 +27,15 @@ export function EditorScreen({ notice }: EditorScreenProps) {
   // On a small screen the two parts are tab panels; on a large screen both show.
   const panelProps = (part: EditorView) =>
     wide ? {} : { role: 'tabpanel', id: panelId(part), 'aria-labelledby': tabId(part), tabIndex: -1 }
+  // On a large screen the Preview scrolls on its own: it must take the focus, so the keyboard can scroll it.
+  const scrollRegionProps = wide ? { role: 'region', 'aria-label': 'Preview pages', tabIndex: 0 } : {}
 
   return (
-    <div className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-16">
+    <main className="mx-auto flex max-w-7xl flex-col gap-4 px-4 pt-4 pb-16">
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col items-start">
           <BackLink />
-          <h1 className="truncate text-lg font-bold text-slate-900 dark:text-white">{cvName}</h1>
+          <h1 className="text-lg font-bold [overflow-wrap:anywhere] text-slate-900 dark:text-white">{cvName}</h1>
           <SaveStatusIndicator />
         </div>
         <EditorDownloadButton />
@@ -52,13 +54,14 @@ export function EditorScreen({ notice }: EditorScreenProps) {
         </div>
         <div
           {...panelProps('preview')}
+          {...scrollRegionProps}
           hidden={!showPreview}
-          className="min-w-0 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1"
+          className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1"
         >
           <h2 className="sr-only">Preview</h2>
           {showPreview ? <PreviewPane /> : null}
         </div>
       </div>
-    </div>
+    </main>
   )
 }

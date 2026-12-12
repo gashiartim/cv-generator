@@ -98,7 +98,7 @@ export function MonthYearField({ label, value, onChange, disabled = false }: Mon
         </div>
       </div>
       {showYearError ? (
-        <p id={errorId} className="text-xs text-red-700 dark:text-red-300">
+        <p id={errorId} role="alert" className="text-xs text-red-700 dark:text-red-300">
           Enter the year with four digits, for example 2021.
         </p>
       ) : null}

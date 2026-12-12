@@ -39,8 +39,9 @@ export function CollapsiblePanel({
 
   return (
     <div className={className}>
-      <div className="flex items-center gap-1">
-        <Heading className="min-w-0 flex-1">
+      {/* On a narrow screen the actions go to their own line, so the title is never cut (WCAG 1.4.10). */}
+      <div className="flex flex-wrap items-center gap-1">
+        <Heading className="min-w-0 flex-1 basis-40">
           <button
             type="button"
             aria-expanded={open}
@@ -53,14 +54,16 @@ export function CollapsiblePanel({
               className={`size-4 shrink-0 text-slate-600 transition-transform motion-reduce:transition-none dark:text-slate-300 ${open ? '' : '-rotate-90'}`}
             />
             <span className="flex min-w-0 flex-col">
-              <span className={`truncate ${titleClass}`}>{title}</span>
+              <span className={`[overflow-wrap:anywhere] ${titleClass}`}>{title}</span>
               {subtitle ? (
-                <span className="truncate text-xs font-normal text-slate-600 dark:text-slate-400">{subtitle}</span>
+                <span className="text-xs font-normal [overflow-wrap:anywhere] text-slate-600 dark:text-slate-400">
+                  {subtitle}
+                </span>
               ) : null}
             </span>
           </button>
         </Heading>
-        {actions ? <div className="flex shrink-0 items-center gap-0.5">{actions}</div> : null}
+        {actions ? <div className="ml-auto flex shrink-0 items-center gap-0.5">{actions}</div> : null}
       </div>
       <div id={contentId} hidden={!open} className="pt-3">
         {children}

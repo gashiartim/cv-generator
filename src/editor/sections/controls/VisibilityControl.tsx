@@ -26,7 +26,8 @@ export function VisibilityControl({ section }: SectionPanelActionProps) {
       className={`${iconButtonClass} ${section.visible ? '' : hiddenLook}`}
       aria-pressed={section.visible}
       aria-label={`Show ${section.title} in the PDF`}
-      title={section.visible ? 'Hide in the PDF' : 'Show in the PDF'}
+      // The tooltip says the state, as the pressed state of the name does (WCAG 2.5.3).
+      title={section.visible ? 'Shown in the PDF' : 'Hidden in the PDF'}
       onClick={toggle}
     >
       {section.visible ? <Eye aria-hidden className="size-4" /> : <EyeOff aria-hidden className="size-4" />}
