@@ -1,24 +1,24 @@
 # CraftCV
 
-A client-side CV builder with live preview and PDF export. Fill out a multi-step form, pick a template, and download your resume — no accounts, no backend, no data leaves your browser.
+A client-side CV builder with a live PDF preview. Edit your CV on one screen, see the real PDF pages next to the form, and download the PDF — no accounts, no backend, no data leaves your browser.
 
 Built this to learn TanStack Start and because most CV builders either paywall the PDF export or require sign-up for basic functionality.
 
 ## Features
 
-- **Multi-step form** — personal info, experience, education, skills, and summary with a progress bar
-- **Live preview** — see your CV update in real-time as you type (side panel on desktop)
-- **3 templates** — Modern (two-column), Classic (single-column serif), Minimal (clean whitespace)
-- **PDF export** — one-click download using @react-pdf/renderer, entirely client-side
-- **Persistent state** — your data saves to localStorage so you don't lose progress on refresh
-- **Fully stateless** — no backend, no database, everything runs in the browser
+- **One editor screen** — contact details, Summary and Experience next to a live preview (Edit and Preview tabs on a phone)
+- **PDF-true preview** — the preview draws the real PDF pages; the download is the same file
+- **Bold, italic and links** in the summary, descriptions and bullets
+- **Autosave** — each change is saved in the browser (IndexedDB); no save button
+- **Old data kept** — a CV saved by the earlier version moves into the new storage on first start
+- **Fully client-side** — no backend, no database, everything runs in the browser
 
 ## Tech stack
 
-- TanStack Start (SSR + file-based routing)
-- TanStack Form
-- Tailwind CSS + shadcn/ui
-- @react-pdf/renderer for PDF generation
+- TanStack Start (SSR + file-based routing) and TanStack Store
+- Tailwind CSS v4
+- @react-pdf/renderer for the PDF, pdf.js for the preview
+- Vitest and Testing Library
 - TypeScript (strict mode)
 
 ## Getting started
@@ -40,10 +40,12 @@ pnpm build
 
 ```
 src/
-  routes/          # TanStack file-based routes
-  components/      # UI components (form steps, preview, templates)
-  styles/          # Global styles
-public/            # Static assets
+  routes/    # TanStack file-based routes (landing page, editor)
+  editor/    # The editor UI and its state
+  cv/        # The CV model: data shape, changes, migrations
+  storage/   # Saved CVs (IndexedDB)
+  render/    # CV → PDF (templates)
+  preview/   # The PDF preview and download
 ```
 
 ## License

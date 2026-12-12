@@ -89,17 +89,11 @@ export const seoPresets = {
     keywords: 'free cv generator, resume builder, online cv maker, professional resume template, pdf cv creator, free resume download, cv builder, create cv online, modern resume templates',
     type: 'website' as const,
   },
-  builder: {
-    title: 'Build Your CV — Step-by-Step Resume Builder | CraftCV',
-    description: 'Create your professional CV with our intuitive 6-step builder. Fill in your personal info, work experience, education, skills, and certifications. See live preview and download your PDF.',
-    keywords: 'resume builder, cv builder, create resume, build cv online, professional cv builder, resume creator',
-    type: 'product' as const,
-  },
-  preview: {
-    title: 'Preview & Download Your CV | Free PDF Resume Generator | CraftCV',
-    description: 'Preview your CV with 7 professional templates and download your polished PDF instantly. Switch between Modern, Classic, Executive, Technical, Creative, and Academic templates.',
-    keywords: 'cv preview, resume template, download cv pdf, professional cv template, resume preview',
-    type: 'product' as const,
+  editor: {
+    title: 'Editor | CraftCV',
+    description: 'Edit your CV next to a live preview of the PDF. Each change is saved in your browser. Download the PDF in one click.',
+    keywords: 'cv editor, resume builder, create cv online, cv pdf',
+    type: 'website' as const,
   },
 }
 
@@ -174,37 +168,37 @@ export function generateHowToSchema() {
         '@type': 'HowToStep',
         name: 'Enter Personal Information',
         text: 'Fill in your name, professional title, email, phone, location, and links.',
-        url: 'https://craftcv.artimgashi.dev/builder/personal',
+        url: 'https://craftcv.artimgashi.dev/editor',
       },
       {
         '@type': 'HowToStep',
         name: 'Write Your Professional Summary',
         text: 'Add a compelling summary highlighting your strengths and career goals.',
-        url: 'https://craftcv.artimgashi.dev/builder/summary',
+        url: 'https://craftcv.artimgashi.dev/editor',
       },
       {
         '@type': 'HowToStep',
         name: 'Add Work Experience',
         text: 'List your roles with achievements and responsibilities.',
-        url: 'https://craftcv.artimgashi.dev/builder/experience',
+        url: 'https://craftcv.artimgashi.dev/editor',
       },
       {
         '@type': 'HowToStep',
         name: 'Add Education',
         text: 'Include your educational background with degrees and honors.',
-        url: 'https://craftcv.artimgashi.dev/builder/education',
+        url: 'https://craftcv.artimgashi.dev/editor',
       },
       {
         '@type': 'HowToStep',
         name: 'Add Skills',
         text: 'Categorize your technical, soft, and language skills.',
-        url: 'https://craftcv.artimgashi.dev/builder/skills',
+        url: 'https://craftcv.artimgashi.dev/editor',
       },
       {
         '@type': 'HowToStep',
         name: 'Preview & Download',
         text: 'Choose a template and download your professional CV as PDF.',
-        url: 'https://craftcv.artimgashi.dev/preview',
+        url: 'https://craftcv.artimgashi.dev/editor',
       },
     ],
   }

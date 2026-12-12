@@ -54,16 +54,10 @@ function Home() {
 
         <div className="flex flex-wrap items-center justify-center gap-3">
           <Link
-            to="/builder/personal"
+            to="/editor"
             className="rounded-xl bg-slate-900 px-7 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-slate-800 hover:shadow-lg active:scale-95 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100"
           >
             Build My CV — Free
-          </Link>
-          <Link
-            to="/preview"
-            className="rounded-xl border border-slate-200 px-7 py-3.5 text-sm font-semibold text-slate-600 transition-colors hover:bg-slate-50 dark:border-slate-700 dark:text-slate-300 dark:hover:bg-slate-800"
-          >
-            See a Preview
           </Link>
         </div>
 
@@ -113,7 +107,7 @@ function Home() {
           It takes less than 10 minutes to create a professional CV.
         </p>
         <Link
-          to="/builder/personal"
+          to="/editor"
           className="mt-6 inline-block rounded-xl bg-slate-900 px-8 py-3.5 text-sm font-semibold text-white shadow-md transition-all hover:bg-slate-800 hover:shadow-lg active:scale-95 dark:bg-white dark:text-slate-900"
         >
           Build My CV — Free

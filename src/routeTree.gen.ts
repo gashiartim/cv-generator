@@ -10,25 +10,21 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
-import { Route as BuilderRouteRouteImport } from './routes/builder/route'
+import { Route as EditorRouteRouteImport } from './routes/editor/route'
 import { Route as PreviewRouteImport } from './routes/preview'
 import { Route as BuilderIndexRouteImport } from './routes/builder/index'
-import { Route as BuilderCertificationsRouteImport } from './routes/builder/certifications'
-import { Route as BuilderEducationRouteImport } from './routes/builder/education'
-import { Route as BuilderExperienceRouteImport } from './routes/builder/experience'
-import { Route as BuilderPersonalRouteImport } from './routes/builder/personal'
-import { Route as BuilderSkillsRouteImport } from './routes/builder/skills'
-import { Route as BuilderSummaryRouteImport } from './routes/builder/summary'
-import { Route as DemoPreviewRouteImport } from './routes/demo/preview'
+import { Route as BuilderSplatRouteImport } from './routes/builder/$'
+import { Route as EditorIndexRouteImport } from './routes/editor/index'
+import { Route as EditorCvIdRouteImport } from './routes/editor/$cvId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
   getParentRoute: () => rootRouteImport,
 } as any)
-const BuilderRouteRoute = BuilderRouteRouteImport.update({
-  id: '/builder',
-  path: '/builder',
+const EditorRouteRoute = EditorRouteRouteImport.update({
+  id: '/editor',
+  path: '/editor',
   getParentRoute: () => rootRouteImport,
 } as any)
 const PreviewRoute = PreviewRouteImport.update({
@@ -37,131 +33,82 @@ const PreviewRoute = PreviewRouteImport.update({
   getParentRoute: () => rootRouteImport,
 } as any)
 const BuilderIndexRoute = BuilderIndexRouteImport.update({
+  id: '/builder/',
+  path: '/builder/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const BuilderSplatRoute = BuilderSplatRouteImport.update({
+  id: '/builder/$',
+  path: '/builder/$',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EditorIndexRoute = EditorIndexRouteImport.update({
   id: '/',
   path: '/',
-  getParentRoute: () => BuilderRouteRoute,
+  getParentRoute: () => EditorRouteRoute,
 } as any)
-const BuilderCertificationsRoute = BuilderCertificationsRouteImport.update({
-  id: '/certifications',
-  path: '/certifications',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderEducationRoute = BuilderEducationRouteImport.update({
-  id: '/education',
-  path: '/education',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderExperienceRoute = BuilderExperienceRouteImport.update({
-  id: '/experience',
-  path: '/experience',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderPersonalRoute = BuilderPersonalRouteImport.update({
-  id: '/personal',
-  path: '/personal',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderSkillsRoute = BuilderSkillsRouteImport.update({
-  id: '/skills',
-  path: '/skills',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const BuilderSummaryRoute = BuilderSummaryRouteImport.update({
-  id: '/summary',
-  path: '/summary',
-  getParentRoute: () => BuilderRouteRoute,
-} as any)
-const DemoPreviewRoute = DemoPreviewRouteImport.update({
-  id: '/demo/preview',
-  path: '/demo/preview',
-  getParentRoute: () => rootRouteImport,
+const EditorCvIdRoute = EditorCvIdRouteImport.update({
+  id: '/$cvId',
+  path: '/$cvId',
+  getParentRoute: () => EditorRouteRoute,
 } as any)
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
-  '/builder': typeof BuilderRouteRouteWithChildren
+  '/editor': typeof EditorRouteRouteWithChildren
   '/preview': typeof PreviewRoute
-  '/builder/certifications': typeof BuilderCertificationsRoute
-  '/builder/education': typeof BuilderEducationRoute
-  '/builder/experience': typeof BuilderExperienceRoute
-  '/builder/personal': typeof BuilderPersonalRoute
-  '/builder/skills': typeof BuilderSkillsRoute
-  '/builder/summary': typeof BuilderSummaryRoute
-  '/demo/preview': typeof DemoPreviewRoute
+  '/builder/$': typeof BuilderSplatRoute
+  '/editor/$cvId': typeof EditorCvIdRoute
   '/builder/': typeof BuilderIndexRoute
+  '/editor/': typeof EditorIndexRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
   '/preview': typeof PreviewRoute
-  '/builder/certifications': typeof BuilderCertificationsRoute
-  '/builder/education': typeof BuilderEducationRoute
-  '/builder/experience': typeof BuilderExperienceRoute
-  '/builder/personal': typeof BuilderPersonalRoute
-  '/builder/skills': typeof BuilderSkillsRoute
-  '/builder/summary': typeof BuilderSummaryRoute
-  '/demo/preview': typeof DemoPreviewRoute
+  '/builder/$': typeof BuilderSplatRoute
+  '/editor/$cvId': typeof EditorCvIdRoute
   '/builder': typeof BuilderIndexRoute
+  '/editor': typeof EditorIndexRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
-  '/builder': typeof BuilderRouteRouteWithChildren
+  '/editor': typeof EditorRouteRouteWithChildren
   '/preview': typeof PreviewRoute
-  '/builder/certifications': typeof BuilderCertificationsRoute
-  '/builder/education': typeof BuilderEducationRoute
-  '/builder/experience': typeof BuilderExperienceRoute
-  '/builder/personal': typeof BuilderPersonalRoute
-  '/builder/skills': typeof BuilderSkillsRoute
-  '/builder/summary': typeof BuilderSummaryRoute
-  '/demo/preview': typeof DemoPreviewRoute
+  '/builder/$': typeof BuilderSplatRoute
+  '/editor/$cvId': typeof EditorCvIdRoute
   '/builder/': typeof BuilderIndexRoute
+  '/editor/': typeof EditorIndexRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
   fullPaths:
     | '/'
-    | '/builder'
+    | '/editor'
     | '/preview'
-    | '/builder/certifications'
-    | '/builder/education'
-    | '/builder/experience'
-    | '/builder/personal'
-    | '/builder/skills'
-    | '/builder/summary'
-    | '/demo/preview'
+    | '/builder/$'
+    | '/editor/$cvId'
     | '/builder/'
+    | '/editor/'
   fileRoutesByTo: FileRoutesByTo
-  to:
-    | '/'
-    | '/preview'
-    | '/builder/certifications'
-    | '/builder/education'
-    | '/builder/experience'
-    | '/builder/personal'
-    | '/builder/skills'
-    | '/builder/summary'
-    | '/demo/preview'
-    | '/builder'
+  to: '/' | '/preview' | '/builder/$' | '/editor/$cvId' | '/builder' | '/editor'
   id:
     | '__root__'
     | '/'
-    | '/builder'
+    | '/editor'
     | '/preview'
-    | '/builder/certifications'
-    | '/builder/education'
-    | '/builder/experience'
-    | '/builder/personal'
-    | '/builder/skills'
-    | '/builder/summary'
-    | '/demo/preview'
+    | '/builder/$'
+    | '/editor/$cvId'
     | '/builder/'
+    | '/editor/'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
-  BuilderRouteRoute: typeof BuilderRouteRouteWithChildren
+  EditorRouteRoute: typeof EditorRouteRouteWithChildren
   PreviewRoute: typeof PreviewRoute
-  DemoPreviewRoute: typeof DemoPreviewRoute
+  BuilderSplatRoute: typeof BuilderSplatRoute
+  BuilderIndexRoute: typeof BuilderIndexRoute
 }
 
 declare module '@tanstack/react-router' {
@@ -173,11 +120,11 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof IndexRouteImport
       parentRoute: typeof rootRouteImport
     }
-    '/builder': {
-      id: '/builder'
-      path: '/builder'
-      fullPath: '/builder'
-      preLoaderRoute: typeof BuilderRouteRouteImport
+    '/editor': {
+      id: '/editor'
+      path: '/editor'
+      fullPath: '/editor'
+      preLoaderRoute: typeof EditorRouteRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/preview': {
@@ -189,92 +136,55 @@ declare module '@tanstack/react-router' {
     }
     '/builder/': {
       id: '/builder/'
-      path: '/'
+      path: '/builder'
       fullPath: '/builder/'
       preLoaderRoute: typeof BuilderIndexRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/certifications': {
-      id: '/builder/certifications'
-      path: '/certifications'
-      fullPath: '/builder/certifications'
-      preLoaderRoute: typeof BuilderCertificationsRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/education': {
-      id: '/builder/education'
-      path: '/education'
-      fullPath: '/builder/education'
-      preLoaderRoute: typeof BuilderEducationRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/experience': {
-      id: '/builder/experience'
-      path: '/experience'
-      fullPath: '/builder/experience'
-      preLoaderRoute: typeof BuilderExperienceRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/personal': {
-      id: '/builder/personal'
-      path: '/personal'
-      fullPath: '/builder/personal'
-      preLoaderRoute: typeof BuilderPersonalRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/skills': {
-      id: '/builder/skills'
-      path: '/skills'
-      fullPath: '/builder/skills'
-      preLoaderRoute: typeof BuilderSkillsRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/builder/summary': {
-      id: '/builder/summary'
-      path: '/summary'
-      fullPath: '/builder/summary'
-      preLoaderRoute: typeof BuilderSummaryRouteImport
-      parentRoute: typeof BuilderRouteRoute
-    }
-    '/demo/preview': {
-      id: '/demo/preview'
-      path: '/demo/preview'
-      fullPath: '/demo/preview'
-      preLoaderRoute: typeof DemoPreviewRouteImport
       parentRoute: typeof rootRouteImport
+    }
+    '/builder/$': {
+      id: '/builder/$'
+      path: '/builder/$'
+      fullPath: '/builder/$'
+      preLoaderRoute: typeof BuilderSplatRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/editor/': {
+      id: '/editor/'
+      path: '/'
+      fullPath: '/editor/'
+      preLoaderRoute: typeof EditorIndexRouteImport
+      parentRoute: typeof EditorRouteRoute
+    }
+    '/editor/$cvId': {
+      id: '/editor/$cvId'
+      path: '/$cvId'
+      fullPath: '/editor/$cvId'
+      preLoaderRoute: typeof EditorCvIdRouteImport
+      parentRoute: typeof EditorRouteRoute
     }
   }
 }
 
-interface BuilderRouteRouteChildren {
-  BuilderCertificationsRoute: typeof BuilderCertificationsRoute
-  BuilderEducationRoute: typeof BuilderEducationRoute
-  BuilderExperienceRoute: typeof BuilderExperienceRoute
-  BuilderPersonalRoute: typeof BuilderPersonalRoute
-  BuilderSkillsRoute: typeof BuilderSkillsRoute
-  BuilderSummaryRoute: typeof BuilderSummaryRoute
-  BuilderIndexRoute: typeof BuilderIndexRoute
+interface EditorRouteRouteChildren {
+  EditorCvIdRoute: typeof EditorCvIdRoute
+  EditorIndexRoute: typeof EditorIndexRoute
 }
 
-const BuilderRouteRouteChildren: BuilderRouteRouteChildren = {
-  BuilderCertificationsRoute: BuilderCertificationsRoute,
-  BuilderEducationRoute: BuilderEducationRoute,
-  BuilderExperienceRoute: BuilderExperienceRoute,
-  BuilderPersonalRoute: BuilderPersonalRoute,
-  BuilderSkillsRoute: BuilderSkillsRoute,
-  BuilderSummaryRoute: BuilderSummaryRoute,
-  BuilderIndexRoute: BuilderIndexRoute,
+const EditorRouteRouteChildren: EditorRouteRouteChildren = {
+  EditorCvIdRoute: EditorCvIdRoute,
+  EditorIndexRoute: EditorIndexRoute,
 }
 
-const BuilderRouteRouteWithChildren = BuilderRouteRoute._addFileChildren(
-  BuilderRouteRouteChildren,
+const EditorRouteRouteWithChildren = EditorRouteRoute._addFileChildren(
+  EditorRouteRouteChildren,
 )
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
-  BuilderRouteRoute: BuilderRouteRouteWithChildren,
+  EditorRouteRoute: EditorRouteRouteWithChildren,
   PreviewRoute: PreviewRoute,
-  DemoPreviewRoute: DemoPreviewRoute,
+  BuilderSplatRoute: BuilderSplatRoute,
+  BuilderIndexRoute: BuilderIndexRoute,
 }
 export const routeTree = rootRouteImport
   ._addFileChildren(rootRouteChildren)

@@ -1,9 +1,8 @@
-import { redirect, createFileRoute } from '@tanstack/react-router'
+import { createFileRoute, redirect } from '@tanstack/react-router'
 
+/** The old wizard URL. The editor replaces the wizard. */
 export const Route = createFileRoute('/builder/')({
   beforeLoad: () => {
-    throw redirect({
-      to: '/builder/personal',
-    })
+    throw redirect({ to: '/editor', replace: true })
   },
 })
