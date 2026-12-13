@@ -1,6 +1,0 @@
-User-agent: *
-Allow: /
-
-# Only the landing page is public content. The CV list and the editor show
-# data from the browser of the user and send "noindex".
-Sitemap: https://craftcv.artimgashi.dev/sitemap.xml
