@@ -1,5 +1,5 @@
 import type { ReactNode } from 'react'
-import { useSessionServices, useStorageServices } from '~/app/app-services'
+import { useRepositoryServices, useSaveTrackerServices, useTimerServices } from '~/app/app-services'
 import { EditorSession } from '~/editor/session/EditorSession'
 import { StatusMessage } from '~/ui/StatusMessage'
 import { useAsync } from '~/ui/use-async'
@@ -19,8 +19,9 @@ type OpenCVProps = {
  * `SETTLE_TIMEOUT_MS`), so it loads the last saved version.
  */
 export function OpenCV({ cvId, notFound }: OpenCVProps) {
-  const { repository } = useStorageServices()
-  const { saveTracker, timers } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { saveTracker } = useSaveTrackerServices()
+  const { timers } = useTimerServices()
   const loaded = useAsync(async () => {
     // A save that never ends (a stuck database) must not block the editor. A late save is safe:
     // compare-and-save turns it into a conflict, not a loss.

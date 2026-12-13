@@ -1,5 +1,5 @@
 import { useCallback, useEffect, useRef, useState } from 'react'
-import { useSessionServices, useStorageServices } from '~/app/app-services'
+import { useChangeFeedServices, useRepositoryServices } from '~/app/app-services'
 import type { CV } from '~/cv'
 
 export type CVListState =
@@ -19,8 +19,8 @@ export type CVList = {
  * tab or in another tab (the change feed of the app services).
  */
 export function useCVList(): CVList {
-  const { repository } = useStorageServices()
-  const { changes } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { changes } = useChangeFeedServices()
   const [state, setState] = useState<CVListState>({ status: 'loading' })
   const latest = useRef(0)
 

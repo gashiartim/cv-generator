@@ -1,5 +1,16 @@
 import { useMemo } from 'react'
-import { useRequestPersistentStorage, useSessionServices, useStorageServices } from '~/app/app-services'
+import {
+  useChangeFeedServices,
+  useClockServices,
+  useIdServices,
+  useLegacyMoveServices,
+  usePageLifecycleServices,
+  usePendingEditServices,
+  useRepositoryServices,
+  useRequestPersistentStorage,
+  useSaveTrackerServices,
+  useTimerServices,
+} from '~/app/app-services'
 import type { CV } from '~/cv'
 import { RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { legacyNotice } from '~/editor/session/legacy-notice'
@@ -11,8 +22,15 @@ import { useEditorSession } from '~/editor/state/use-editor-session'
 export function EditorSession({ cv }: { cv: CV }) {
   // The user has created or opened a CV: now ask the browser to keep the data.
   useRequestPersistentStorage()
-  const { repository, legacyMove } = useStorageServices()
-  const { clock, timers, newId, changes, pageLifecycle, saveTracker, pendingEdits } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { legacyMove } = useLegacyMoveServices()
+  const { clock } = useClockServices()
+  const { timers } = useTimerServices()
+  const { newId } = useIdServices()
+  const { changes } = useChangeFeedServices()
+  const { pageLifecycle } = usePageLifecycleServices()
+  const { saveTracker } = useSaveTrackerServices()
+  const { pendingEdits } = usePendingEditServices()
   const store = useEditorSession({ cv, repository, clock, timers, newId, changes }, { pageLifecycle, saveTracker, pendingEdits })
   const notice = useMemo(
     () => (legacyMove.status === 'moved' && legacyMove.cv.id !== cv.id ? null : legacyNotice(legacyMove)),

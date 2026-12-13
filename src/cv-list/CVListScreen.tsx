@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useMemo, useRef } from 'react'
-import { useDocumentServices, useSessionServices } from '~/app/app-services'
+import { useDocumentServices, useLocaleServices } from '~/app/app-services'
 import type { CV } from '~/cv'
 import { CVCard, cvFocusSelector } from '~/cv-list/CVCard'
 import { cvCardActions, cvCardNotices, cvListPageActions } from '~/cv-list/cv-list-extensions'
@@ -27,7 +27,7 @@ export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
   const { state, reload } = useCVList()
   const actions = useCVListActions(reload)
   const { renderer, reader } = useDocumentServices()
-  const { locale } = useSessionServices()
+  const { locale } = useLocaleServices()
   // One queue for the screen: the thumbnails render one at a time.
   const queue = useMemo(() => createTaskQueue(), [])
   const mainRef = useRef<HTMLElement>(null)

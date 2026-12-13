@@ -1,5 +1,11 @@
 import { useCallback, useState } from 'react'
-import { useSessionServices, useStorageServices } from '~/app/app-services'
+import {
+  useChangeFeedServices,
+  useClockServices,
+  useIdServices,
+  usePendingEditServices,
+  useRepositoryServices,
+} from '~/app/app-services'
 import type { CV } from '~/cv'
 import { deleteStoredCV, duplicateStoredCV, renameStoredCV } from '~/cv-list/cv-list-commands'
 import { useAnnounce } from '~/ui/announcer'
@@ -26,8 +32,11 @@ export type CVListActions = {
  * to the removal reporter with a `restore` that saves the CV again.
  */
 export function useCVListActions(reload: () => void): CVListActions {
-  const { repository } = useStorageServices()
-  const { clock, newId, changes, pendingEdits } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { clock } = useClockServices()
+  const { newId } = useIdServices()
+  const { changes } = useChangeFeedServices()
+  const { pendingEdits } = usePendingEditServices()
   const announce = useAnnounce()
   const reportRemoval = useReportRemoval()
   const [problem, setProblem] = useState<string | null>(null)

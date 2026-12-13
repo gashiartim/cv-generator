@@ -1,5 +1,12 @@
 import { useCallback, useState } from 'react'
-import { useAnalytics, useBackupServices, useSessionServices, useStorageServices } from '~/app/app-services'
+import {
+  useAnalytics,
+  useBackupServices,
+  useCalendarServices,
+  useChangeFeedServices,
+  useClockServices,
+  useRepositoryServices,
+} from '~/app/app-services'
 import { createBackupFile } from '~/backup/backup-file'
 import { exportBackup } from '~/backup/export-backup'
 import type { CV } from '~/cv'
@@ -17,8 +24,10 @@ export type ExportBackupAction = {
 
 /** The export of one CV as a Backup file, bound to the app services. */
 export function useExportBackup(): ExportBackupAction {
-  const { repository } = useStorageServices()
-  const { clock, calendar, changes } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { clock } = useClockServices()
+  const { calendar } = useCalendarServices()
+  const { changes } = useChangeFeedServices()
   const { saveBackupFile } = useBackupServices()
   const announce = useAnnounce()
   const analytics = useAnalytics()

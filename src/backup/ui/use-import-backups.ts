@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useAnalytics, useSessionServices, useStorageServices } from '~/app/app-services'
+import { useAnalytics, useChangeFeedServices, useNewCVServices, useRepositoryServices } from '~/app/app-services'
 import type { ChosenFile } from '~/backup/chosen-file'
 import { importBackupFiles, type ImportOutcome } from '~/backup/import-backup'
 import { importSummaryText } from '~/backup/import-messages'
@@ -19,8 +19,9 @@ export type ImportBackups = {
  * announced.
  */
 export function useImportBackups(): ImportBackups {
-  const { repository } = useStorageServices()
-  const { clock, newId, locale, changes } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { clock, newId, locale } = useNewCVServices()
+  const { changes } = useChangeFeedServices()
   const announce = useAnnounce()
   const analytics = useAnalytics()
   const [outcomes, setOutcomes] = useState<readonly ImportOutcome[] | null>(null)

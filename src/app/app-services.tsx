@@ -1,21 +1,25 @@
-import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
 import type { PhotoCodec } from '~/photo-port'
 import type { Clock, CVChangeFeed, LocalCalendar, PageLifecycle, SaveTracker, Timers } from '~/session-ports'
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer, TemplateCatalog } from '~/render'
 import type { CVRepository, LegacyCVMoveResult, PendingEditStore, PersistentStorageResult } from '~/storage'
+import { useAppServices } from '~/app/app-services-context'
 
 /**
  * The services that the app edge makes (`browser-services.ts`) and that any
- * route can use (the editor, later the CV list). Each consumer uses the hook
- * of the part it needs, not the whole set.
+ * route can use. They are split by need: each consumer uses the hooks of the
+ * parts it uses, never the whole set. `AppServices` is their intersection;
+ * only the edge and the test services build it.
  */
 
 /** Saved CVs. */
-export type StorageServices = {
+export type RepositoryServices = {
   repository: CVRepository
-  /** What happened to the CV of the old version of the app on this start. */
+}
+
+/** What happened to the CV of the old version of the app on this start. */
+export type LegacyMoveServices = {
   legacyMove: LegacyCVMoveResult
 }
 
@@ -35,20 +39,51 @@ export type DownloadServices = {
   savePdf: SavePdf
 }
 
-/** What an editor session needs besides storage. */
-export type SessionServices = {
+/** The current time. */
+export type ClockServices = {
   clock: Clock
-  /** The local date of a time (for example the date in a Backup file name). */
+}
+
+/** The local date of a time (for example the date in a Backup file name). */
+export type CalendarServices = {
   calendar: LocalCalendar
-  /** The timers of the autosave and of the reopen deadline. */
+}
+
+/** The timers (the autosave, the reopen deadline). */
+export type TimerServices = {
   timers: Timers
+}
+
+/** New ids for CVs, sections, entries and bullets. */
+export type IdServices = {
   newId: IdFactory
-  /** The browser locale. It selects the default paper size of a new CV. */
+}
+
+/** The browser locale. It selects the default paper size of a new CV and the date format. */
+export type LocaleServices = {
   locale: string
+}
+
+/** What code that makes a new CV needs (the start choices, the import). */
+export type NewCVServices = ClockServices & IdServices & LocaleServices
+
+/** Saved and deleted CVs, told to the other sessions in this tab and in other tabs. */
+export type ChangeFeedServices = {
   changes: CVChangeFeed
+}
+
+/** The page hide and the close guard of an editor session. */
+export type PageLifecycleServices = {
   pageLifecycle: PageLifecycle
+}
+
+/** The saves of closed editor sessions, so a quick reopen loads the last version. */
+export type SaveTrackerServices = {
   saveTracker: SaveTracker
-  /** The unsaved changes that an editor writes ahead when the page is hidden (synchronous; it survives the unload). */
+}
+
+/** The unsaved changes that an editor writes ahead when the page is hidden (synchronous; it survives the unload). */
+export type PendingEditServices = {
   pendingEdits: PendingEditStore
 }
 
@@ -57,55 +92,9 @@ export type PhotoServices = {
   photoCodec: PhotoCodec
 }
 
-export type AppServices = StorageServices &
-  DocumentServices &
-  DownloadServices &
-  SessionServices &
-  TemplateServices &
-  PhotoServices &
-  BackupServices &
-  PersistenceServices
-
 /** Gives a Backup file (JSON text) to the user: a download in the browser. */
 export type BackupServices = {
   saveBackupFile: (text: string, fileName: string) => void
-}
-
-const AppServicesContext = createContext<AppServices | null>(null)
-
-export function AppServicesProvider({ services, children }: { services: AppServices; children: ReactNode }) {
-  return <AppServicesContext.Provider value={services}>{children}</AppServicesContext.Provider>
-}
-
-function useAppServices(): AppServices {
-  const services = useContext(AppServicesContext)
-  if (!services) throw new Error('The app services are missing: mount the route inside BrowserServicesBoundary')
-  return services
-}
-
-export function useStorageServices(): StorageServices {
-  const { repository, legacyMove } = useAppServices()
-  return { repository, legacyMove }
-}
-
-export function useDocumentServices(): DocumentServices {
-  const { renderer, reader } = useAppServices()
-  return { renderer, reader }
-}
-
-export function useDownloadServices(): DownloadServices & Pick<DocumentServices, 'renderer'> {
-  const { renderer, savePdf } = useAppServices()
-  return { renderer, savePdf }
-}
-
-export function useSessionServices(): SessionServices {
-  const { clock, calendar, timers, newId, locale, changes, pageLifecycle, saveTracker, pendingEdits } = useAppServices()
-  return { clock, calendar, timers, newId, locale, changes, pageLifecycle, saveTracker, pendingEdits }
-}
-
-export function useTemplateServices(): TemplateServices {
-  const { templates } = useAppServices()
-  return { templates }
 }
 
 /**
@@ -118,25 +107,98 @@ export type PersistenceServices = {
   requestPersistentStorage: () => Promise<PersistentStorageResult>
 }
 
-export function usePersistenceServices(): PersistenceServices {
-  const { requestPersistentStorage } = useAppServices()
-  return { requestPersistentStorage }
+export type AppServices = RepositoryServices &
+  LegacyMoveServices &
+  DocumentServices &
+  DownloadServices &
+  TemplateServices &
+  ClockServices &
+  CalendarServices &
+  TimerServices &
+  IdServices &
+  LocaleServices &
+  ChangeFeedServices &
+  PageLifecycleServices &
+  SaveTrackerServices &
+  PendingEditServices &
+  PhotoServices &
+  BackupServices &
+  PersistenceServices
+
+export function useRepositoryServices(): RepositoryServices {
+  const { repository } = useAppServices()
+  return { repository }
 }
 
-/**
- * Asks the browser to keep the saved CVs when the screen mounts. Use it only
- * on a screen where the user has created or opened a CV (the editor), so a
- * first visit (the landing page) never gets a permission prompt.
- */
-export function useRequestPersistentStorage(): void {
-  const { requestPersistentStorage } = usePersistenceServices()
-  useEffect(() => {
-    void requestPersistentStorage()
-  }, [requestPersistentStorage])
+export function useLegacyMoveServices(): LegacyMoveServices {
+  const { legacyMove } = useAppServices()
+  return { legacyMove }
 }
 
-/** Analytics (cookieless counts of fixed names). Screen modules import it from here, the one entry of the app edge. */
-export { useAnalytics } from '~/app/analytics'
+export function useDocumentServices(): DocumentServices {
+  const { renderer, reader } = useAppServices()
+  return { renderer, reader }
+}
+
+export function useDownloadServices(): DownloadServices & Pick<DocumentServices, 'renderer'> {
+  const { renderer, savePdf } = useAppServices()
+  return { renderer, savePdf }
+}
+
+export function useTemplateServices(): TemplateServices {
+  const { templates } = useAppServices()
+  return { templates }
+}
+
+export function useClockServices(): ClockServices {
+  const { clock } = useAppServices()
+  return { clock }
+}
+
+export function useCalendarServices(): CalendarServices {
+  const { calendar } = useAppServices()
+  return { calendar }
+}
+
+export function useTimerServices(): TimerServices {
+  const { timers } = useAppServices()
+  return { timers }
+}
+
+export function useIdServices(): IdServices {
+  const { newId } = useAppServices()
+  return { newId }
+}
+
+export function useLocaleServices(): LocaleServices {
+  const { locale } = useAppServices()
+  return { locale }
+}
+
+export function useNewCVServices(): NewCVServices {
+  const { clock, newId, locale } = useAppServices()
+  return { clock, newId, locale }
+}
+
+export function useChangeFeedServices(): ChangeFeedServices {
+  const { changes } = useAppServices()
+  return { changes }
+}
+
+export function usePageLifecycleServices(): PageLifecycleServices {
+  const { pageLifecycle } = useAppServices()
+  return { pageLifecycle }
+}
+
+export function useSaveTrackerServices(): SaveTrackerServices {
+  const { saveTracker } = useAppServices()
+  return { saveTracker }
+}
+
+export function usePendingEditServices(): PendingEditServices {
+  const { pendingEdits } = useAppServices()
+  return { pendingEdits }
+}
 
 export function usePhotoServices(): PhotoServices {
   const { photoCodec } = useAppServices()
@@ -147,3 +209,16 @@ export function useBackupServices(): BackupServices {
   const { saveBackupFile } = useAppServices()
   return { saveBackupFile }
 }
+
+export function usePersistenceServices(): PersistenceServices {
+  const { requestPersistentStorage } = useAppServices()
+  return { requestPersistentStorage }
+}
+
+export { AppServicesProvider } from '~/app/app-services-context'
+
+/** Asks the browser to keep the saved CVs when the screen mounts. Screen modules import it from here, the one entry of the app edge. */
+export { useRequestPersistentStorage } from '~/app/use-request-persistent-storage'
+
+/** Analytics (cookieless counts of fixed names). Screen modules import it from here, the one entry of the app edge. */
+export { useAnalytics } from '~/app/analytics'

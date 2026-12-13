@@ -1,6 +1,6 @@
 import { FileDown } from 'lucide-react'
 import { useRef } from 'react'
-import { useStorageServices } from '~/app/app-services'
+import { useRepositoryServices } from '~/app/app-services'
 import { useExportBackup } from '~/backup'
 import { hasSameContent } from '~/cv'
 import { useCVSelector, useFlushSave } from '~/editor/state/editor-store-context'
@@ -17,7 +17,7 @@ export function EditorBackupButton() {
   const latest = useRef(cv)
   latest.current = cv
   const flush = useFlushSave()
-  const { repository } = useStorageServices()
+  const { repository } = useRepositoryServices()
   const { exportCV, busy } = useExportBackup()
 
   async function onExport() {

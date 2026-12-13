@@ -1,5 +1,5 @@
 import { useCallback, useState } from 'react'
-import { useSessionServices, useStorageServices } from '~/app/app-services'
+import { useChangeFeedServices, useRepositoryServices } from '~/app/app-services'
 import type { CV } from '~/cv'
 import { storeNewCV } from '~/cv-list/cv-list-commands'
 
@@ -12,8 +12,8 @@ export type CreateCV = {
 }
 
 export function useCreateCV(onCreated: (cvId: string) => void): CreateCV {
-  const { repository } = useStorageServices()
-  const { changes } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { changes } = useChangeFeedServices()
   const [busy, setBusy] = useState(false)
   const [failed, setFailed] = useState(false)
 

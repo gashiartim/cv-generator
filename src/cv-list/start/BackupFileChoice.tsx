@@ -1,6 +1,6 @@
 import { FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useAnalytics, useSessionServices, useStorageServices } from '~/app/app-services'
+import { useAnalytics, useNewCVServices, useRepositoryServices } from '~/app/app-services'
 import { BackupFileInput, chooseImportedCV, importFailureMessage, readBackupFromFile, type ChosenFile } from '~/backup'
 import { ChoiceButton } from '~/cv-list/start/ChoiceButton'
 import type { StartChoiceProps } from '~/cv-list/start/start-choice'
@@ -11,8 +11,8 @@ import type { StartChoiceProps } from '~/cv-list/start/start-choice'
  * that is not a valid Backup file gives a message and changes nothing.
  */
 export function BackupFileChoice({ create, disabled }: StartChoiceProps) {
-  const { repository } = useStorageServices()
-  const { clock, newId, locale } = useSessionServices()
+  const { repository } = useRepositoryServices()
+  const { clock, newId, locale } = useNewCVServices()
   const analytics = useAnalytics()
   const input = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)

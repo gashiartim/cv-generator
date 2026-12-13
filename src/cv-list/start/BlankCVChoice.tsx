@@ -1,12 +1,12 @@
 import { File } from 'lucide-react'
-import { useSessionServices } from '~/app/app-services'
+import { useNewCVServices } from '~/app/app-services'
 import { createCV } from '~/cv'
 import { ChoiceButton } from '~/cv-list/start/ChoiceButton'
 import type { StartChoiceProps } from '~/cv-list/start/start-choice'
 
 /** Starts a blank CV with the default sections. */
 export function BlankCVChoice({ create, disabled }: StartChoiceProps) {
-  const { clock, newId, locale } = useSessionServices()
+  const { clock, newId, locale } = useNewCVServices()
   return (
     <ChoiceButton
       Icon={File}

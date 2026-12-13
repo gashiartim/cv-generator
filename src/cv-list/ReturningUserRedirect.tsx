@@ -1,5 +1,5 @@
 import { useEffect } from 'react'
-import { useStorageServices } from '~/app/app-services'
+import { useRepositoryServices } from '~/app/app-services'
 import { useAsync } from '~/ui/use-async'
 
 /**
@@ -7,7 +7,7 @@ import { useAsync } from '~/ui/use-async'
  * the CV list). It shows nothing: a visitor with no CVs stays where they are.
  */
 export function ReturningUserRedirect({ onReturning }: { onReturning: () => void }) {
-  const { repository } = useStorageServices()
+  const { repository } = useRepositoryServices()
   const list = useAsync(() => repository.list(), [repository])
 
   useEffect(() => {
