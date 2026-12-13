@@ -30,9 +30,22 @@ export function sitemapXml(siteUrl: string): string {
   ].join('\n')
 }
 
-/** The files by their path at the site root. */
-export function siteFiles(siteUrl: string): Record<'robots.txt' | 'sitemap.xml', string> {
-  return { 'robots.txt': robotsTxt(siteUrl), 'sitemap.xml': sitemapXml(siteUrl) }
+export type SiteFile = { body: string; contentType: string }
+
+/** The files by their file name at the site root. */
+export type SiteFiles = ReadonlyMap<string, SiteFile>
+
+export function siteFiles(siteUrl: string): SiteFiles {
+  return new Map([
+    ['robots.txt', { body: robotsTxt(siteUrl), contentType: 'text/plain; charset=utf-8' }],
+    ['sitemap.xml', { body: sitemapXml(siteUrl), contentType: 'application/xml; charset=utf-8' }],
+  ])
+}
+
+/** The file of a request URL (`/robots.txt`, also with a query), or null for any other path. */
+export function findSiteFile(files: SiteFiles, requestUrl: string | undefined): SiteFile | null {
+  const path = requestUrl?.split('?')[0] ?? ''
+  return path.startsWith('/') ? (files.get(path.slice(1)) ?? null) : null
 }
 
 function escapeXml(text: string): string {
