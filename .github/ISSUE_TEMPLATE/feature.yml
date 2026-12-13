@@ -1,0 +1,50 @@
+name: Feature request
+description: Ask for a new feature or a change.
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        CraftCV runs fully in the browser and has no server or accounts. A feature that needs a server, an account, or an upload of CV content is out of scope (see docs/adr/0001-no-backend-no-accounts.md).
+
+        Do not paste your real CV content.
+  - type: textarea
+    id: problem
+    attributes:
+      label: The problem
+      description: What can you not do now? Who needs it?
+    validations:
+      required: true
+  - type: textarea
+    id: proposal
+    attributes:
+      label: Your idea
+      description: What should the app do? Use the words of GLOSSARY.md (CV, Editor, Section, Entry, Template, Hint, Backup file).
+    validations:
+      required: true
+  - type: dropdown
+    id: server
+    attributes:
+      label: Does it need a server, an account, or an upload of CV content?
+      description: If yes, it is out of scope and the issue will be closed.
+      options:
+        - "No"
+        - "Yes"
+        - "I am not sure"
+    validations:
+      required: true
+  - type: textarea
+    id: alternatives
+    attributes:
+      label: Other ways to solve it
+      description: Optional.
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you write it?
+      options:
+        - "Yes, I can open a pull request"
+        - "Yes, with some help"
+        - "No"
+    validations:
+      required: true

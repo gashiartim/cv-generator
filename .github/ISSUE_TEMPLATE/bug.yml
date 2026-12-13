@@ -1,0 +1,49 @@
+name: Bug report
+description: Something does not work as it should.
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **Do not paste your real CV content.** Use made-up text. Do not attach a real Backup file.
+
+        A security problem does not belong here. Use "Report a security problem" on the issue chooser, or read SECURITY.md.
+  - type: input
+    id: browser
+    attributes:
+      label: Browser and system
+      description: Name and version of the browser, and the operating system.
+      placeholder: Firefox 130 on Windows 11
+    validations:
+      required: true
+  - type: input
+    id: instance
+    attributes:
+      label: Where did it happen
+      description: The official instance, a local run, or another instance (with its address).
+      placeholder: https://cv.artimgashi.dev
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: Steps to repeat
+      description: Numbered steps, from a new CV if you can.
+      placeholder: |
+        1. Select Blank CV
+        2. ...
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected
+    validations:
+      required: true
+  - type: textarea
+    id: actual
+    attributes:
+      label: What happened
+      description: Add a screenshot of made-up content if it helps. Add the browser console error if there is one.
+    validations:
+      required: true

@@ -1,0 +1,54 @@
+name: Template proposal
+description: Propose a new CV template.
+labels: ["needs-triage"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        A Template changes only the look of a CV, never the content. Every Template must be ATS-safe: real selectable text, correct reading order, standard section titles, no text in images, no tables for layout.
+
+        Read "Add a template" in CONTRIBUTING.md first. Do not paste your real CV content.
+  - type: input
+    id: name
+    attributes:
+      label: Template name
+    validations:
+      required: true
+  - type: textarea
+    id: layout
+    attributes:
+      label: Layout idea
+      description: Describe the page. Where do the contact details go? One column or two? How do titles, entries and bullets look? Add a sketch or a link to a picture if you have one.
+    validations:
+      required: true
+  - type: textarea
+    id: reading-order
+    attributes:
+      label: Reading order of the PDF text
+      description: In which order does a text reader find the parts? List them. A template with two columns must say which column is read first.
+    validations:
+      required: true
+  - type: textarea
+    id: ats
+    attributes:
+      label: ATS-safe points
+      description: How does the layout keep real text, a correct reading order and standard section titles? Say what you avoid (tables for layout, text in images, icons that replace words).
+    validations:
+      required: true
+  - type: textarea
+    id: options
+    attributes:
+      label: Style options and photo
+      description: Which default font pair? Does it show a photo? Do the accent colour, density and paper size (A4 and US Letter) work with the layout?
+    validations:
+      required: false
+  - type: dropdown
+    id: contribute
+    attributes:
+      label: Would you write it?
+      options:
+        - "Yes, I can open a pull request"
+        - "Yes, with some help"
+        - "No, it is only an idea"
+    validations:
+      required: true
