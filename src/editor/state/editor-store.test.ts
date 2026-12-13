@@ -35,7 +35,7 @@ function setup({ save }: { save?: SaveFn } = {}) {
   })
   const editorRepository: EditorRepository = {
     get: (id) => repository.get(id),
-    save: (value) => repository.save(value),
+    create: (value) => repository.create(value),
     saveIfUnchanged: saveSpy,
   }
   const store = createEditorStore({

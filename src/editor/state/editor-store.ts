@@ -1,7 +1,7 @@
 import { Store } from '@tanstack/store'
-import { touchCV, type CV, type IdFactory } from '~/cv'
-import type { Clock, CVChangeFeed, Timers } from '~/session-ports'
-import type { CVConditionalWriter, CVReader, CVWriter } from '~/storage'
+import { hasSameContent, laterTimestamp, touchCV, type CV, type IdFactory } from '~/cv'
+import type { Clock, CVChangeFeed, CVChangeNotice, Timers } from '~/session-ports'
+import type { CVConditionalWriter, CVCreator, CVReader } from '~/storage'
 import type { RecoveredEdit, UnsavedEdit } from '~/editor/state/pending-edit-journal'
 
 export type { Clock, Timers } from '~/session-ports'
@@ -88,7 +88,7 @@ export interface EditorStore {
   dispose(): void
 }
 
-export type EditorRepository = Pick<CVReader, 'get'> & Pick<CVWriter, 'save'> & CVConditionalWriter
+export type EditorRepository = Pick<CVReader, 'get'> & CVCreator & CVConditionalWriter
 
 export type EditorStoreOptions = {
   cv: CV
@@ -107,13 +107,6 @@ export type EditorStoreOptions = {
 
 /** The autosave waits this long after the last change. */
 export const AUTOSAVE_DELAY_MS = 800
-
-/** A timestamp after `previous`, so each save gives the stored CV a new `updatedAt`. */
-function nextTimestamp(now: string, previous: string): string {
-  if (now > previous) return now
-  const previousMs = Date.parse(previous)
-  return Number.isNaN(previousMs) ? now : new Date(previousMs + 1).toISOString()
-}
 
 /**
  * The editor state: the current CV and its save status. Each change goes
@@ -143,6 +136,8 @@ export function createEditorStore({
   let storedUpdatedAt = cv.updatedAt
   let timer: unknown = null
   let running: Promise<void> | null = null
+  /** The conflict resolution that runs (one at a time: a second click gets the same result). */
+  let resolving: Promise<ConflictResult> | null = null
   let inConflict = recovered?.conflict ?? false
   /** True after the session ended (dispose, or the function from `connect`). */
   let closed = false
@@ -166,10 +161,11 @@ export function createEditorStore({
     }, autosaveDelayMs)
   }
 
-  function enterConflict() {
+  /** Stops the autosave until the user chooses a version. `unavailable`: the other version cannot be opened here (deleted). */
+  function enterConflict(kind: 'conflict' | 'unavailable' = 'conflict') {
     inConflict = true
     cancelTimer()
-    setStatus({ kind: 'conflict' })
+    setStatus({ kind })
   }
 
   function markStored(saved: CV, updatedAt: string) {
@@ -195,16 +191,30 @@ export function createEditorStore({
     const current = store.state.cv
     if (current === storedCV || inConflict) return
     setStatus({ kind: 'saving' })
-    const toSave = touchCV(current, nextTimestamp(clock.now(), storedUpdatedAt))
+    const toSave = touchCV(current, laterTimestamp(clock.now(), storedUpdatedAt))
     try {
       const result = await repository.saveIfUnchanged(toSave, storedUpdatedAt)
-      if (result !== 'saved') return enterConflict()
+      if (result === 'missing') return enterConflict('unavailable')
+      if (result === 'changed') return await afterChangedSave(current)
       markStored(current, toSave.updatedAt)
       if (!inConflict) statusAfterSave(current)
     } catch (error) {
       // A change during the save keeps 'pending': its own save tries again.
       if (store.state.cv === current && !inConflict) setStatus({ kind: 'failed', error })
     }
+  }
+
+  /**
+   * Another version is stored. When it has the same content (for example the
+   * save of a closed page came through after this page recovered its
+   * changes), it is the base of this session: no conflict. Else a conflict.
+   */
+  async function afterChangedSave(current: CV) {
+    const stored = await repository.get(cvId)
+    if (!stored || !hasSameContent(stored, current) || inConflict) return enterConflict()
+    storedCV = current
+    storedUpdatedAt = stored.updatedAt
+    statusAfterSave(current)
   }
 
   async function flush(): Promise<void> {
@@ -240,19 +250,37 @@ export function createEditorStore({
     return { changed: true, createdIds }
   }
 
-  async function onRemoteSave(updatedAt: string) {
-    if (inConflict || updatedAt === storedUpdatedAt) return
+  async function onRemoteSave({ updatedAt, deleted }: CVChangeNotice) {
+    if (inConflict) return
     // A save of this session is running: its compare-and-save sees the other change.
     if (running) return
+    // Deleted: with no changes, nothing is lost (the next change finds no stored CV).
+    if (deleted) return void (store.state.cv !== storedCV && enterConflict('unavailable'))
+    if (updatedAt === storedUpdatedAt) return
     if (store.state.cv !== storedCV) return enterConflict()
     const latest = await repository.get(cvId)
     // Load it only when this session still has no changes and no save.
     if (latest && store.state.cv === storedCV && !running && !inConflict) showStored(latest)
   }
 
-  async function resolveConflict(choice: ConflictChoice): Promise<ConflictResult> {
+  function resolveConflict(choice: ConflictChoice): Promise<ConflictResult> {
+    resolving ??= resolveOnce(choice).finally(() => {
+      resolving = null
+    })
+    return resolving
+  }
+
+  async function resolveOnce(choice: ConflictChoice): Promise<ConflictResult> {
     if (!inConflict) return 'conflict'
-    const latest = await repository.get(cvId)
+    if (choice === 'keep-mine') setStatus({ kind: 'saving' })
+    let latest: CV | null
+    try {
+      latest = await repository.get(cvId)
+    } catch {
+      // Nothing is changed: the user can choose again.
+      setStatus({ kind: 'conflict' })
+      return 'conflict'
+    }
     if (choice === 'use-saved') {
       if (latest) {
         showStored(latest)
@@ -265,11 +293,15 @@ export function createEditorStore({
     return keepMine(latest)
   }
 
-  /** Saves this session's CV over the other version, with compare-and-save, so an unreadable record is never overwritten. */
+  /**
+   * Saves this session's CV over the other version, with compare-and-save, so
+   * an unreadable record is never overwritten. A deleted CV is stored again
+   * with insert only, so a CV that an undo or an import stored in between is
+   * never replaced.
+   */
   async function keepMine(latest: CV | null): Promise<ConflictResult> {
     const current = store.state.cv
-    const toSave = touchCV(current, nextTimestamp(clock.now(), latest?.updatedAt ?? storedUpdatedAt))
-    setStatus({ kind: 'saving' })
+    const toSave = touchCV(current, laterTimestamp(clock.now(), latest?.updatedAt ?? storedUpdatedAt))
     try {
       const result = await repository.saveIfUnchanged(toSave, latest?.updatedAt ?? storedUpdatedAt)
       if (result === 'changed') {
@@ -278,7 +310,10 @@ export function createEditorStore({
         return latest ? 'conflict' : 'unavailable'
       }
       // 'missing': the CV was deleted in another place; the user chose to keep this version.
-      if (result === 'missing') await repository.save(toSave)
+      if (result === 'missing' && (await repository.create(toSave)) === 'exists') {
+        setStatus({ kind: 'conflict' })
+        return 'conflict'
+      }
       inConflict = false
       markStored(current, toSave.updatedAt)
       statusAfterSave(current)
@@ -307,7 +342,7 @@ export function createEditorStore({
       closed = false
       unsubscribe?.()
       unsubscribe = changes.subscribe((notice) => {
-        if (notice.cvId === cvId) void onRemoteSave(notice.updatedAt)
+        if (notice.cvId === cvId) void onRemoteSave(notice)
       })
       // Recovered changes (or changes from before a reconnect) are saved as after an edit.
       if (store.state.cv !== storedCV && !inConflict && timer === null && !running) schedule()

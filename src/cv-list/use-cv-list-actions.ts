@@ -27,7 +27,7 @@ export type CVListActions = {
  */
 export function useCVListActions(reload: () => void): CVListActions {
   const { repository } = useStorageServices()
-  const { clock, newId, changes } = useSessionServices()
+  const { clock, newId, changes, pendingEdits } = useSessionServices()
   const announce = useAnnounce()
   const reportRemoval = useReportRemoval()
   const [problem, setProblem] = useState<string | null>(null)
@@ -86,19 +86,20 @@ export function useCVListActions(reload: () => void): CVListActions {
     async (cv: CV, index: number, onRestored: () => void = () => undefined) => {
       setProblem(null)
       try {
-        const removed = await deleteStoredCV(repository, cv.id)
+        const removed = await deleteStoredCV({ repository, pendingEdits }, cv.id)
         // Already deleted in another tab: the list only needs to read again.
         if (!removed) {
           reload()
           return true
         }
-        published(removed)
+        changes.publish({ cvId: removed.id, updatedAt: removed.updatedAt, deleted: true })
         reportRemoval(
           afterRestore(
             {
               noun: 'CV',
               index,
               // Insert only: a restore must never replace a CV that now has this id.
+              // It restores the stored CV; unsaved changes of its editors were deleted with it.
               restore: async () => {
                 const result = await repository.create(removed)
                 if (result !== 'created') return false
@@ -115,7 +116,7 @@ export function useCVListActions(reload: () => void): CVListActions {
         return false
       }
     },
-    [repository, published, reportRemoval, reload, fail],
+    [repository, pendingEdits, changes, published, reportRemoval, reload, fail],
   )
 
   return { rename, duplicate, remove, problem }

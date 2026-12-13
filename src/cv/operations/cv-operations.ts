@@ -27,8 +27,31 @@ export function touchCV(cv: CV, now: string): CV {
   return patch(cv, { updatedAt: now })
 }
 
+/**
+ * A timestamp after `previous`: `now`, or `previous` + 1 ms when the clock is
+ * not later. Each save gives the stored CV a new `updatedAt` with it, so a
+ * compare-and-save on `updatedAt` always sees the change.
+ */
+export function laterTimestamp(now: string, previous: string): string {
+  if (now > previous) return now
+  const previousMs = Date.parse(previous)
+  return Number.isNaN(previousMs) ? now : new Date(previousMs + 1).toISOString()
+}
+
 export function markBackedUp(cv: CV, now: string): CV {
   return patch(cv, { lastBackupAt: now })
+}
+
+/**
+ * The rule for the fields that a writer stores without a new `updatedAt`
+ * (today only the backup time): a save never sets them back. Returns `cv`
+ * with the later backup time of the two. A repository applies it in its
+ * compare-and-save, against the record it replaces.
+ */
+export function keepLaterBackupTime(cv: CV, stored: CV): CV {
+  const storedTime = stored.lastBackupAt
+  if (storedTime === null || (cv.lastBackupAt !== null && cv.lastBackupAt >= storedTime)) return cv
+  return markBackedUp(cv, storedTime)
 }
 
 export type DuplicateCVOptions = {

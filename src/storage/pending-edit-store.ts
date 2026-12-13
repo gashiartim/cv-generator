@@ -11,41 +11,71 @@ export type PendingEdit = {
   cv: CV
   /** The `updatedAt` of the stored CV that these changes start from. */
   baseUpdatedAt: string
-  /** The editor session that wrote it (only that session, or one that recovered it, removes it). */
+  /** The editor session that wrote it. Each session has its own pending edit. */
   writer: string
 }
 
+/** A pending edit as stored: `revision` changes with each write, `writtenAt` orders them. */
+export type StoredPendingEdit = PendingEdit & {
+  revision: string
+  writtenAt: string
+}
+
 /**
- * The pending edits, one per CV. Synchronous, so a write in a `pagehide`
- * handler is done before the page goes away. Never throws.
+ * The pending edits: at most one per CV and editor session, so no session
+ * replaces or removes the unsaved changes of another session. Synchronous,
+ * so a write in a `pagehide` handler is done before the page goes away.
+ * Never throws.
  */
 export interface PendingEditStore {
-  /** The pending edit of the CV, or null (none, or not readable). */
-  read(cvId: string): PendingEdit | null
-  /** Returns false when it cannot be stored (for example the storage quota is full, or site data is blocked). */
+  /** The readable pending edits of the CV, the most recently written first. */
+  list(cvId: string): StoredPendingEdit[]
+  /** Writes the pending edit of `writer` (it replaces only the earlier one of that writer). False when it cannot be stored (for example the storage quota is full, or site data is blocked). */
   write(edit: PendingEdit): boolean
-  /** Removes the pending edit of the CV, but only when one of `writers` wrote it. */
-  remove(cvId: string, writers: ReadonlySet<string>): void
+  /**
+   * Removes the pending edit of `writer`. With `revision`, only when it is
+   * still that revision: a live session may have written it again.
+   */
+  remove(cvId: string, writer: string, revision?: string): void
+  /** Removes all pending edits of the CV, also unreadable ones (the CV was deleted). */
+  discard(cvId: string): void
 }
 
 /** The part of the Web Storage API that the pending edits use. Pass `localStorage`. */
-export type PendingEditStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem'>
+export type PendingEditStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
 const KEY_PREFIX = 'craftcv:pending-edit:'
 
-export const pendingEditKey = (cvId: string) => `${KEY_PREFIX}${cvId}`
+/** The key prefix of all pending edits of one CV. The parts are encoded, so no CV id is the start of another. */
+const cvKeyPrefix = (cvId: string) => `${KEY_PREFIX}${encodeURIComponent(cvId)}:`
 
-type StoredRecord = { baseUpdatedAt?: unknown; writer?: unknown; cv?: unknown }
+const pendingEditKey = (cvId: string, writer: string) => `${cvKeyPrefix(cvId)}${encodeURIComponent(writer)}`
+
+type StoredRecord = { baseUpdatedAt?: unknown; writer?: unknown; revision?: unknown; writtenAt?: unknown; cv?: unknown }
 
 /**
  * Pending edits in a Web Storage (`localStorage` in the browser): it keeps
  * them when the tab closes, and the next tab can read them. The CV is read
- * with the stored-CV reader (`migrateCV`), so broken or newer data gives null.
+ * with the stored-CV reader (`migrateCV`), so broken or newer data is left out.
  */
 export function createPendingEditStore(storage: PendingEditStorage, context: StoredCVContext): PendingEditStore {
-  function readRecord(cvId: string): StoredRecord | null {
+  function keysOf(cvId: string): string[] {
+    const prefix = cvKeyPrefix(cvId)
+    const keys: string[] = []
     try {
-      const text = storage.getItem(pendingEditKey(cvId))
+      for (let index = 0; index < storage.length; index++) {
+        const key = storage.key(index)
+        if (key?.startsWith(prefix)) keys.push(key)
+      }
+    } catch {
+      // The storage is blocked: there is nothing to read.
+    }
+    return keys
+  }
+
+  function readRecord(key: string): StoredRecord | null {
+    try {
+      const text = storage.getItem(key)
       if (text === null) return null
       const record: unknown = JSON.parse(text)
       return typeof record === 'object' && record !== null ? (record as StoredRecord) : null
@@ -54,29 +84,47 @@ export function createPendingEditStore(storage: PendingEditStorage, context: Sto
     }
   }
 
+  function readEdit(cvId: string, key: string): StoredPendingEdit | null {
+    const record = readRecord(key)
+    if (!record) return null
+    const { baseUpdatedAt, writer, revision, writtenAt } = record
+    if (typeof baseUpdatedAt !== 'string' || typeof writer !== 'string') return null
+    if (typeof revision !== 'string' || typeof writtenAt !== 'string') return null
+    const cv = readStoredCV(cvId, record.cv, context)
+    return cv ? { cv, baseUpdatedAt, writer, revision, writtenAt } : null
+  }
+
+  function removeKey(key: string) {
+    try {
+      storage.removeItem(key)
+    } catch {
+      // The storage is blocked: nothing to remove.
+    }
+  }
+
   return {
-    read(cvId) {
-      const record = readRecord(cvId)
-      if (!record || typeof record.baseUpdatedAt !== 'string' || typeof record.writer !== 'string') return null
-      const cv = readStoredCV(cvId, record.cv, context)
-      return cv ? { cv, baseUpdatedAt: record.baseUpdatedAt, writer: record.writer } : null
+    list(cvId) {
+      return keysOf(cvId)
+        .map((key) => readEdit(cvId, key))
+        .filter((edit): edit is StoredPendingEdit => edit !== null)
+        .sort((a, b) => (a.writtenAt === b.writtenAt ? 0 : a.writtenAt > b.writtenAt ? -1 : 1))
     },
     write({ cv, baseUpdatedAt, writer }) {
       try {
-        storage.setItem(pendingEditKey(cv.id), JSON.stringify({ baseUpdatedAt, writer, cv }))
+        const record = { baseUpdatedAt, writer, revision: context.newId(), writtenAt: context.now(), cv }
+        storage.setItem(pendingEditKey(cv.id, writer), JSON.stringify(record))
         return true
       } catch {
         return false
       }
     },
-    remove(cvId, writers) {
-      const writer = readRecord(cvId)?.writer
-      if (typeof writer !== 'string' || !writers.has(writer)) return
-      try {
-        storage.removeItem(pendingEditKey(cvId))
-      } catch {
-        // The storage is blocked: nothing to remove.
-      }
+    remove(cvId, writer, revision) {
+      const key = pendingEditKey(cvId, writer)
+      if (revision !== undefined && readRecord(key)?.revision !== revision) return
+      removeKey(key)
+    },
+    discard(cvId) {
+      keysOf(cvId).forEach(removeKey)
     },
   }
 }
@@ -88,6 +136,10 @@ export function createMemoryPendingEditStorage(): PendingEditStorage & { readonl
     getItem: (key) => items.get(key) ?? null,
     setItem: (key, value) => void items.set(key, String(value)),
     removeItem: (key) => void items.delete(key),
+    key: (index) => Array.from(items.keys())[index] ?? null,
+    get length() {
+      return items.size
+    },
     get size() {
       return items.size
     },

@@ -1,4 +1,4 @@
-import type { CV } from '~/cv'
+import { keepLaterBackupTime, type CV } from '~/cv'
 import type { ConditionalSaveResult, CreateResult, CVRepository } from '~/storage/cv-repository'
 import { compareForList } from '~/storage/list-order'
 import { readStoredCV, type StoredCVContext } from '~/storage/stored-cv'
@@ -40,8 +40,8 @@ export class InMemoryCVRepository implements CVRepository {
   async saveIfUnchanged(cv: CV, expectedUpdatedAt: string): Promise<ConditionalSaveResult> {
     if (!this.records.has(cv.id)) return 'missing'
     const stored = readStoredCV(cv.id, this.records.get(cv.id), this.context)
-    if (stored?.updatedAt !== expectedUpdatedAt) return 'changed'
-    this.records.set(cv.id, structuredClone(cv))
+    if (!stored || stored.updatedAt !== expectedUpdatedAt) return 'changed'
+    this.records.set(cv.id, structuredClone(keepLaterBackupTime(cv, stored)))
     return 'saved'
   }
 

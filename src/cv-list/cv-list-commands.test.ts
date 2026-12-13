@@ -3,13 +3,12 @@ import { createCV, updateContactDetails, type CV } from '~/cv'
 import {
   deleteStoredCV,
   duplicateStoredCV,
-  laterTimestamp,
   renameStoredCV,
   storeNewCV,
 } from '~/cv-list/cv-list-commands'
 import { formatChangeDate } from '~/cv-list/format-change-date'
 import { sequentialIds } from '~/cv/testing/test-helpers'
-import { InMemoryCVRepository } from '~/storage'
+import { createMemoryPendingEditStorage, createPendingEditStore, InMemoryCVRepository } from '~/storage'
 
 const T1 = '2026-03-01T09:00:00.000Z'
 const T2 = '2026-03-02T09:00:00.000Z'
@@ -19,7 +18,8 @@ function setup() {
   const newId = sequentialIds('id')
   const repository = new InMemoryCVRepository({ context: { now: () => T1, newId, locale: 'en-GB' } })
   const make = (name: string, now = T1): CV => createCV({ now, newId, name, locale: 'en-GB' })
-  return { repository, newId, make }
+  const pendingEdits = createPendingEditStore(createMemoryPendingEditStorage(), { now: () => T1, newId, locale: 'en-GB' })
+  return { repository, pendingEdits, newId, make }
 }
 
 describe('renameStoredCV', () => {
@@ -107,11 +107,11 @@ describe('storeNewCV', () => {
 
 describe('deleteStoredCV', () => {
   it('removes the CV and returns it, so saving it again restores it with all its content', async () => {
-    const { repository, make } = setup()
+    const { repository, pendingEdits, make } = setup()
     const cv = updateContactDetails(make('Frontend'), { name: 'Jane' })
     await repository.save(cv)
 
-    const removed = await deleteStoredCV(repository, cv.id)
+    const removed = await deleteStoredCV({ repository, pendingEdits }, cv.id)
     expect(await repository.list()).toEqual([])
     expect(removed).toEqual(cv)
 
@@ -120,15 +120,44 @@ describe('deleteStoredCV', () => {
   })
 
   it('gives null for a CV that another tab already deleted', async () => {
-    const { repository } = setup()
-    expect(await deleteStoredCV(repository, 'gone')).toBeNull()
+    const { repository, pendingEdits } = setup()
+    expect(await deleteStoredCV({ repository, pendingEdits }, 'gone')).toBeNull()
   })
-})
 
-describe('laterTimestamp', () => {
-  it('gives now when it is later, else one millisecond after the previous time', () => {
-    expect(laterTimestamp(T2, T1)).toBe(T2)
-    expect(laterTimestamp(T1, T2)).toBe('2026-03-02T09:00:00.001Z')
+  it('removes the unsaved changes that editors of the CV wrote ahead, and no others', async () => {
+    const { repository, pendingEdits, make } = setup()
+    const cv = make('Frontend')
+    const other = make('Other')
+    await repository.save(cv)
+    await repository.save(other)
+    for (const writer of ['tab-a', 'tab-b']) {
+      pendingEdits.write({ cv: updateContactDetails(cv, { name: `Unsaved ${writer}` }), baseUpdatedAt: cv.updatedAt, writer })
+    }
+    pendingEdits.write({ cv: updateContactDetails(other, { name: 'Kept' }), baseUpdatedAt: other.updatedAt, writer: 'tab-a' })
+
+    await deleteStoredCV({ repository, pendingEdits }, cv.id)
+
+    expect(pendingEdits.list(cv.id)).toEqual([])
+    expect(pendingEdits.list(other.id)).toHaveLength(1)
+  })
+
+  it('removes them also when another tab deleted the CV first', async () => {
+    const { repository, pendingEdits, make } = setup()
+    const cv = make('Frontend')
+    pendingEdits.write({ cv, baseUpdatedAt: cv.updatedAt, writer: 'tab-a' })
+
+    expect(await deleteStoredCV({ repository, pendingEdits }, cv.id)).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
+  })
+
+  it('keeps them when the delete fails', async () => {
+    const { pendingEdits, make } = setup()
+    const cv = make('Frontend')
+    pendingEdits.write({ cv, baseUpdatedAt: cv.updatedAt, writer: 'tab-a' })
+    const failing = { delete: () => Promise.reject(new Error('blocked')) }
+
+    await expect(deleteStoredCV({ repository: failing, pendingEdits }, cv.id)).rejects.toThrow('blocked')
+    expect(pendingEdits.list(cv.id)).toHaveLength(1)
   })
 })
 

@@ -48,6 +48,7 @@ export {
   type TemplateId,
 } from '~/cv/model/style-options'
 export { defaultPaperSize, PAPER_SIZES, type PaperSize } from '~/cv/model/paper-size'
+export { hasSameContent } from '~/cv/model/same-content'
 
 // Sections
 export {
@@ -75,6 +76,8 @@ export {
 // Change functions
 export {
   duplicateCV,
+  keepLaterBackupTime,
+  laterTimestamp,
   markBackedUp,
   renameCV,
   setPaperSize,

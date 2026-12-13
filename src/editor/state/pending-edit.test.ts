@@ -12,7 +12,6 @@ import {
   createMemoryPendingEditStorage,
   createPendingEditStore,
   InMemoryCVRepository,
-  pendingEditKey,
   type PendingEditStorage,
 } from '~/storage'
 
@@ -33,7 +32,7 @@ const rename = (name: string) => (cv: CV) => updateContactDetails(cv, { name })
 function pageGoneRepository(repository: InMemoryCVRepository): EditorRepository {
   return {
     get: (id) => repository.get(id),
-    save: (cv) => repository.save(cv),
+    create: (cv) => repository.create(cv),
     saveIfUnchanged: () => new Promise(() => undefined),
   }
 }
@@ -98,7 +97,7 @@ describe('recoverEdit (the compare rules of a save)', () => {
 
 describe('unsaved changes when the page goes away', () => {
   it('an edit, then hide, then the page is gone before the save settles: the next open has the edit and saves it', async () => {
-    const { openPage, repository, cv, storage } = await world()
+    const { openPage, repository, cv, pendingEdits } = await world()
     const first = await openPage(pageGoneRepository(repository))
     act(() => void first.store().edit(rename('Typed just before close')))
     await vi.advanceTimersByTimeAsync(100)
@@ -113,20 +112,20 @@ describe('unsaved changes when the page goes away', () => {
     await act(async () => void (await vi.advanceTimersByTimeAsync(DELAY)))
     expect((await repository.get(cv.id))?.contactDetails.name).toBe('Typed just before close')
     expect(next.store().state.get().saveStatus).toEqual({ kind: 'saved' })
-    expect(storage.getItem(pendingEditKey(cv.id))).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
   })
 
   it('removes the pending edit after the save of the hide is stored (the page stayed)', async () => {
-    const { openPage, cv, storage } = await world()
+    const { openPage, cv, pendingEdits } = await world()
     const page = await openPage()
     act(() => void page.store().edit(rename('Jane')))
     page.hide()
-    expect(storage.getItem(pendingEditKey(cv.id))).not.toBeNull()
+    expect(pendingEdits.list(cv.id)).toHaveLength(1)
 
     await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
 
     expect(page.store().state.get().saveStatus).toEqual({ kind: 'saved' })
-    expect(storage.getItem(pendingEditKey(cv.id))).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
   })
 
   it('writes nothing ahead when there are no unsaved changes', async () => {
@@ -137,7 +136,7 @@ describe('unsaved changes when the page goes away', () => {
   })
 
   it('a recovered edit never overwrites a newer stored CV: it opens as a conflict', async () => {
-    const { openPage, repository, cv, storage } = await world()
+    const { openPage, repository, cv, pendingEdits } = await world()
     const first = await openPage(pageGoneRepository(repository))
     act(() => void first.store().edit(rename('From the closed page')))
     first.hide()
@@ -155,11 +154,11 @@ describe('unsaved changes when the page goes away', () => {
     await act(async () => void (await next.store().resolveConflict('use-saved')))
     expect(await repository.get(cv.id)).toEqual(newer)
     expect(next.store().state.get().cv.contactDetails.name).toBe('Newer in another tab')
-    expect(storage.getItem(pendingEditKey(cv.id))).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
   })
 
   it('"Keep my version" of a recovered conflict stores it and removes the pending edit', async () => {
-    const { openPage, repository, cv, storage } = await world()
+    const { openPage, repository, cv, pendingEdits } = await world()
     const first = await openPage(pageGoneRepository(repository))
     act(() => void first.store().edit(rename('Mine')))
     first.hide()
@@ -169,18 +168,18 @@ describe('unsaved changes when the page goes away', () => {
     await act(async () => void expect(await next.store().resolveConflict('keep-mine')).toBe('kept-mine'))
 
     expect((await repository.get(cv.id))?.contactDetails.name).toBe('Mine')
-    expect(storage.getItem(pendingEditKey(cv.id))).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
   })
 
   it('removes a pending edit whose content is already stored (the save came through after the write-ahead)', async () => {
-    const { openPage, repository, cv, storage, pendingEdits } = await world()
+    const { openPage, repository, cv, pendingEdits } = await world()
     const stored = (await repository.get(cv.id))!
     pendingEdits.write({ cv: stored, baseUpdatedAt: '2025-01-01T00:00:00.000Z', writer: 'old-page' })
 
     const next = await openPage()
 
     expect(next.store().state.get().saveStatus).toEqual({ kind: 'saved' })
-    expect(storage.getItem(pendingEditKey(cv.id))).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
   })
 
   it('when the storage is full, the hide still saves and the editor keeps working', async () => {
@@ -204,18 +203,114 @@ describe('unsaved changes when the page goes away', () => {
   })
 })
 
+describe('several sessions of one CV (one pending edit per session)', () => {
+  it('two tabs: the save of one tab never removes the unsaved changes that the other tab wrote ahead', async () => {
+    const { openPage, cv, pendingEdits } = await world()
+    const tabA = await openPage()
+    const tabB = await openPage()
+    act(() => void tabB.store().edit(rename('B in a conflict')))
+    act(() => void tabA.store().edit(rename('A')))
+    await act(async () => void (await tabA.store().flush()))
+    expect(tabB.store().state.get().saveStatus).toEqual({ kind: 'conflict' })
+    tabB.hide()
+
+    act(() => void tabA.store().edit(rename('A again')))
+    tabA.hide()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    expect(tabA.store().state.get().saveStatus).toEqual({ kind: 'saved' })
+    // Tab B is discarded by the browser: no event, no cleanup.
+
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['B in a conflict'])
+    const next = await openPage()
+    expect(next.store().state.get().saveStatus).toEqual({ kind: 'conflict' })
+    expect(next.store().state.get().cv.contactDetails.name).toBe('B in a conflict')
+  })
+
+  it('three tabs: each unsaved edit is recovered in turn, the newest first, and removed only after the user chose', async () => {
+    const { openPage, repository, cv, pendingEdits } = await world()
+    const tabA = await openPage()
+    const tabB = await openPage()
+    const tabC = await openPage()
+    act(() => void tabB.store().edit(rename('B')))
+    act(() => void tabC.store().edit(rename('C')))
+    act(() => void tabA.store().edit(rename('A')))
+    await act(async () => void (await tabA.store().flush()))
+    tabB.hide()
+    tabC.hide()
+    // Tabs B and C are discarded; tab A is closed.
+    tabA.close()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+    expect(pendingEdits.list(cv.id)).toHaveLength(2)
+
+    const first = await openPage()
+    expect(first.store().state.get().cv.contactDetails.name).toBe('C')
+    await act(async () => void expect(await first.store().resolveConflict('keep-mine')).toBe('kept-mine'))
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('C')
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['B'])
+    first.close()
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+
+    const second = await openPage()
+    expect(second.store().state.get().saveStatus).toEqual({ kind: 'conflict' })
+    expect(second.store().state.get().cv.contactDetails.name).toBe('B')
+    await act(async () => void (await second.store().resolveConflict('use-saved')))
+    expect(pendingEdits.list(cv.id)).toEqual([])
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('C')
+  })
+})
+
 describe('createPendingEditJournal', () => {
+  const cv = createCV({ now: CREATED, locale: 'en-GB', newId: sequentialIds('j') })
+
+  function journals() {
+    const pendingEdits = createPendingEditStore(createMemoryPendingEditStorage(), context)
+    const journal = (writer: string) => createPendingEditJournal({ pendingEdits, cvId: cv.id, writer })
+    return { pendingEdits, journal }
+  }
+
   it('does not remove the pending edit that another tab wrote', () => {
-    const storage = createMemoryPendingEditStorage()
-    const pendingEdits = createPendingEditStore(storage, context)
-    const cv = createCV({ now: CREATED, locale: 'en-GB', newId: sequentialIds('j') })
-    const tabA = createPendingEditJournal({ pendingEdits, cvId: cv.id, writer: 'tab-a' })
-    const tabB = createPendingEditJournal({ pendingEdits, cvId: cv.id, writer: 'tab-b' })
+    const { pendingEdits, journal } = journals()
+    const tabA = journal('tab-a')
+    const tabB = journal('tab-b')
 
     tabA.keep({ cv: rename('A')(cv), baseUpdatedAt: cv.updatedAt })
     tabB.keep({ cv: rename('B')(cv), baseUpdatedAt: cv.updatedAt })
     tabA.release()
 
-    expect(pendingEdits.read(cv.id)?.cv.contactDetails.name).toBe('B')
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['B'])
+  })
+
+  it('a later write of one tab does not replace the pending edit of another tab', () => {
+    const { pendingEdits, journal } = journals()
+    const tabA = journal('tab-a')
+    const tabB = journal('tab-b')
+
+    tabB.keep({ cv: rename('B edit')(cv), baseUpdatedAt: cv.updatedAt })
+    tabA.keep({ cv: rename('A edit')(cv), baseUpdatedAt: cv.updatedAt })
+    tabA.release()
+
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['B edit'])
+  })
+
+  it('a session that recovered the edit of a live tab does not remove it after that tab wrote it again', () => {
+    const { pendingEdits, journal } = journals()
+    const live = journal('live')
+    live.keep({ cv: rename('First')(cv), baseUpdatedAt: cv.updatedAt })
+    const recovering = journal('recovering')
+    expect(recovering.recover(cv)?.cv.contactDetails.name).toBe('First')
+
+    live.keep({ cv: rename('Second')(cv), baseUpdatedAt: cv.updatedAt })
+    recovering.release()
+
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['Second'])
+  })
+
+  it('recover removes the pending edits whose content is already stored', () => {
+    const { pendingEdits, journal } = journals()
+    journal('old-1').keep({ cv, baseUpdatedAt: '2025-01-01T00:00:00.000Z' })
+    journal('old-2').keep({ cv: rename('Unsaved')(cv), baseUpdatedAt: cv.updatedAt })
+
+    expect(journal('next').recover(cv)).toEqual({ cv: rename('Unsaved')(cv), conflict: false })
+    expect(pendingEdits.list(cv.id).map((edit) => edit.writer)).toEqual(['old-2'])
   })
 })

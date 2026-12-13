@@ -146,7 +146,7 @@ describe('an editor that closes and opens again (scenario B)', () => {
     const releases: Array<() => void> = []
     const wrapped: EditorRepository = {
       get: (id) => repository.get(id),
-      save: (cv) => repository.save(cv),
+      create: (cv) => repository.create(cv),
       saveIfUnchanged: (cv, expected) =>
         new Promise((resolve) => releases.push(() => void repository.saveIfUnchanged(cv, expected).then(resolve))),
     }
@@ -262,7 +262,8 @@ describe('the other version cannot be opened here (deleted, or written by a newe
 
   it('"Use the other version" of a deleted CV does not bring it back', async () => {
     const { store, repository } = await conflictWith(() => [])
-    expect(store.state.get().saveStatus).toEqual({ kind: 'conflict' })
+    // The save finds no stored CV: the other version cannot be opened here.
+    expect(store.state.get().saveStatus).toEqual({ kind: 'unavailable' })
 
     expect(await store.resolveConflict('use-saved')).toBe('unavailable')
     await vi.advanceTimersByTimeAsync(DELAY * 2)

@@ -1,4 +1,4 @@
-import type { CV } from '~/cv'
+import type { CV } from '~/cv/model/cv'
 
 function content(cv: CV): string {
   const { updatedAt: _updatedAt, lastBackupAt: _lastBackupAt, ...rest } = cv
@@ -7,8 +7,8 @@ function content(cv: CV): string {
 
 /**
  * True when two versions of a CV have the same content: everything except
- * `updatedAt` and `lastBackupAt`. The editor uses it to check that the stored
- * CV is the one on the screen before it stores the backup time.
+ * `updatedAt` and `lastBackupAt`. For example: is the stored CV the one on
+ * the screen, or did a save of an earlier page already store these changes.
  */
 export function hasSameContent(a: CV, b: CV): boolean {
   return a === b || content(a) === content(b)

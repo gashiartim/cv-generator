@@ -1,6 +1,5 @@
-import { hasSameContent } from '~/backup'
-import type { CV } from '~/cv'
-import type { PendingEdit, PendingEditStore } from '~/storage'
+import { hasSameContent, type CV } from '~/cv'
+import type { PendingEdit, PendingEditStore, StoredPendingEdit } from '~/storage'
 
 /** The changes of this session that are not stored: the CV and the stored `updatedAt` they start from. */
 export type UnsavedEdit = Pick<PendingEdit, 'cv' | 'baseUpdatedAt'>
@@ -27,11 +26,18 @@ export function recoverEdit(stored: CV, pending: PendingEdit | null): RecoveredE
 }
 
 export interface PendingEditJournal {
-  /** Reads the pending edit of the CV. An edit that is no longer needed is removed. */
+  /**
+   * Recovers the most recently written pending edit of the CV that is not
+   * stored yet (other ones stay for the next editor). Pending edits whose
+   * content is already stored are removed.
+   */
   recover(stored: CV): RecoveredEdit | null
   /** Writes the unsaved changes ahead (synchronous). False when the storage refuses them; the editor goes on. */
   keep(edit: UnsavedEdit): boolean
-  /** The session has no unsaved changes: removes the pending edit that it wrote or recovered. */
+  /**
+   * The session has no unsaved changes: removes its own pending edit, and the
+   * one it recovered when that one was not written again since then.
+   */
   release(): void
 }
 
@@ -45,23 +51,29 @@ export type PendingEditJournalOptions = {
 /**
  * The write-ahead of one editor session: `keep` when the page is hidden (the
  * async save can be stopped by the unload), `release` after the changes are
- * stored, `recover` when the editor opens.
+ * stored, `recover` when the editor opens. A session writes and removes only
+ * its own pending edit (one per session), so it never destroys the unsaved
+ * changes of another session.
  */
 export function createPendingEditJournal({ pendingEdits, cvId, writer }: PendingEditJournalOptions): PendingEditJournal {
-  const writers = new Set([writer])
   /** True while this session may have a pending edit in the store. */
   let holds = false
+  /** The pending edit of an earlier session that this session opened with. */
+  let recovered: StoredPendingEdit | null = null
 
   return {
     recover(stored) {
-      const pending = pendingEdits.read(cvId)
-      if (!pending) return null
-      // This session now owns it: its save removes it.
-      writers.add(pending.writer)
-      holds = true
-      const recovered = recoverEdit(stored, pending)
-      if (!recovered) this.release()
-      return recovered
+      let chosen: RecoveredEdit | null = null
+      for (const pending of pendingEdits.list(cvId)) {
+        const edit = recoverEdit(stored, pending)
+        // Already stored: nothing to recover.
+        if (!edit) pendingEdits.remove(cvId, pending.writer, pending.revision)
+        else if (!chosen) {
+          chosen = edit
+          recovered = pending
+        }
+      }
+      return chosen
     },
     keep(edit) {
       const kept = pendingEdits.write({ ...edit, writer })
@@ -69,9 +81,10 @@ export function createPendingEditJournal({ pendingEdits, cvId, writer }: Pending
       return kept
     },
     release() {
-      if (!holds) return
+      if (holds) pendingEdits.remove(cvId, writer)
       holds = false
-      pendingEdits.remove(cvId, writers)
+      if (recovered) pendingEdits.remove(cvId, recovered.writer, recovered.revision)
+      recovered = null
     },
   }
 }

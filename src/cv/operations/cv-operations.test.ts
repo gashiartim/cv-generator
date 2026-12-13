@@ -10,6 +10,8 @@ import {
   touchCV,
   updateStyleOptions,
   createId,
+  laterTimestamp,
+  keepLaterBackupTime,
 } from '~/cv'
 import { allIds, blankCV, deepFreeze, LATER, sectionOfType, withoutIds } from '~/cv/testing/test-helpers'
 
@@ -67,5 +69,37 @@ describe('duplicateCV', () => {
 
     expect(copy).toMatchObject({ name: 'My CV (copy)', createdAt: LATER, updatedAt: LATER, lastBackupAt: null })
     expect(duplicateCV(filledCV(), { newId: createId, now: LATER, name: 'Other' }).name).toBe('Other')
+  })
+})
+
+describe('laterTimestamp', () => {
+  it('gives now when it is later, else one millisecond after the previous time', () => {
+    expect(laterTimestamp('2026-03-02T09:00:00.000Z', '2026-03-01T09:00:00.000Z')).toBe('2026-03-02T09:00:00.000Z')
+    expect(laterTimestamp('2026-03-01T09:00:00.000Z', '2026-03-02T09:00:00.000Z')).toBe('2026-03-02T09:00:00.001Z')
+    expect(laterTimestamp('2026-03-02T09:00:00.000Z', '2026-03-02T09:00:00.000Z')).toBe('2026-03-02T09:00:00.001Z')
+  })
+
+  it('gives now when the previous time does not parse', () => {
+    expect(laterTimestamp('2026-03-01T09:00:00.000Z', 'not a time')).toBe('2026-03-01T09:00:00.000Z')
+  })
+})
+
+describe('keepLaterBackupTime (the backup time of a stored CV never goes back)', () => {
+  const cv = deepFreeze(blankCV())
+  const backedUp = (time: string | null) => ({ ...cv, lastBackupAt: time })
+
+  it.each([
+    ['no backup time on both', null, null, null],
+    ['only the stored CV has one', null, '2026-03-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'],
+    ['the stored one is later', '2026-02-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z'],
+    ['the new one is later', '2026-04-01T00:00:00.000Z', '2026-03-01T00:00:00.000Z', '2026-04-01T00:00:00.000Z'],
+    ['only the new CV has one', '2026-04-01T00:00:00.000Z', null, '2026-04-01T00:00:00.000Z'],
+  ])('%s', (_name, next, stored, expected) => {
+    expect(keepLaterBackupTime(backedUp(next), backedUp(stored)).lastBackupAt).toBe(expected)
+  })
+
+  it('returns the same CV when it has the later time', () => {
+    const next = backedUp('2026-04-01T00:00:00.000Z')
+    expect(keepLaterBackupTime(next, backedUp(null))).toBe(next)
   })
 })

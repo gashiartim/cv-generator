@@ -47,10 +47,10 @@ export {
 export {
   createMemoryPendingEditStorage,
   createPendingEditStore,
-  pendingEditKey,
   type PendingEdit,
   type PendingEditStorage,
   type PendingEditStore,
+  type StoredPendingEdit,
 } from '~/storage/pending-edit-store'
 
 // The browser edge

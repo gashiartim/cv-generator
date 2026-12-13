@@ -12,6 +12,15 @@ describe('editor module boundary', () => {
     expect(offenders(files, staticFrom('~/app/(?!app-services[\'"])'))).toEqual([])
   })
 
+  it('does not import the CV list module', () => {
+    expect(offenders(files, staticFrom('~/cv-list[\'"/]'))).toEqual([])
+  })
+
+  it('does not import the Backup module, except the backup button of the header (it moves to the app edge)', () => {
+    const backupButton = 'editor/shell/EditorBackupButton.tsx'
+    expect(offenders(files, staticFrom('~/backup[\'"/]'), (file) => file === backupButton)).toEqual([])
+  })
+
   it('uses no global for lifecycle, storage, channels, timers or the clock (they come from the services)', () => {
     const globals =
       /\b(window\.addEventListener|document\.addEventListener|BroadcastChannel|setTimeout|setInterval|Date\.now|localStorage|indexedDB|navigator\.storage)\b|new Date\(\)/

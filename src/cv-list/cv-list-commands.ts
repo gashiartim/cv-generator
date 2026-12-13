@@ -1,17 +1,10 @@
-import { duplicateCV, renameCV, touchCV, type CV, type IdFactory } from '~/cv'
-import type { CVConditionalWriter, CVCreator, CVWriter } from '~/storage'
+import { duplicateCV, laterTimestamp, renameCV, touchCV, type CV, type IdFactory } from '~/cv'
+import type { CVConditionalWriter, CVCreator, CVWriter, PendingEditStore } from '~/storage'
 
 /**
  * The changes that the CV list makes to saved CVs. Each one takes the
  * smallest repository interface it needs. No React.
  */
-
-/** A timestamp after `previous`, so a change always gives the CV a new `updatedAt`. */
-export function laterTimestamp(now: string, previous: string): string {
-  if (now > previous) return now
-  const previousMs = Date.parse(previous)
-  return Number.isNaN(previousMs) ? now : new Date(previousMs + 1).toISOString()
-}
 
 /** Stores a new CV (insert only). Rejects when its id is taken, so nothing is overwritten. */
 export async function storeNewCV(repository: CVCreator, cv: CV): Promise<CV> {
@@ -55,7 +48,19 @@ export async function duplicateStoredCV(
   return storeNewCV(repository, duplicateCV(cv, { now, newId }))
 }
 
-/** Removes the CV. Returns the removed CV (to save it again for an undo), or null when it was already gone. */
-export function deleteStoredCV(repository: Pick<CVWriter, 'delete'>, cvId: string): Promise<CV | null> {
-  return repository.delete(cvId)
+export type DeleteCVStorage = {
+  repository: Pick<CVWriter, 'delete'>
+  /** The unsaved changes that editors of the CV wrote ahead. */
+  pendingEdits: Pick<PendingEditStore, 'discard'>
+}
+
+/**
+ * Removes the CV, and after that the unsaved changes that its editors wrote
+ * ahead (no deleted content stays in the browser). Returns the removed CV (to
+ * store it again for an undo), or null when it was already gone.
+ */
+export async function deleteStoredCV({ repository, pendingEdits }: DeleteCVStorage, cvId: string): Promise<CV | null> {
+  const removed = await repository.delete(cvId)
+  pendingEdits.discard(cvId)
+  return removed
 }

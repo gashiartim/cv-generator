@@ -41,7 +41,9 @@ export type CreateResult = 'created' | 'exists'
 /**
  * Compare-and-save: replaces the stored CV only when it still has the
  * expected `updatedAt`, so a change that another tab saved in between is not
- * overwritten. The check and the write are one step (one transaction).
+ * overwritten. The check and the write are one step (one transaction). A
+ * field that a writer stores without a new `updatedAt` never goes back: the
+ * save keeps the later backup time (`keepLaterBackupTime` of `~/cv`).
  */
 export interface CVConditionalWriter {
   saveIfUnchanged(cv: CV, expectedUpdatedAt: string): Promise<ConditionalSaveResult>

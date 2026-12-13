@@ -29,6 +29,8 @@ export type CVChangeNotice = {
   cvId: string
   /** The `updatedAt` of the saved CV. */
   updatedAt: string
+  /** The CV was deleted (`updatedAt` is then the one of the deleted CV). */
+  deleted?: true
 }
 
 /**

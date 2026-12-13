@@ -17,7 +17,6 @@ import {
   chooseImportedCV,
   createBackupFile,
   exportBackup,
-  hasSameContent,
   importBackupFiles,
   importFailureMessage,
   importSummaryText,
@@ -301,10 +300,3 @@ describe('the backup reminder', () => {
   })
 })
 
-describe('hasSameContent', () => {
-  it('ignores updatedAt and lastBackupAt only', () => {
-    const cv = fullCV()
-    expect(hasSameContent(cv, { ...cv, updatedAt: EXPORT_TIME, lastBackupAt: EXPORT_TIME })).toBe(true)
-    expect(hasSameContent(cv, { ...cv, name: 'Other' })).toBe(false)
-  })
-})

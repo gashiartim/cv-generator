@@ -1,4 +1,4 @@
-import type { CV } from '~/cv'
+import { keepLaterBackupTime, type CV } from '~/cv'
 import type { ConditionalSaveResult, CreateResult, CVRepository } from '~/storage/cv-repository'
 import { CV_STORE } from '~/storage/indexeddb/cv-database'
 import { compareForList } from '~/storage/list-order'
@@ -67,11 +67,12 @@ export class IndexedDBCVRepository implements CVRepository {
       request.onsuccess = () => {
         const raw: unknown = request.result
         if (raw === undefined) return
-        if (readStoredCV(cv.id, raw, this.context)?.updatedAt !== expectedUpdatedAt) {
+        const stored = readStoredCV(cv.id, raw, this.context)
+        if (!stored || stored.updatedAt !== expectedUpdatedAt) {
           result = 'changed'
           return
         }
-        store.put(cv)
+        store.put(keepLaterBackupTime(cv, stored))
         result = 'saved'
       }
     })

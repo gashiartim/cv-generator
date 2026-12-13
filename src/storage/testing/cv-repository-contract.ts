@@ -61,6 +61,16 @@ export function describeCVRepositoryContract(name: string, makeRepository: MakeR
       expect(await repository.list()).toEqual([])
     })
 
+    it('compare-and-save: keeps a later backup time of the stored CV (an export does not change updatedAt)', async () => {
+      const repository = await makeRepository()
+      const cv = exampleCV({ updatedAt: '2026-01-01T00:00:00.000Z' })
+      await repository.save({ ...cv, lastBackupAt: '2026-01-05T00:00:00.000Z' })
+      const next = { ...cv, name: 'Next', updatedAt: '2026-01-06T00:00:00.000Z' }
+
+      expect(await repository.saveIfUnchanged(next, cv.updatedAt)).toBe('saved')
+      expect(await repository.get(cv.id)).toEqual({ ...next, lastBackupAt: '2026-01-05T00:00:00.000Z' })
+    })
+
     it('compare-and-save: never overwrites an unreadable record', async () => {
       const cv = exampleCV()
       const repository = await makeRepository([[cv.id, { id: cv.id, schemaVersion: CURRENT_SCHEMA_VERSION + 1 }]])

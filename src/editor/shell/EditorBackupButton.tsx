@@ -1,7 +1,8 @@
 import { FileDown } from 'lucide-react'
 import { useRef } from 'react'
 import { useStorageServices } from '~/app/app-services'
-import { hasSameContent, useExportBackup } from '~/backup'
+import { useExportBackup } from '~/backup'
+import { hasSameContent } from '~/cv'
 import { useCVSelector, useFlushSave } from '~/editor/state/editor-store-context'
 import { secondaryButtonClass } from '~/ui/styles'
 

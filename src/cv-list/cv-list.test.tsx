@@ -108,9 +108,12 @@ describe('the CV list', () => {
       ['A', '2026-01-01T10:00:00.000Z'],
       ['B', '2026-02-01T10:00:00.000Z'],
     ])
+    services.pendingEdits.write({ cv: stored[1]!, baseUpdatedAt: stored[1]!.updatedAt, writer: 'closed-editor' })
     fireEvent.click(screen.getByRole('button', { name: 'Delete B' }))
     await settle()
     expect(cardNames()).toEqual(['A'])
+    // The unsaved changes of its editors are deleted with the CV.
+    expect(services.pendingEdits.list(stored[1]!.id)).toEqual([])
     expect(document.activeElement).toBe(screen.getByRole('link', { name: 'A' }))
     expect(removals).toHaveLength(1)
     expect(removals[0]).toMatchObject({ noun: 'CV', index: 0 })
