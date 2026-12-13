@@ -8,11 +8,11 @@ export const emptyListActionSelector = '[data-empty-list-action] a'
 /** The CV list with no CV: one clear action, to the start screen. */
 export function EmptyCVList({ NewCVLink }: { NewCVLink: ScreenLinkComponent }) {
   return (
-    <div className="flex flex-col items-center gap-4 rounded-2xl border border-dashed border-slate-300 px-6 py-16 text-center dark:border-slate-700">
-      <FilePlus2 aria-hidden className="size-10 text-slate-500 dark:text-slate-400" />
+    <div className="flex flex-col items-center gap-4 rounded-2xl border-2 border-dashed border-field px-6 py-16 text-center">
+      <FilePlus2 aria-hidden className="size-10 text-ink-soft" />
       <div className="flex flex-col gap-1">
-        <h2 className="text-lg font-semibold text-slate-900 dark:text-white">No CVs yet</h2>
-        <p className="max-w-sm text-sm text-slate-600 dark:text-slate-300">
+        <h2 className="font-display text-2xl font-bold text-ink">No CVs yet</h2>
+        <p className="max-w-sm text-[0.9375rem] text-ink-soft">
           Start from a blank CV or from an example. Your CVs stay in this browser.
         </p>
       </div>

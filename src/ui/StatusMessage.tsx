@@ -18,10 +18,10 @@ export function StatusMessage({
         className="mx-auto flex max-w-lg flex-col items-center gap-3 px-4 py-24 text-center"
       >
         {tone === 'loading' ? (
-          <Loader2 aria-hidden className="size-6 animate-spin text-slate-600 motion-reduce:animate-none dark:text-slate-300" />
+          <Loader2 aria-hidden className="size-6 animate-spin text-ink-soft motion-reduce:animate-none" />
         ) : null}
-        <h1 className="text-lg font-semibold text-slate-900 dark:text-white">{title}</h1>
-        {children ? <div className="text-sm text-slate-600 dark:text-slate-300">{children}</div> : null}
+        <h1 className="font-display text-2xl font-bold text-ink">{title}</h1>
+        {children ? <div className="text-[0.9375rem] text-ink-soft">{children}</div> : null}
       </div>
     </main>
   )

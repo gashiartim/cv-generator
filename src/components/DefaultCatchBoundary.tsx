@@ -6,6 +6,7 @@ import {
   useRouter,
 } from '@tanstack/react-router'
 import type { ErrorComponentProps } from '@tanstack/react-router'
+import { primaryButtonClass, secondaryButtonClass } from '~/ui/styles'
 
 export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   const router = useRouter()
@@ -18,34 +19,34 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
 
   return (
     <main className="min-w-0 flex-1 p-4 flex flex-col items-center justify-center gap-6">
-      <h1 className="text-lg font-semibold">Something went wrong</h1>
+      <h1 className="font-display text-2xl font-bold text-ink">Something went wrong</h1>
       <ErrorComponent error={error} />
       <div className="flex gap-2 items-center flex-wrap">
         <button
           onClick={() => {
             router.invalidate()
           }}
-          className={`px-2 py-1 bg-gray-600 dark:bg-gray-700 rounded-sm text-white uppercase font-extrabold`}
+          className={primaryButtonClass}
         >
-          Try Again
+          Try again
         </button>
         {isRoot ? (
           <Link
             to="/"
-            className={`px-2 py-1 bg-gray-600 dark:bg-gray-700 rounded-sm text-white uppercase font-extrabold`}
+            className={secondaryButtonClass}
           >
             Home
           </Link>
         ) : (
           <Link
             to="/"
-            className={`px-2 py-1 bg-gray-600 dark:bg-gray-700 rounded-sm text-white uppercase font-extrabold`}
+            className={secondaryButtonClass}
             onClick={(e) => {
               e.preventDefault()
               window.history.back()
             }}
           >
-            Go Back
+            Go back
           </Link>
         )}
       </div>

@@ -23,9 +23,9 @@ export function CVPreview({ document }: CVPreviewProps) {
 
   return (
     <section aria-label="Preview" className="flex flex-col gap-3">
-      <div className="flex items-center justify-between text-sm text-slate-600 dark:text-slate-300">
+      <div className="flex items-center justify-between text-sm text-ink-soft">
         <p aria-live="polite">{pages ? pageCountText(pages.pageCount) : 'Preparing preview…'}</p>
-        {updating && pages ? <p className="text-slate-600 dark:text-slate-400">Updating…</p> : null}
+        {updating && pages ? <p className="text-ink-soft">Updating…</p> : null}
       </div>
       <p id={descriptionId} className="sr-only">
         Each picture is one page of the CV as in the downloaded PDF. The text of the pages is in the form.
