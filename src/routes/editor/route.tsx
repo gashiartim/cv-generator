@@ -4,12 +4,13 @@ import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
 import { editorHeaderActions } from '~/composition'
 import { BackLinkProvider, HeaderActionsProvider } from '~/editor'
 import { focusRing } from '~/ui/styles'
+import { instanceSettings } from '~/utils/instance'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
 /** The editor routes. The browser services (storage, PDF, download) come from the app edge. */
 export const Route = createFileRoute('/editor')({
   head: () => ({
-    meta: [...generateSEO({ ...seoPresets.editor, url: '/editor' }), { name: 'robots', content: 'noindex' }],
+    meta: [...generateSEO(instanceSettings, { ...seoPresets.editor, url: '/editor' }), { name: 'robots', content: 'noindex' }],
   }),
   component: EditorLayout,
 })

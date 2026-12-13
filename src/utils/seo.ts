@@ -1,3 +1,5 @@
+import type { InstanceSettings } from '~/utils/instance-settings'
+
 export interface SEOOptions {
   title: string
   description?: string
@@ -13,23 +15,34 @@ export interface SEOOptions {
 }
 
 export const SITE_NAME = 'CraftCV'
-export const SITE_URL = 'https://craftcv.artimgashi.dev'
 
-export function generateSEO({
-  title,
-  description,
-  keywords,
-  image,
-  url,
-  type = 'website',
-  author = 'artimgashi.dev',
-  publishedAt,
-  modifiedAt,
-  robots = 'index, follow',
-  canonical,
-}: SEOOptions) {
-  const ogUrl = url ? `${SITE_URL}${url}` : SITE_URL
-  const ogImage = image ? `${SITE_URL}${image}` : undefined
+/** The settings of the instance that the SEO tags use. The route passes them in (`~/utils/instance`). */
+export type SEOSite = Pick<InstanceSettings, 'siteUrl' | 'author'>
+
+/** The absolute address of a path (`/…`) of the instance. */
+export function siteAddress(site: Pick<InstanceSettings, 'siteUrl'>, path: string): string {
+  return `${site.siteUrl}${path}`
+}
+
+/** The tags of one page. An author tag only when the instance has an author (or the page gives one). */
+export function generateSEO(
+  site: SEOSite,
+  {
+    title,
+    description,
+    keywords,
+    image,
+    url,
+    type = 'website',
+    author = site.author?.name,
+    publishedAt,
+    modifiedAt,
+    robots = 'index, follow',
+    canonical,
+  }: SEOOptions,
+) {
+  const ogUrl = siteAddress(site, url ?? '/')
+  const ogImage = image ? siteAddress(site, image) : undefined
 
   const meta = [
     // Basic
@@ -104,22 +117,23 @@ export const seoPresets = {
 }
 
 // JSON-LD structured data of the landing page. Only facts: no ratings, no counts.
-export function generateWebsiteSchema() {
+export function generateWebsiteSchema(site: Pick<InstanceSettings, 'siteUrl'>) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
     name: SITE_NAME,
-    url: SITE_URL,
+    url: siteAddress(site, '/'),
     description: seoPresets.home.description,
   }
 }
 
-export function generateSoftwareApplicationSchema(templateNames: readonly string[]) {
+/** The author field only when the instance has an author; its url only when it has one. */
+export function generateSoftwareApplicationSchema(site: SEOSite, templateNames: readonly string[]) {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebApplication',
     name: SITE_NAME,
-    url: SITE_URL,
+    url: siteAddress(site, '/'),
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Any (web browser)',
     offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
@@ -132,7 +146,7 @@ export function generateSoftwareApplicationSchema(templateNames: readonly string
       'Backup files (JSON) to export and import a CV',
       'No account; CV data stays in the browser',
     ],
-    author: { '@type': 'Person', name: 'Artim Gashi', url: 'https://www.artimgashi.dev' },
+    ...(site.author ? { author: { '@type': 'Person', ...site.author } } : {}),
   }
 }
 
