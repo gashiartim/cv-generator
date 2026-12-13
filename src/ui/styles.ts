@@ -1,39 +1,35 @@
 /**
- * The shared look of the editor controls (Tailwind classes), in the tokens of
- * the app: slate, rounded corners, dark mode with `dark:`.
- * Each text colour has a contrast of at least 4.5:1 on its background, and
- * each focus outline (blue-600 / blue-400) at least 3:1 (measured: 5.2:1 on
- * white, 7.0:1 on slate-900).
+ * The shared look of the app controls (Tailwind classes on the colour tokens
+ * of app.css: canvas, surface, tint, ink, ink-soft, rule, field, accent; dark
+ * mode is in the tokens). Each text colour has a contrast of at least 4.5:1 on
+ * its background, and the focus outline (the accent) at least 3:1 on each
+ * surface (measured, see app.css).
  */
 
-export const labelClass = 'text-sm font-medium text-slate-700 dark:text-slate-200'
+export const labelClass = 'text-sm font-medium text-ink'
 
-export const descriptionClass = 'text-xs text-slate-600 dark:text-slate-400'
+export const descriptionClass = 'text-xs text-ink-soft'
 
-export const focusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400'
+export const focusRing = 'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-accent'
 
 /**
  * A text field, select or other input. The border has a contrast of at least
- * 3:1 on the panel (WCAG 1.4.11: slate-500 is 4.8:1 on white and 3.1:1 on
- * slate-800); the focus is a solid 2 px outline, as on buttons. A disabled
- * field has a light border (WCAG exempts inactive controls).
+ * 3:1 on the panel (WCAG 1.4.11: the field token); the focus is a solid 2 px
+ * outline, as on buttons. A disabled field has a light border (WCAG exempts
+ * inactive controls).
  */
-export const inputBorderClass = 'border border-slate-500 disabled:border-slate-300 dark:disabled:border-slate-700'
+export const inputBorderClass = 'border border-field disabled:border-rule'
 
 export const inputClass = [
-  `block w-full min-h-10 rounded-lg ${inputBorderClass} bg-white px-3 py-2 text-sm text-slate-900`,
-  'placeholder:text-slate-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
-  'dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 dark:disabled:bg-slate-800',
-  'focus:border-blue-600 focus:outline-2 focus:-outline-offset-1 focus:outline-blue-600',
-  'dark:focus:border-blue-400 dark:focus:outline-blue-400',
+  `block w-full min-h-10 rounded-lg ${inputBorderClass} bg-surface px-3 py-2 text-sm text-ink`,
+  'placeholder:text-ink-soft disabled:cursor-not-allowed disabled:bg-tint disabled:text-ink-soft',
+  'focus:border-accent focus:outline-2 focus:-outline-offset-1 focus:outline-accent',
 ].join(' ')
 
 /** A square icon button: 36 × 36 CSS pixels (WCAG 2.2 target size). */
 export const iconButtonClass = [
-  'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-slate-600',
-  'hover:bg-slate-100 hover:text-slate-900 disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
-  'dark:text-slate-300 dark:hover:bg-slate-800 dark:hover:text-white',
+  'inline-flex size-9 shrink-0 items-center justify-center rounded-lg text-ink-soft',
+  'hover:bg-tint hover:text-ink disabled:cursor-not-allowed disabled:opacity-40 disabled:hover:bg-transparent',
   focusRing,
 ].join(' ')
 
@@ -43,16 +39,22 @@ export const dangerIconButtonClass = [
 ].join(' ')
 
 export const secondaryButtonClass = [
-  'inline-flex min-h-10 items-center gap-2 rounded-lg border border-slate-300 px-3 py-2 text-sm font-medium text-slate-800',
-  'hover:bg-slate-100 dark:border-slate-600 dark:text-slate-100 dark:hover:bg-slate-800',
+  'inline-flex min-h-10 items-center gap-2 rounded-full border border-rule bg-surface px-4 py-2 text-sm font-bold text-ink',
+  'hover:bg-tint',
   focusRing,
 ].join(' ')
 
 export const primaryButtonClass = [
-  'inline-flex min-h-10 items-center justify-center gap-2 rounded-lg bg-slate-900 px-4 py-2 text-sm font-semibold text-white shadow-sm',
-  'hover:bg-slate-800 disabled:cursor-wait disabled:opacity-70 dark:bg-white dark:text-slate-900 dark:hover:bg-slate-100',
+  'inline-flex min-h-10 items-center justify-center gap-2 rounded-full bg-accent px-4 py-2 text-sm font-bold text-accent-ink',
+  'hover:bg-accent/90 disabled:cursor-wait disabled:opacity-70',
   focusRing,
 ].join(' ')
+
+/** A page heading (h1) of an app screen, in the display typeface. */
+export const pageTitleClass = 'font-display text-[clamp(2rem,4vw,2.75rem)] leading-tight font-bold tracking-[-0.025em] text-ink'
+
+/** The line below a page heading. */
+export const pageSubtitleClass = 'text-[0.9375rem] text-ink-soft'
 
 export const visuallyHidden = 'sr-only'
 

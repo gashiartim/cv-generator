@@ -40,9 +40,9 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
   return (
     <article
       aria-labelledby={nameId}
-      className="flex h-full flex-col gap-3 rounded-xl border border-slate-200 bg-white p-3 shadow-sm transition-shadow hover:shadow-md dark:border-slate-700 dark:bg-slate-900"
+      className="flex h-full flex-col gap-3 rounded-2xl bg-surface p-3 shadow-sm ring-1 ring-rule transition-shadow duration-200 ease-[cubic-bezier(0.22,1,0.36,1)] hover:shadow-sheet motion-reduce:transition-none"
     >
-      <CVLink cvId={cv.id} tabIndex={-1} aria-hidden className="block rounded-sm bg-slate-100 p-3 dark:bg-slate-800">
+      <CVLink cvId={cv.id} tabIndex={-1} aria-hidden className="block rounded-xl bg-tint px-6 pt-6">
         {thumbnail}
       </CVLink>
       {renaming ? (
@@ -55,7 +55,7 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
       ) : (
         <div className="flex flex-wrap items-start gap-1">
           <div className="min-w-0 basis-full px-1">
-            <h2 id={nameId} data-cv-name={cv.id} className="font-semibold text-slate-900 dark:text-white">
+            <h2 id={nameId} data-cv-name={cv.id} className="font-display text-xl leading-snug font-bold text-ink">
               <CVLink
                 cvId={cv.id}
                 className={`block rounded-sm [overflow-wrap:anywhere] hover:underline hover:underline-offset-2 ${focusRing}`}
@@ -63,7 +63,7 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
                 {cv.name}
               </CVLink>
             </h2>
-            <p className="mt-0.5 text-xs text-slate-600 dark:text-slate-400">
+            <p className="mt-0.5 text-sm text-ink-soft">
               Changed <time dateTime={cv.updatedAt}>{changed}</time>
             </p>
           </div>

@@ -63,7 +63,7 @@ export function PageThumbnail({ cv, version, renderer, reader, queue, frameClass
     >
       <canvas ref={canvasRef} className={picture ? 'block h-full w-full' : 'hidden'} />
       {picture ? null : (
-        <div className="absolute inset-0 flex items-center justify-center text-slate-400">
+        <div className="absolute inset-0 flex items-center justify-center text-[#6b7584]">
           <FileText className={`size-8 ${failed ? '' : 'animate-pulse motion-reduce:animate-none'}`} />
         </div>
       )}

@@ -4,7 +4,7 @@ import { useCVList } from '~/cv-list/use-cv-list'
 import type { StartChoice } from '~/cv-list/start/start-choice'
 import { startChoices } from '~/cv-list/start/start-choices'
 import { useCreateCV } from '~/cv-list/start/use-create-cv'
-import { secondaryButtonClass } from '~/ui/styles'
+import { pageSubtitleClass, pageTitleClass, secondaryButtonClass } from '~/ui/styles'
 
 type StartScreenProps = {
   /** Called with the id of the new, stored CV (open it in the editor). */
@@ -24,7 +24,7 @@ export function StartScreen({ onCreated, CVListLink, moreChoices = NO_CHOICES }:
   const hasCVs = list.state.status === 'ready' && list.state.cvs.length > 0
 
   return (
-    <main className="mx-auto flex max-w-3xl flex-col gap-6 px-4 pt-8 pb-16">
+    <main className="mx-auto flex max-w-5xl flex-col gap-8 px-5 pt-8 pb-20 sm:px-6 md:pt-12">
       {hasCVs ? (
         <CVListLink className={`${secondaryButtonClass} self-start`}>
           <ArrowLeft aria-hidden className="size-4" />
@@ -32,8 +32,8 @@ export function StartScreen({ onCreated, CVListLink, moreChoices = NO_CHOICES }:
         </CVListLink>
       ) : null}
       <header>
-        <h1 className="text-2xl font-bold tracking-tight text-slate-900 dark:text-white">Start a new CV</h1>
-        <p className="mt-1 text-sm text-slate-600 dark:text-slate-300">
+        <h1 className={pageTitleClass}>Start a new CV</h1>
+        <p className={`mt-1 ${pageSubtitleClass}`}>
           Select how to start. You can change everything later. The CV stays in this browser.
         </p>
       </header>
@@ -42,7 +42,7 @@ export function StartScreen({ onCreated, CVListLink, moreChoices = NO_CHOICES }:
           The CV could not be made. Try again.
         </p>
       ) : null}
-      <ul className="grid gap-4 sm:grid-cols-2" aria-busy={busy}>
+      <ul className="grid gap-6 sm:grid-cols-2 lg:grid-cols-3" aria-busy={busy}>
         {[...startChoices, ...moreChoices].map((Choice, index) => (
           <li key={index}>
             <Choice create={create} disabled={busy} />

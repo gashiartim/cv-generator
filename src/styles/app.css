@@ -58,6 +58,8 @@
  * 6.6 on tint; accent-ink 8.2 on accent; band-ink 17.3, band-soft 9.2,
  * band-accent 9.0 on band.
  * The accent is also the focus ring colour (at least 3:1 on each surface).
+ * Field is the border of a text field (WCAG 1.4.11, at least 3:1): light 4.7
+ * on surface, 4.2 on canvas, 3.9 on tint; dark 4.3, 4.8 and 3.9.
  */
 :root {
   --canvas: #f3f4f6;
@@ -66,6 +68,7 @@
   --ink: #0e1621;
   --ink-soft: #485260;
   --rule: #d3d8df;
+  --field: #6b7584;
   --accent: #1d4ed8;
   --accent-ink: #ffffff;
   --band: #0e1621;
@@ -82,6 +85,7 @@
     --ink: #eef3f8;
     --ink-soft: #a7b5c5;
     --rule: #23405f;
+    --field: #6f88a6;
     --accent: #8fb0ff;
     --accent-ink: #0a1a2b;
     --band: #050f1a;
@@ -99,6 +103,7 @@
   --color-ink: var(--ink);
   --color-ink-soft: var(--ink-soft);
   --color-rule: var(--rule);
+  --color-field: var(--field);
   --color-accent: var(--accent);
   --color-accent-ink: var(--accent-ink);
   --color-band: var(--band);

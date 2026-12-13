@@ -33,7 +33,7 @@ export function RenameCVForm({ name, onSave, onClose }: RenameCVFormProps) {
 
   return (
     <form onSubmit={(event) => void submit(event)} onKeyDown={onKeyDown} className="flex flex-col gap-2">
-      <label htmlFor={inputId} className="text-xs font-medium text-slate-700 dark:text-slate-200">
+      <label htmlFor={inputId} className="text-xs font-medium text-ink">
         CV name
       </label>
       <input

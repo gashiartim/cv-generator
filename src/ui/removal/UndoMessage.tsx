@@ -13,9 +13,9 @@ export type UndoMessageProps = {
 
 const messageButtonClass = [
   'inline-flex min-h-9 min-w-9 items-center justify-center rounded-lg px-3 text-sm font-semibold',
-  'text-white hover:bg-white/15 disabled:cursor-wait disabled:opacity-70',
-  'dark:text-slate-900 dark:hover:bg-slate-900/10',
-  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-300 dark:focus-visible:outline-blue-700',
+  'text-canvas hover:bg-canvas/15 disabled:cursor-wait disabled:opacity-70',
+  // The message is ink on canvas colours inverted: the ring is the canvas colour (16:1 on ink).
+  'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-canvas',
 ].join(' ')
 
 /**
@@ -74,7 +74,7 @@ export function UndoMessage({ notice, onUndo, onDismiss, onHold, onRelease }: Un
     <section
       ref={regionRef}
       aria-label="Undo"
-      className="fixed bottom-4 left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-xl bg-slate-900 py-2 pl-4 pr-2 text-sm text-white shadow-lg ring-1 ring-black/10 sm:max-w-sm dark:bg-white dark:text-slate-900 dark:ring-white/20"
+      className="fixed bottom-4 left-4 z-50 flex max-w-[calc(100vw-2rem)] items-center gap-2 rounded-2xl bg-ink py-2 pl-4 pr-2 text-sm text-canvas shadow-sheet sm:max-w-sm"
       onMouseEnter={() => onHold('pointer')}
       onMouseLeave={() => onRelease('pointer')}
       onFocus={onFocus}

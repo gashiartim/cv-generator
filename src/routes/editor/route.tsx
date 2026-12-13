@@ -18,7 +18,7 @@ export const Route = createFileRoute('/editor')({
 const backToCVList = (
   <Link
     to="/cvs"
-    className={`-ml-1 inline-flex min-h-6 items-center gap-1 rounded-md px-1 text-sm font-medium text-slate-600 hover:text-slate-900 hover:underline hover:underline-offset-2 dark:text-slate-300 dark:hover:text-white ${focusRing}`}
+    className={`-ml-1 inline-flex min-h-6 items-center gap-1 rounded-md px-1 text-sm font-medium text-ink-soft hover:text-ink hover:underline hover:underline-offset-2 ${focusRing}`}
   >
     <ArrowLeft aria-hidden className="size-4" />
     Your CVs

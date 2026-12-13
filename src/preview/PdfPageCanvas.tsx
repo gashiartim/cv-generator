@@ -52,7 +52,7 @@ export function PdfPageCanvas({ pages, pageNumber, pageCount, width, description
         role="img"
         aria-label={`Page ${pageNumber} of ${pageCount}`}
         aria-describedby={descriptionId}
-        className="block h-auto w-full bg-white shadow-md ring-1 ring-slate-200 dark:ring-slate-700"
+        className="block h-auto w-full bg-white shadow-sheet"
       />
       {error ? (
         <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">

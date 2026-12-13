@@ -25,7 +25,7 @@ export function CVThumbnail({ cv, renderer, reader, queue }: CVThumbnailProps) {
       renderer={renderer}
       reader={reader}
       queue={queue}
-      frameClass="rounded-sm shadow-sm ring-1 ring-slate-200 dark:ring-slate-700"
+      frameClass="rounded-sm shadow-sm ring-1 ring-black/5"
     />
   )
 }
