@@ -1,5 +1,6 @@
 import { useRef, type KeyboardEvent } from 'react'
-import { focusRing } from '~/ui/styles'
+import { rovingIndex } from '~/ui/roving-focus'
+import { focusRing, forcedColorsSelectedTextClass } from '~/ui/styles'
 
 export type EditorView = 'edit' | 'preview'
 
@@ -21,9 +22,8 @@ export function EditorTabs({ view, onChange }: EditorTabsProps) {
   const refs = useRef(new Map<EditorView, HTMLButtonElement>())
 
   function onKeyDown(event: KeyboardEvent<HTMLDivElement>) {
-    const index = VIEWS.findIndex((item) => item.id === view)
-    const step = { ArrowRight: 1, ArrowLeft: -1 }[event.key]
-    const target = event.key === 'Home' ? VIEWS[0] : event.key === 'End' ? VIEWS.at(-1) : step ? VIEWS[(index + step + VIEWS.length) % VIEWS.length] : undefined
+    const next = rovingIndex(event.key, VIEWS.findIndex((item) => item.id === view), VIEWS.length)
+    const target = next === null ? undefined : VIEWS[next]
     if (!target) return
     event.preventDefault()
     onChange(target.id)
@@ -50,7 +50,7 @@ export function EditorTabs({ view, onChange }: EditorTabsProps) {
             className={[
               'min-h-10 rounded-lg text-sm font-semibold',
               selected
-                ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-500 dark:bg-slate-950 dark:text-white dark:ring-slate-400'
+                ? `bg-white text-slate-900 shadow-sm ring-1 ring-slate-500 dark:bg-slate-950 dark:text-white dark:ring-slate-400 ${forcedColorsSelectedTextClass}`
                 : 'text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-700',
               focusRing,
             ].join(' ')}

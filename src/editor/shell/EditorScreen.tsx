@@ -1,4 +1,4 @@
-import { useState } from 'react'
+import { useRef, useState } from 'react'
 import type { LegacyNotice } from '~/editor/session/legacy-notice'
 import { BackLink } from '~/editor/shell/back-link'
 import { EditorTabs, panelId, tabId, type EditorView } from '~/editor/shell/EditorTabs'
@@ -9,6 +9,7 @@ import { PreviewPane } from '~/editor/shell/PreviewPane'
 import { SaveStatusIndicator } from '~/editor/shell/SaveStatusIndicator'
 import { useMediaQuery, WIDE_SCREEN } from '~/editor/shell/use-media-query'
 import { useCVSelector } from '~/editor/state/editor-store-context'
+import { pageTitle, useDocumentTitle } from '~/ui/use-document-title'
 
 type EditorScreenProps = {
   notice: LegacyNotice | null
@@ -20,6 +21,9 @@ type EditorScreenProps = {
  */
 export function EditorScreen({ notice }: EditorScreenProps) {
   const cvName = useCVSelector((cv) => cv.name)
+  // Two editor tabs can be told apart by the CV name.
+  useDocumentTitle(pageTitle(`${cvName} – Editor`))
+  const heading = useRef<HTMLHeadingElement>(null)
   const wide = useMediaQuery(WIDE_SCREEN)
   const [view, setView] = useState<EditorView>('edit')
   const showForm = wide || view === 'edit'
@@ -35,7 +39,7 @@ export function EditorScreen({ notice }: EditorScreenProps) {
       <header className="flex flex-wrap items-center justify-between gap-x-4 gap-y-2">
         <div className="flex min-w-0 flex-col items-start">
           <BackLink />
-          <h1 className="text-lg font-bold [overflow-wrap:anywhere] text-slate-900 dark:text-white">{cvName}</h1>
+          <h1 ref={heading} tabIndex={-1} className="text-lg font-bold [overflow-wrap:anywhere] text-slate-900 dark:text-white">{cvName}</h1>
           <SaveStatusIndicator />
         </div>
         <div className="flex flex-wrap items-center gap-2">
@@ -45,7 +49,7 @@ export function EditorScreen({ notice }: EditorScreenProps) {
         </div>
       </header>
 
-      {notice ? <LegacyNoticeBanner notice={notice} /> : null}
+      {notice ? <LegacyNoticeBanner notice={notice} onClosed={() => heading.current?.focus()} /> : null}
 
       {wide ? null : <EditorTabs view={view} onChange={setView} />}
 

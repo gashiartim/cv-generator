@@ -22,7 +22,8 @@ import {
 import { LinkForm } from '~/editor/fields/rich-text/LinkForm'
 import { richTextFromDom, richTextToHtml, sameRichText } from '~/editor/fields/rich-text/rich-text-dom'
 import { enclosingLink, placeCaret, rangeInside, selectRange } from '~/editor/fields/rich-text/selection'
-import { iconButtonClass, inputBorderClass, labelClass } from '~/ui/styles'
+import { forcedColorsPressedClass, iconButtonClass, inputBorderClass, labelClass } from '~/ui/styles'
+import { Toolbar } from '~/ui/Toolbar'
 
 export type RichTextFieldHandle = {
   focus(at?: 'start' | 'end'): void
@@ -73,7 +74,7 @@ function ToolbarButton({
       aria-pressed={pressed}
       aria-keyshortcuts={`Control+${shortcut} Meta+${shortcut}`}
       title={`${label} (${isMac() ? '⌘' : 'Ctrl+'}${shortcut})`}
-      className={`${iconButtonClass} aria-pressed:bg-slate-200 aria-pressed:text-slate-900 dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-white`}
+      className={`${iconButtonClass} aria-pressed:bg-slate-200 aria-pressed:text-slate-900 dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-white ${forcedColorsPressedClass}`}
     >
       {children}
     </button>
@@ -239,7 +240,7 @@ export function RichTextField({
         <span id={labelId} className={hideLabel ? 'sr-only' : labelClass} onClick={() => focus()}>
           {label}
         </span>
-        <div role="toolbar" aria-label={`Format ${label}`} className={`${toolbarClass} gap-0.5`}>
+        <Toolbar label={`Format ${label}`} className={`${toolbarClass} gap-0.5`}>
           <ToolbarButton label="Bold" shortcut="B" pressed={active.bold} onPress={() => format('bold')}>
             <Bold aria-hidden className="size-4" />
           </ToolbarButton>
@@ -249,7 +250,7 @@ export function RichTextField({
           <ToolbarButton label="Link" shortcut="K" onPress={openLinkForm}>
             <Link2 aria-hidden className="size-4" />
           </ToolbarButton>
-        </div>
+        </Toolbar>
       </div>
       <div
         ref={editableRef}
@@ -261,6 +262,7 @@ export function RichTextField({
         tabIndex={0}
         spellCheck
         data-placeholder={placeholder}
+        aria-placeholder={placeholder}
         onInput={readContent}
         onKeyDown={handleKeyDown}
         onKeyUp={refreshActive}

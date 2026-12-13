@@ -7,6 +7,7 @@ import { createReactPdfRenderer } from '~/render/react-pdf-renderer'
 import type { CVRenderer } from '~/render/renderer'
 import { getTemplate } from '~/render/templates/registry'
 
-export function createBrowserRenderer(): CVRenderer {
-  return createReactPdfRenderer({ fontFile: fontFileUrl, getTemplate })
+/** `language`: the language of the PDF, given by the edge (`~/preview` browser adapters). */
+export function createBrowserRenderer({ language }: { language: string }): CVRenderer {
+  return createReactPdfRenderer({ fontFile: fontFileUrl, getTemplate, language })
 }

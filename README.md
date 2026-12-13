@@ -4,7 +4,7 @@ A free CV editor that runs fully in your browser. Write a CV next to the real PD
 
 ## Features
 
-- **Many CVs** — a CV list with a thumbnail of each CV; rename, duplicate and delete. A delete shows an Undo message (10 s, or Ctrl+Z / Command+Z).
+- **Many CVs** — a CV list with a thumbnail of each CV; rename, duplicate and delete. A delete shows an Undo message (it stays until you close it or delete something else; or Ctrl+Z / Command+Z).
 - **One Editor with a true Preview** — contact details and all sections on one screen. The Preview draws the real pages of the PDF (react-pdf + pdf.js), so the download is the same file. Edit and Preview tabs on a phone.
 - **Flexible sections** — Summary, Experience, Education, Skills (in named skill groups), Projects, Languages (with CEFR display), Certifications, Publications and custom sections. Show, hide, reorder (drag or move buttons) and rename each section.
 - **ATS-safe templates** — Modern, Classic and Sidebar (two columns, with an optional photo). Real selectable text in the correct reading order, standard section titles, no text in images, no tables for layout. A test reads each template's PDF text to prove the reading order.

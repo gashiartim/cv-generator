@@ -55,3 +55,24 @@ export const primaryButtonClass = [
 ].join(' ')
 
 export const visuallyHidden = 'sr-only'
+
+/*
+ * Forced colours (Windows High Contrast): the browser removes box shadows
+ * (rings) and replaces author colours, so a state that is shown with a ring
+ * or a colour must also have a mark that stays (WCAG 1.4.11).
+ */
+
+/** A checked option card (the card holds a visually hidden radio): a thick border in the system Highlight colour. */
+export const forcedColorsCheckedCardClass =
+  'forced-colors:has-[:checked]:border-4 forced-colors:has-[:checked]:border-[Highlight]'
+
+/** A selected item with no border (for example a tab): its text is underlined. */
+export const forcedColorsSelectedTextClass =
+  'forced-colors:underline forced-colors:decoration-2 forced-colors:underline-offset-4'
+
+/** A pressed toggle button (`aria-pressed`, shown with a background): a Highlight outline inside the button. */
+export const forcedColorsPressedClass =
+  'forced-colors:aria-pressed:outline-2 forced-colors:aria-pressed:-outline-offset-4 forced-colors:aria-pressed:outline-[Highlight]'
+
+/** An element whose colour is the content (for example a colour swatch): its colours stay as they are. */
+export const keepColorsClass = 'forced-color-adjust-none'

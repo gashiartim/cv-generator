@@ -21,8 +21,9 @@ const messageButtonClass = [
 /**
  * The message after a delete: "<noun> deleted" with Undo and Dismiss. A fixed
  * region at the bottom of the window (out of the page flow, so the layout does
- * not move), a landmark named "Undo". The time stops while the pointer is over
- * it or the focus is in it. It never covers the focused element
+ * not move), a landmark named "Undo". It reports when the pointer is over it
+ * or the focus is in it (`onHold`, `onRelease`), for a controller with a time
+ * limit. It never covers the focused element
  * (`useKeepFocusClear`). Escape closes it. When the user closes it from
  * inside, the focus goes back to where it was before.
  */

@@ -1,7 +1,10 @@
 import { describe, expect, it, vi } from 'vitest'
 import type { Timers } from '~/session-ports'
 import type { Removal } from '~/ui/removal/removal'
-import { createUndoController, UNDO_MESSAGE_MS } from '~/ui/removal/undo-controller'
+import { createUndoController } from '~/ui/removal/undo-controller'
+
+/** A time limit for the tests of the timed mode. */
+const UNDO_MESSAGE_MS = 10_000
 
 /** Timers that run only when the test moves the time. */
 function manualTimers() {
@@ -35,17 +38,43 @@ function removal(noun = 'Entry', restore: Removal['restore'] = () => true): Remo
 
 function setup() {
   const clock = manualTimers()
-  const controller = createUndoController({ timers: clock.timers })
+  const controller = createUndoController({ durationMs: UNDO_MESSAGE_MS, timers: clock.timers })
   return { ...clock, controller }
 }
 
-describe('createUndoController', () => {
-  it('shows "deleted" with undo, and closes after the time (at least 10 seconds)', () => {
+describe('createUndoController with no time limit (durationMs: null)', () => {
+  it('keeps the message and the undo until the user dismisses it or a new delete replaces it', async () => {
+    const controller = createUndoController({ durationMs: null })
+    const first = removal('Entry')
+    controller.show(first)
+    controller.hold('focus')
+    controller.release('focus')
+    controller.stop()
+    expect(controller.notice()).toMatchObject({ kind: 'deleted', noun: 'Entry' })
+    expect(controller.canUndo()).toBe(true)
+    const second = removal('Bullet')
+    controller.show(second)
+    await expect(controller.undo()).resolves.toBe('restored')
+    expect(first.restore).not.toHaveBeenCalled()
+    expect(controller.notice()).toBeNull()
+  })
+
+  it('keeps "could not be restored" until dismissed', async () => {
+    const controller = createUndoController({ durationMs: null })
+    controller.show(removal('CV', () => false))
+    await controller.undo()
+    expect(controller.notice()).toMatchObject({ kind: 'not-restored' })
+    controller.dismiss()
+    expect(controller.notice()).toBeNull()
+  })
+})
+
+describe('createUndoController with a time limit', () => {
+  it('shows "deleted" with undo, and closes after the time', () => {
     const { controller, advance } = setup()
     controller.show(removal())
     expect(controller.notice()).toMatchObject({ kind: 'deleted', noun: 'Entry', restoring: false })
     expect(controller.canUndo()).toBe(true)
-    expect(UNDO_MESSAGE_MS).toBeGreaterThanOrEqual(10_000)
     advance(UNDO_MESSAGE_MS - 1)
     expect(controller.notice()).not.toBeNull()
     advance(1)

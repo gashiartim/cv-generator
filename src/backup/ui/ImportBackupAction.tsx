@@ -3,6 +3,7 @@ import { useRef } from 'react'
 import { BackupFileInput } from '~/backup/ui/BackupFileInput'
 import { ImportSummary } from '~/backup/ui/ImportSummary'
 import { useImportBackups } from '~/backup/ui/use-import-backups'
+import { BusyButton } from '~/ui/BusyButton'
 import { secondaryButtonClass } from '~/ui/styles'
 
 /**
@@ -23,18 +24,10 @@ export function ImportBackupAction() {
 
   return (
     <div className="relative">
-      <button
-        ref={button}
-        type="button"
-        className={secondaryButtonClass}
-        aria-busy={busy}
-        onClick={() => {
-          if (!busy) input.current?.click()
-        }}
-      >
+      <BusyButton ref={button} busy={busy} className={secondaryButtonClass} onClick={() => input.current?.click()}>
         <FileUp aria-hidden className="size-4" />
         Import backup file
-      </button>
+      </BusyButton>
       <BackupFileInput ref={input} multiple label="Backup files to import" onFiles={(files) => void importFiles(files)} />
       {outcomes ? (
         <div className="mt-2 w-[min(26rem,calc(100vw-2rem))] sm:absolute sm:top-full sm:right-0 sm:z-20">

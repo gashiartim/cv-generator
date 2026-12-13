@@ -11,6 +11,7 @@ import { AnalyticsProvider } from '~/app/analytics'
 import { browserAnalytics } from '~/app/browser-analytics'
 import { DefaultCatchBoundary } from '~/components/DefaultCatchBoundary'
 import { NotFound } from '~/components/NotFound'
+import { RouteFocus } from '~/components/RouteFocus'
 import { SiteHeader } from '~/components/SiteHeader'
 import appCss from '~/styles/app.css?url'
 
@@ -115,7 +116,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       <body className="antialiased">
         <AnalyticsProvider analytics={browserAnalytics}>
           <SiteHeader />
-          {children}
+          <RouteFocus>{children}</RouteFocus>
         </AnalyticsProvider>
         <TanStackRouterDevtools position="bottom-right" />
         <Scripts />

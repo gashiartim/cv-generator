@@ -150,6 +150,30 @@ describe('RichTextField', () => {
     expect(screen.getByRole('toolbar', { name: 'Format Summary text' })).toBeTruthy()
   })
 
+  it('gives the placeholder to screen readers (aria-placeholder), not only as CSS text', () => {
+    render(<RichTextField label="Bullet" value={[]} onChange={vi.fn()} placeholder="What did you do?" />)
+    expect(editable().getAttribute('aria-placeholder')).toBe('What did you do?')
+  })
+
+  it('the format toolbar is one Tab stop; arrow keys, Home and End move between its buttons', () => {
+    render(<RichTextField label="Summary text" value={[]} onChange={vi.fn()} />)
+    const toolbar = screen.getByRole('toolbar', { name: 'Format Summary text' })
+    const [bold, italic, link] = within(toolbar).getAllByRole('button')
+    expect([bold, italic, link].map((button) => button!.tabIndex)).toEqual([0, -1, -1])
+    bold!.focus()
+    fireEvent.keyDown(bold!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(italic)
+    expect([bold, italic, link].map((button) => button!.tabIndex)).toEqual([-1, 0, -1])
+    fireEvent.keyDown(italic!, { key: 'End' })
+    expect(document.activeElement).toBe(link)
+    fireEvent.keyDown(link!, { key: 'ArrowRight' })
+    expect(document.activeElement).toBe(bold)
+    fireEvent.keyDown(bold!, { key: 'ArrowLeft' })
+    expect(document.activeElement).toBe(link)
+    fireEvent.keyDown(link!, { key: 'Home' })
+    expect(document.activeElement).toBe(bold)
+  })
+
   it('reads the edited content back into rich text spans', () => {
     const onChange = vi.fn()
     render(<RichTextField label="Bullet" value={[]} onChange={onChange} />)

@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import { useId } from 'react'
 import type { Bullet, RichText } from '~/cv'
 import { RichTextField } from '~/editor/fields/rich-text/RichTextField'
 import type { Removal } from '~/ui/removal/removal'
@@ -22,6 +23,7 @@ type BulletListEditorProps = {
  * an empty bullet deletes it. Reorder by drag or with move up / move down.
  */
 export function BulletListEditor({ bullets, onAdd, onChange, onRemove, onMove }: BulletListEditorProps) {
+  const labelId = useId()
   const list = useReorderableList({
     items: bullets,
     noun: 'Bullet',
@@ -33,11 +35,13 @@ export function BulletListEditor({ bullets, onAdd, onChange, onRemove, onMove }:
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={labelClass}>Bullets</p>
+      <p id={labelId} className={labelClass}>
+        Bullets
+      </p>
       {bullets.length === 0 ? (
         <p className={descriptionClass}>No bullets yet. Short statements of what you did and achieved work best.</p>
       ) : (
-        <ul className="flex flex-col gap-2">
+        <ul aria-labelledby={labelId} className="flex flex-col gap-2">
           {bullets.map((bullet, index) => {
             const itemLabel = `bullet ${index + 1}`
             return (

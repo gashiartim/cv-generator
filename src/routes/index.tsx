@@ -1,5 +1,5 @@
-import { Link, createFileRoute, useNavigate } from '@tanstack/react-router'
-import { useCallback, type ReactNode } from 'react'
+import { Link, createFileRoute, useNavigate, useRouter } from '@tanstack/react-router'
+import { useCallback, useState, type ReactNode } from 'react'
 import { PageView } from '~/app/analytics'
 import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
 import { ReturningUserRedirect } from '~/cv-list'
@@ -71,11 +71,24 @@ function GoToCVListWhenReturning() {
   )
 }
 
+/**
+ * True when this page is the first entry of the tab's history in the app: the
+ * user arrived from outside (a typed address, a bookmark, a link of another
+ * site). After a step inside the app (the CraftCV link, Back) or a reload of
+ * such an entry it is false: the user opened the landing page on purpose.
+ */
+function useArrivedFromOutside(): boolean {
+  const router = useRouter()
+  const [arrived] = useState(() => !router.history.canGoBack())
+  return arrived
+}
+
 function Home() {
+  const arrivedFromOutside = useArrivedFromOutside()
   return (
     <>
       <PageView page="landing" />
-      <GoToCVListWhenReturning />
+      {arrivedFromOutside ? <GoToCVListWhenReturning /> : null}
       <LandingPage StartLink={StartLink} />
     </>
   )

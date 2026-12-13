@@ -1,4 +1,5 @@
 import { useId, useRef, useState, type FormEvent, type KeyboardEvent } from 'react'
+import { BusyButton } from '~/ui/BusyButton'
 import { inputClass, primaryButtonClass, secondaryButtonClass } from '~/ui/styles'
 
 type RenameCVFormProps = {
@@ -17,6 +18,7 @@ export function RenameCVForm({ name, onSave, onClose }: RenameCVFormProps) {
 
   async function submit(event: FormEvent) {
     event.preventDefault()
+    if (saving) return
     setSaving(true)
     const done = await onSave(value)
     setSaving(false)
@@ -49,9 +51,9 @@ export function RenameCVForm({ name, onSave, onClose }: RenameCVFormProps) {
         onChange={(event) => setValue(event.target.value)}
       />
       <div className="flex gap-2">
-        <button type="submit" className={primaryButtonClass} disabled={saving}>
+        <BusyButton type="submit" busy={saving} className={primaryButtonClass}>
           Save
-        </button>
+        </BusyButton>
         <button type="button" className={secondaryButtonClass} onClick={onClose}>
           Cancel
         </button>

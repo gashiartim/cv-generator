@@ -1,7 +1,7 @@
 /** The keys of the undo shortcut, for `aria-keyshortcuts` (Ctrl+Z, and Command+Z on a Mac). */
 export const UNDO_KEYSHORTCUTS = 'Control+Z Meta+Z'
 
-type KeyPress = {
+export type KeyPress = {
   key: string
   ctrlKey: boolean
   metaKey: boolean

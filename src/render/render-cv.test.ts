@@ -3,7 +3,7 @@ import { createCV, setSectionVisible, setTemplate, toPlainText, updateContactDet
 import { createExampleCV } from '~/examples/example-cv'
 import { createLongCV } from '~/examples/long-cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
-import { createNodeRenderer } from '~/render/testing/node-renderer'
+import { createNodeRenderer, TEST_PDF_LANGUAGE } from '~/render/testing/node-renderer'
 import { flatText, readPdf } from '~/render/testing/read-pdf'
 import { templates } from '~/render/templates/registry'
 
@@ -159,7 +159,7 @@ describe.each(templates)('the $name template', (template) => {
   )
 
   it(
-    'has working links and a title from the name',
+    'has working links, a title from the name and the document language',
     async () => {
       const pdf = await readPdf(await render(exampleCV()))
       expect(pdf.links).toEqual(
@@ -172,6 +172,7 @@ describe.each(templates)('the $name template', (template) => {
         ]),
       )
       expect(pdf.title).toBe('Jane Doe – CV')
+      expect(pdf.language).toBe(TEST_PDF_LANGUAGE)
     },
     TIMEOUT,
   )
