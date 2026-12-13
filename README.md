@@ -73,6 +73,7 @@ How it works (`src/app/umami-analytics.ts`, `src/app/browser-umami-script.ts`):
   - event: `website`, `hostname`, `name` (`cv-created`, `pdf-exported`, `backup-exported` or `backup-imported`), with no event data.
 - Not sent: the browser URL, page title, referrer, screen size, language, event data, or any CV content.
 - The request headers are `Content-Type`, `x-umami-website-id`, `x-umami-hostname`, and after the first answer `x-umami-cache` (a token from the server, kept in memory only). The browser also sends its usual headers (user agent, `Origin`, and a `Referer` with the origin only: the page sets `referrer` to `strict-origin`), and the server sees the IP address. No cookies (`credentials: omit`); the tracker reads the `umami.disabled` key of `localStorage` and writes nothing.
+- What the Umami server keeps (read in the Umami v3.5.1 source: `src/app/api/send/route.ts`, `src/lib/detect.ts`, `src/lib/collection-session.ts`): from the user agent, the browser, operating system and device type; from the IP address, the country, region and city (GeoLite database or proxy headers); the time. It does not store the IP address or the user agent. The session id is a hash of the website id, IP address, user agent and a salt that changes each month (`SALT_ROTATION` can make it daily or weekly). The landing page says this in plain words (`src/landing/privacy-promise.ts`); keep the two in agreement.
 
 To count a new event, append its name to `analyticsEvents` in `src/app/analytics.tsx`. The type allows only names from that list.
 
