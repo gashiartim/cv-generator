@@ -1,10 +1,25 @@
 @import 'tailwindcss' source('../');
 
 /*
- * The landing page typeface: Source Serif 4 (SIL Open Font License, see
- * public/landing/fonts/OFL.txt), a Latin subset served by the app itself
- * (ADR 0001). Only the landing page uses it, so other pages load no file.
+ * The typefaces of the site: Source Serif 4 for display text and Inter for
+ * the UI (SIL Open Font License, see public/landing/fonts/OFL.txt and
+ * OFL-Inter.txt). Both are Latin subsets in WOFF2, served by the app itself
+ * (ADR 0001). The CV templates use the full TTF files of public/fonts/.
  */
+@font-face {
+  font-family: 'CraftCV Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/landing/fonts/inter-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CraftCV Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/landing/fonts/inter-bold.woff2') format('woff2');
+}
 @font-face {
   font-family: 'CraftCV Serif';
   font-style: normal;
@@ -29,37 +44,68 @@
 
 @theme {
   --font-display: 'CraftCV Serif', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-sans: 'CraftCV Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 /*
- * Landing page colours: paper and ink. Each text colour has a contrast of at
- * least 4.5:1 on its background (measured): ink 15.8, ink-soft 6.9, mark 5.9
- * on paper; in dark mode 15.7, 8.2 and 7.6. The band is the inverted privacy
- * section.
+ * The colour tokens of the site (Tailwind colours canvas, surface, tint, ink,
+ * ink-soft, rule, accent, accent-ink and the band-*): "gallery light", and a
+ * marine palette for dark mode. Measured contrast (WCAG 2.2 AA):
+ * light: ink 16.5, ink-soft 7.2, accent 6.1 on canvas; ink-soft 6.6 and accent
+ * 5.6 on tint; accent-ink 6.7 on accent; band-ink 16.5, band-soft 9.5,
+ * band-accent 8.5 on band.
+ * dark: ink 15.7, ink-soft 8.4, accent 8.2 on canvas; ink-soft 6.8 and accent
+ * 6.6 on tint; accent-ink 8.2 on accent; band-ink 17.3, band-soft 9.2,
+ * band-accent 9.0 on band.
+ * The accent is also the focus ring colour (at least 3:1 on each surface).
  */
-.landing {
-  --paper: #f5f1e8;
-  --ink: #1b1712;
-  --ink-soft: #5a5148;
-  --mark: #a8321c;
-  --rule: #d9d0c1;
-  --band: #1b1712;
-  --band-ink: #f5f1e8;
-  --band-soft: #c7bcab;
-  --band-mark: #f2876b;
+:root {
+  --canvas: #f3f4f6;
+  --surface: #ffffff;
+  --tint: #e8ebef;
+  --ink: #0e1621;
+  --ink-soft: #485260;
+  --rule: #d3d8df;
+  --accent: #1d4ed8;
+  --accent-ink: #ffffff;
+  --band: #0e1621;
+  --band-ink: #f3f4f6;
+  --band-soft: #b4bcc8;
+  --band-accent: #8fb0ff;
+  --sheet-shadow: 0 1px 2px rgb(14 22 33 / 0.08), 0 24px 60px -20px rgb(14 22 33 / 0.3);
 }
 @media (prefers-color-scheme: dark) {
-  .landing {
-    --paper: #12100d;
-    --ink: #efe9dd;
-    --ink-soft: #b3a999;
-    --mark: #f2876b;
-    --rule: #3a332b;
-    --band: #221d17;
-    --band-ink: #efe9dd;
-    --band-soft: #b3a999;
-    --band-mark: #f2876b;
+  :root {
+    --canvas: #0a1a2b;
+    --surface: #10243a;
+    --tint: #142c46;
+    --ink: #eef3f8;
+    --ink-soft: #a7b5c5;
+    --rule: #23405f;
+    --accent: #8fb0ff;
+    --accent-ink: #0a1a2b;
+    --band: #050f1a;
+    --band-ink: #eef3f8;
+    --band-soft: #a7b5c5;
+    --band-accent: #8fb0ff;
+    --sheet-shadow: 0 0 0 1px rgb(255 255 255 / 0.06), 0 30px 80px -10px rgb(0 0 0 / 0.65);
   }
+}
+
+@theme inline {
+  --color-canvas: var(--canvas);
+  --color-surface: var(--surface);
+  --color-tint: var(--tint);
+  --color-ink: var(--ink);
+  --color-ink-soft: var(--ink-soft);
+  --color-rule: var(--rule);
+  --color-accent: var(--accent);
+  --color-accent-ink: var(--accent-ink);
+  --color-band: var(--band);
+  --color-band-ink: var(--band-ink);
+  --color-band-soft: var(--band-soft);
+  --color-band-accent: var(--band-accent);
+  --shadow-sheet: var(--sheet-shadow);
 }
 
 @layer base {
@@ -83,7 +129,7 @@
 
   html,
   body {
-    @apply text-gray-900 bg-gray-50 dark:bg-gray-950 dark:text-gray-200;
+    @apply bg-canvas text-ink;
   }
   /*
    * A page heading takes the focus by script only (after a navigation, or a
@@ -95,7 +141,7 @@
     outline: none;
   }
   h1[tabindex='-1']:focus-visible {
-    @apply rounded-sm outline-2 outline-offset-4 outline-blue-600 dark:outline-blue-400;
+    @apply rounded-sm outline-2 outline-offset-4 outline-accent;
   }
 }
 
@@ -118,13 +164,13 @@
   /* The landing page sheets come in one time, only when the user allows motion. */
   @media (prefers-reduced-motion: no-preference) {
     .sheet-in {
-      animation: sheetIn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation: sheetIn 0.7s cubic-bezier(0.22, 1, 0.36, 1) both;
       animation-delay: var(--sheet-delay, 0ms);
     }
   }
 
   @keyframes sheetIn {
-    from { opacity: 0; translate: 0 24px; }
+    from { opacity: 0; transform: translateY(24px); }
   }
 }
 

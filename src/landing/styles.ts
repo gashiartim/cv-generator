@@ -1,16 +1,27 @@
-/** The shared look of the landing page (Tailwind classes on the `.landing` colour tokens in app.css). */
+/**
+ * The shared look of the landing page (Tailwind classes on the colour tokens
+ * of app.css). Three text sizes below the hero: heading, body and small.
+ */
 
-export const landingFocusRing =
-  'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-(--mark)'
+export const landingFocusRing = 'focus-visible:outline-2 focus-visible:outline-offset-4 focus-visible:outline-accent'
 
-/** The one primary action: ink on paper, square corners like a printed label. */
+/** The page column. */
+export const columnClass = 'mx-auto w-full max-w-6xl px-5 sm:px-8'
+
+/** A section heading (h2). */
+export const headingClass =
+  'font-display text-[clamp(2rem,4vw,3.25rem)] leading-[1.05] font-bold tracking-[-0.025em] text-balance'
+
+/** Body text: one size for all paragraphs and lists. */
+export const bodyClass = 'text-lg leading-relaxed'
+
+/** Small text: captions, labels and the footer. */
+export const smallClass = 'text-[0.9375rem] leading-normal'
+
+/** The one primary action: a pill in the accent colour. */
 export const startButtonClass = [
-  'group inline-flex min-h-12 items-center gap-3 rounded-sm bg-(--ink) px-6 py-3 font-display text-lg font-bold text-(--paper)',
-  'shadow-[4px_4px_0_0_var(--mark)] transition-[translate,box-shadow] duration-150',
-  'hover:-translate-x-px hover:-translate-y-px hover:shadow-[6px_6px_0_0_var(--mark)]',
-  'active:translate-x-0.5 active:translate-y-0.5 active:shadow-[1px_1px_0_0_var(--mark)] motion-reduce:transition-none',
+  'group inline-flex min-h-12 items-center gap-2.5 rounded-full bg-accent px-7 py-3 text-lg font-bold text-accent-ink',
+  'transition-[translate,box-shadow] duration-200 ease-[cubic-bezier(0.22,1,0.36,1)]',
+  'hover:-translate-y-px hover:shadow-[0_10px_24px_-10px_var(--accent)] motion-reduce:transition-none',
   landingFocusRing,
 ].join(' ')
-
-/** A small-caps label above a heading. */
-export const kickerClass = 'font-display text-sm tracking-[0.18em] text-(--mark) uppercase'
