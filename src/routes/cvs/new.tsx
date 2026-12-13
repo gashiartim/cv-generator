@@ -3,11 +3,12 @@ import { useCallback } from 'react'
 import { PageView, useAnalytics } from '~/app/analytics'
 import { startChoiceExtensions } from '~/composition'
 import { StartScreen, type LinkProps } from '~/cv-list'
+import { instanceSettings } from '~/utils/instance'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
 /** The start screen of a new CV. */
 export const Route = createFileRoute('/cvs/new')({
-  head: () => ({ meta: generateSEO({ ...seoPresets.newCV, url: '/cvs/new' }) }),
+  head: () => ({ meta: generateSEO(instanceSettings, { ...seoPresets.newCV, url: '/cvs/new' }) }),
   component: NewCVPage,
 })
 

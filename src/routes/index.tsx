@@ -4,25 +4,27 @@ import { PageView } from '~/app/analytics'
 import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
 import { ReturningUserRedirect } from '~/cv-list'
 import { LandingPage, templatePreviews } from '~/landing'
+import { instanceSettings } from '~/utils/instance'
 import {
   generateFAQSchema,
   generateSEO,
   generateSoftwareApplicationSchema,
   generateWebsiteSchema,
   seoPresets,
+  siteAddress,
 } from '~/utils/seo'
 
 /** The landing page. The only route that is rendered ahead of time (vite.config.ts). */
 export const Route = createFileRoute('/')({
   head: () => ({
-    meta: generateSEO({ ...seoPresets.home, url: '/' }),
+    meta: generateSEO(instanceSettings, { ...seoPresets.home, url: '/' }),
     scripts: [
-      generateWebsiteSchema(),
-      generateSoftwareApplicationSchema(templatePreviews.map(({ name }) => name)),
+      generateWebsiteSchema(instanceSettings),
+      generateSoftwareApplicationSchema(instanceSettings, templatePreviews.map(({ name }) => name)),
       generateFAQSchema(),
     ].map((schema) => ({ type: 'application/ld+json', children: jsonLd(schema) })),
     links: [
-      { rel: 'canonical', href: 'https://craftcv.artimgashi.dev/' },
+      { rel: 'canonical', href: siteAddress(instanceSettings, '/') },
       {
         rel: 'preload',
         href: '/landing/fonts/source-serif-4-bold.woff2',

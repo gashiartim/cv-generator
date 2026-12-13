@@ -75,3 +75,7 @@ _Avoid_: Export file, save file, dump
 **Paper size**:
 The page format of a CV: A4 or US Letter. It is a setting of each CV.
 _Avoid_: Page format, page type
+
+**Instance**:
+One deployed copy of the app with its own site address and settings. The official instance is the copy that the project owner runs under the name CraftCV.
+_Avoid_: Deployment, site, installation
