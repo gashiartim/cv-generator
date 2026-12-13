@@ -86,7 +86,7 @@ src/
   cv/         the CV model: data shape, pure change operations, migrations (no React)
   storage/    saved CVs in IndexedDB behind a small repository interface
   render/     CV -> PDF: templates, section renderers, theme, fonts
-  preview/    the PDF Preview, thumbnails and download
+  preview/    the PDF Preview, thumbnails and the download button
   hints/      the hint rules (pure)
   editor/     the Editor screen and its state (autosave, conflicts)
   cv-list/    the CV list and the start screen
