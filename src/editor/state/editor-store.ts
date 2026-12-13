@@ -26,6 +26,13 @@ export type SaveStatus =
    * the autosave stays stopped.
    */
   | { kind: 'unavailable' }
+  /**
+   * The CV was deleted in another place (another tab, the CV list) while this
+   * session had no unsaved changes. Nothing is lost; the autosave stays
+   * stopped. A change here then gives `unavailable` (the user can store it
+   * again with `keep-mine`); a restore of the CV (undo) opens it again.
+   */
+  | { kind: 'deleted' }
 
 /** The status kinds in which changes of this session are not stored (the page warns before it closes). */
 export function hasUnsavedProblem(status: SaveStatus): boolean {
@@ -161,8 +168,12 @@ export function createEditorStore({
     }, autosaveDelayMs)
   }
 
-  /** Stops the autosave until the user chooses a version. `unavailable`: the other version cannot be opened here (deleted). */
-  function enterConflict(kind: 'conflict' | 'unavailable' = 'conflict') {
+  /**
+   * Stops the autosave until the user chooses a version. `unavailable`: the
+   * other version cannot be opened here (deleted). `deleted`: the CV was
+   * deleted and this session has no changes.
+   */
+  function enterConflict(kind: 'conflict' | 'unavailable' | 'deleted' = 'conflict') {
     inConflict = true
     cancelTimer()
     setStatus({ kind })
@@ -241,8 +252,11 @@ export function createEditorStore({
     const next = change(current, trackedNewId)
     if (next === current) return { changed: false, createdIds: [] }
     if (inConflict) {
-      // Keep the change in memory; the user chooses a version first.
-      store.setState((state) => ({ ...state, cv: next }))
+      // Keep the change in memory; the user chooses a version first. A change to a deleted CV is not stored.
+      store.setState((state) => ({
+        cv: next,
+        saveStatus: state.saveStatus.kind === 'deleted' ? { kind: 'unavailable' } : state.saveStatus,
+      }))
       return { changed: true, createdIds }
     }
     store.setState(() => ({ cv: next, saveStatus: next === storedCV ? { kind: 'saved' } : { kind: 'pending' } }))
@@ -251,16 +265,23 @@ export function createEditorStore({
   }
 
   async function onRemoteSave({ updatedAt, deleted }: CVChangeNotice) {
+    if (store.state.saveStatus.kind === 'deleted' && !deleted) return reopenRestored()
     if (inConflict) return
     // A save of this session is running: its compare-and-save sees the other change.
     if (running) return
-    // Deleted: with no changes, nothing is lost (the next change finds no stored CV).
-    if (deleted) return void (store.state.cv !== storedCV && enterConflict('unavailable'))
+    // Deleted: with changes, they are not stored (unavailable); with none, nothing is lost and the user is told.
+    if (deleted) return enterConflict(store.state.cv !== storedCV ? 'unavailable' : 'deleted')
     if (updatedAt === storedUpdatedAt) return
     if (store.state.cv !== storedCV) return enterConflict()
     const latest = await repository.get(cvId)
     // Load it only when this session still has no changes and no save.
     if (latest && store.state.cv === storedCV && !running && !inConflict) showStored(latest)
+  }
+
+  /** The deleted CV is stored again (an undo in the CV list): open it, as this session has no changes. */
+  async function reopenRestored() {
+    const latest = await repository.get(cvId)
+    if (latest && store.state.saveStatus.kind === 'deleted') showStored(latest)
   }
 
   function resolveConflict(choice: ConflictChoice): Promise<ConflictResult> {

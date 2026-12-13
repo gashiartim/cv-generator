@@ -12,8 +12,8 @@ export type FocusTarget = { focus(at?: FocusPlace): void }
 /** Where the focus goes after a delete. */
 export type FocusAfterRemove = 'add-button' | 'neighbour'
 
-export type ReorderableListOptions = {
-  items: ReadonlyArray<{ id: string }>
+export type ReorderableListOptions<Item extends { id: string }> = {
+  items: ReadonlyArray<Item>
   /** The kind of item in messages, for example "Bullet". */
   noun: string
   /** Adds an empty item at this index and returns its id. */
@@ -23,6 +23,12 @@ export type ReorderableListOptions = {
   onMove: (id: string, toIndex: number) => void
   /** `add-button` (the default) or `neighbour`: the next item, else the previous one, else the add button. */
   focusAfterRemove?: FocusAfterRemove
+  /**
+   * True for an item with nothing of value (for example a bullet with no
+   * text). Its delete is announced but not reported for undo. With no
+   * predicate, each delete is reported.
+   */
+  isEmpty?: (item: Item) => boolean
 }
 
 type ItemProps = ReturnType<DragReorder['itemProps']> & {
@@ -65,17 +71,19 @@ type FocusRequest = { id: string; at: FocusPlace } | { id: null }
  * The behaviour of every reorderable list of the editor (entries, bullets,
  * links, sections): add, delete, move with buttons and with drag, the focus
  * after each of them (and after the undo of a delete), and the screen reader messages. A delete goes to the
- * removal reporter (one place: `removal-host.ts`). The components that use it
- * have only markup.
+ * removal reporter (one place: `removal-host.ts`), except the delete of an
+ * empty item (`isEmpty`), which has nothing to restore. The components that
+ * use it have only markup.
  */
-export function useReorderableList({
+export function useReorderableList<Item extends { id: string }>({
   items,
   noun,
   onAdd,
   onRemove,
   onMove,
   focusAfterRemove = 'add-button',
-}: ReorderableListOptions): ReorderableList {
+  isEmpty,
+}: ReorderableListOptions<Item>): ReorderableList {
   const announce = useAnnounce()
   const reportRemoval = useReportRemoval()
   const targets = useRef(new Map<string, FocusTarget>())
@@ -123,12 +131,16 @@ export function useReorderableList({
     },
     remove(id, options) {
       const index = items.findIndex((item) => item.id === id)
-      if (index < 0) return
+      const item = items[index]
+      if (!item) return
       const next = focusAfter(index, options?.focus === 'previous')
+      const empty = isEmpty?.(item) ?? false
       const removal = onRemove(id)
       if (!removal) return
+      // An empty item has nothing to restore: no undo message, only the announcement.
+      if (empty) announce(`${removal.noun} deleted`)
       // After an undo, the focus goes to the item that came back.
-      reportRemoval(afterRestore(removal, () => setRequest({ id, at: 'start' })))
+      else reportRemoval(afterRestore(removal, () => setRequest({ id, at: 'start' })))
       setRequest(next)
     },
     focusRef: (id) => (target) => {

@@ -37,6 +37,7 @@ export function SkillList({ skills, actions }: SkillListProps) {
     onRemove: actions.remove,
     onMove: actions.move,
     focusAfterRemove: 'neighbour',
+    isEmpty: (skill) => skill.name.trim() === '',
   })
 
   function addNames(names: readonly string[], atIndex: number) {

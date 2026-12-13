@@ -11,35 +11,38 @@ import {
   type PageLifecycle,
   type Timers,
 } from '~/session-ports'
-import { browserPdfReader, browserRenderer, downloadPdf } from '~/preview'
+import { browserPdfReader, browserRenderer } from '~/preview'
 import { createLazyTemplateCatalog } from '~/render'
 import {
-  createMemoryPendingEditStorage,
-  createPendingEditStore,
   requestBrowserPersistentStorage,
   startBrowserStorage,
   type BrowserStorage,
-  type PendingEditStorage,
   type PersistentStorageResult,
+  type StoredCVContext,
 } from '~/storage'
-import { downloadBackupFile } from '~/app/browser-backup-file'
+import { downloadBackupFile, downloadPdf } from '~/app/browser-download'
 
 /**
  * The app edge: the browser implementations of the app services. Use it in
  * the browser only (after mount), never in a loader or in server code.
  */
 
+const systemClock: Clock = { now: () => new Date().toISOString() }
+
+/** The clock, ids and locale of stored CVs: the same for the repository, the old-CV move and the pending edits. */
+function storedCVContext(): StoredCVContext {
+  return { now: systemClock.now, newId: createId, locale: navigator.language }
+}
+
 /** One storage start per page load, for all routes. A failed start is tried again on the next call. */
 let started: Promise<BrowserStorage> | null = null
 export function openBrowserStorage(): Promise<BrowserStorage> {
-  started ??= startBrowserStorage().catch((error: unknown) => {
+  started ??= startBrowserStorage({ context: storedCVContext() }).catch((error: unknown) => {
     started = null
     throw error
   })
   return started
 }
-
-const systemClock: Clock = { now: () => new Date().toISOString() }
 
 const CHANGE_CHANNEL = 'craftcv:cv-saved'
 
@@ -93,18 +96,9 @@ const browserTimers: Timers = {
   clearTimeout: (handle) => window.clearTimeout(handle as number),
 }
 
-/** `localStorage` (it keeps a pending edit when the tab closes); in memory when the browser blocks site data. */
-function pendingEditStorage(): PendingEditStorage {
-  try {
-    return window.localStorage
-  } catch {
-    return createMemoryPendingEditStorage()
-  }
-}
+let pageServices: Omit<AppServices, keyof BrowserStorage> | null = null
 
-let pageServices: Omit<AppServices, 'repository' | 'legacyMove'> | null = null
-
-/** The services of this page. The parts with no storage are made one time per page. */
+/** The services of this page. The parts with no storage are made one time per page; the storage parts come from the storage start. */
 export function createBrowserServices(storage: BrowserStorage): AppServices {
   pageServices ??= {
     renderer: browserRenderer,
@@ -118,13 +112,12 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     changes: createBrowserChangeFeed(),
     pageLifecycle: browserPageLifecycle,
     saveTracker: createSaveTracker(),
-    pendingEdits: createPendingEditStore(pendingEditStorage(), { now: systemClock.now, newId: createId, locale: navigator.language }),
     templates: createLazyTemplateCatalog(),
     photoCodec: browserPhotoCodec,
     saveBackupFile: downloadBackupFile,
     requestPersistentStorage: requestPersistentStorageOnce,
   }
-  return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
+  return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove, pendingEdits: storage.pendingEdits }
 }
 
 /** One request for persistent storage per page load, made by the first caller (a CV opened). */

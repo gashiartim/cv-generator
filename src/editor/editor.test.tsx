@@ -1,5 +1,5 @@
 // @vitest-environment happy-dom
-import { act, cleanup, fireEvent, render, screen } from '@testing-library/react'
+import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { StrictMode } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppFeedback } from '~/app/AppFeedback'
@@ -183,6 +183,34 @@ describe('the way back to the CV list', () => {
     )
     expect(screen.getByRole('link', { name: 'Your CVs' })).toBeTruthy()
     expect(screen.getByRole('heading', { level: 1, name: 'Frontend – Acme' })).toBeTruthy()
+  })
+})
+
+describe('a CV deleted in another place while the editor is open', () => {
+  it('tells the user with an alert and a link back to the CV list; the focus stays where it is', async () => {
+    const services = testServices()
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId, name: 'Frontend' })
+    await services.repository.save(cv)
+    render(
+      <AppServicesProvider services={services}>
+        <AppFeedback>
+          <BackLinkProvider link={<a href="/cvs">Your CVs</a>}>
+            <EditorSession cv={cv} />
+          </BackLinkProvider>
+        </AppFeedback>
+      </AppServicesProvider>,
+    )
+    const name = screen.getByLabelText('Name')
+    name.focus()
+    expect(screen.queryByRole('alert')).toBeNull()
+
+    const removed = (await services.repository.delete(cv.id))!
+    await act(async () => services.changes.publish({ cvId: cv.id, updatedAt: removed.updatedAt, deleted: true }))
+
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('This CV was deleted')
+    expect(within(alert).getByRole('link', { name: 'Your CVs' })).toBeTruthy()
+    expect(document.activeElement).toBe(name)
   })
 })
 

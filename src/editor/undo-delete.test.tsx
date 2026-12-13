@@ -75,4 +75,30 @@ describe('undo of a delete in the editor', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Undo' })))
     expect(within(undoRegion()!).getByText('Entry could not be restored')).toBeTruthy()
   })
+
+  it('a deleted empty link has nothing to restore: it is announced, with no Undo message', async () => {
+    await setup()
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add link' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete link 1' })))
+    expect(screen.queryByLabelText('Link 1 address')).toBeNull()
+    expect(undoRegion()).toBeNull()
+    expect(announced()).toContain('Link deleted')
+
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add link' })))
+    fireEvent.change(screen.getByLabelText('Link 1 address'), { target: { value: 'jane.dev' } })
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete link 1' })))
+    expect(within(undoRegion()!).getByText('Link deleted')).toBeTruthy()
+  })
+
+  it('a deleted empty bullet (Backspace or the delete button) gives no Undo message; a bullet with text does', async () => {
+    await setup()
+    await addEntry('Engineer')
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add bullet' })))
+    await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Delete bullet 1' })))
+    expect(screen.queryByRole('button', { name: 'Delete bullet 1' })).toBeNull()
+    expect(undoRegion()).toBeNull()
+    expect(announced()).toContain('Bullet deleted')
+  })
 })
+
+const announced = () => screen.getAllByRole('status').map((region) => region.textContent).join(' ')

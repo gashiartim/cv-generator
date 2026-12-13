@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useId } from 'react'
-import type { Bullet, RichText } from '~/cv'
+import { isRichTextEmpty, type Bullet, type RichText } from '~/cv'
 import { RichTextField } from '~/editor/fields/rich-text/RichTextField'
 import type { Removal } from '~/ui/removal/removal'
 import { DeleteButton, DragHandle, MoveButtons, reorderItemClass } from '~/editor/reorder/ItemControls'
@@ -31,6 +31,7 @@ export function BulletListEditor({ bullets, onAdd, onChange, onRemove, onMove }:
     onRemove,
     onMove,
     focusAfterRemove: 'neighbour',
+    isEmpty: (bullet) => isRichTextEmpty(bullet.text),
   })
 
   return (

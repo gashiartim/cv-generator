@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testTimers } from '~/app/testing/test-services'
 import { createCV, markBackedUp, touchCV, updateContactDetails, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
-import { createEditorStore, type EditorRepository } from '~/editor/state/editor-store'
+import { AUTOSAVE_DELAY_MS, createEditorStore, type EditorRepository } from '~/editor/state/editor-store'
 import { createLocalChangeFeed } from '~/session-ports'
 import { InMemoryCVRepository } from '~/storage'
 
@@ -152,6 +152,36 @@ describe('a save that finds another version', () => {
     expect(store.state.get().saveStatus).toEqual({ kind: 'unavailable' })
     expect(await store.resolveConflict('keep-mine')).toBe('kept-mine')
     expect((await repository.get(cv.id))?.contactDetails.name).toBe('Mine')
+  })
+
+  it('a delete notice with no unsaved changes: the session tells the user (deleted), a change then is not stored', async () => {
+    const { cv, repository, store, changes } = await setup()
+    const removed = (await repository.delete(cv.id))!
+    changes.publish({ cvId: cv.id, updatedAt: removed.updatedAt, deleted: true })
+    await vi.advanceTimersByTimeAsync(0)
+    expect(store.state.get().saveStatus).toEqual({ kind: 'deleted' })
+
+    store.edit(rename('After'))
+    await vi.advanceTimersByTimeAsync(AUTOSAVE_DELAY_MS)
+    expect(store.state.get().saveStatus).toEqual({ kind: 'unavailable' })
+    expect(await repository.get(cv.id)).toBeNull()
+    expect(await store.resolveConflict('keep-mine')).toBe('kept-mine')
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('After')
+  })
+
+  it('a deleted CV that is stored again (undo in the CV list) opens again', async () => {
+    const { cv, repository, store, changes } = await setup()
+    const removed = (await repository.delete(cv.id))!
+    changes.publish({ cvId: cv.id, updatedAt: removed.updatedAt, deleted: true })
+    await vi.advanceTimersByTimeAsync(0)
+    await repository.create(removed)
+    changes.publish({ cvId: cv.id, updatedAt: removed.updatedAt })
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(store.state.get().saveStatus).toEqual({ kind: 'saved' })
+    store.edit(rename('Back'))
+    await store.flush()
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('Back')
   })
 
   it('a delete notice while this session has unsaved changes: unavailable at once', async () => {

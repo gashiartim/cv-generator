@@ -3,7 +3,7 @@ import type { CV } from '~/cv'
 import { cvFileName, type CVRenderer, type PdfBytes } from '~/render'
 import { BusyButton } from '~/ui/BusyButton'
 
-/** Gives the PDF to the user, for example as a browser download (`downloadPdf`). */
+/** Gives the PDF to the user, for example as a browser download (`DownloadServices.savePdf` of the app edge). */
 export type SavePdf = (bytes: PdfBytes, fileName: string) => void
 
 type DownloadPdfButtonProps = {

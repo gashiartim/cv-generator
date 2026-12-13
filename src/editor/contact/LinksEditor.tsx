@@ -22,6 +22,7 @@ export function LinksEditor({ links, actions }: LinksEditorProps) {
     onAdd: () => actions.addLink(),
     onRemove: actions.removeLink,
     onMove: actions.moveLink,
+    isEmpty: (link) => link.url.trim() === '' && link.label.trim() === '',
   })
 
   return (

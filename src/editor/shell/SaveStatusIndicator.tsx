@@ -2,6 +2,7 @@ import { AlertTriangle, Check, Loader2 } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { hasUnsavedProblem, type ConflictChoice, type SaveStatus } from '~/editor/state/editor-store'
 import { useFlushSave, useResolveConflict, useSaveStatus } from '~/editor/state/editor-store-context'
+import { BackLink } from '~/editor/shell/back-link'
 import { useAnnounce } from '~/ui/announcer'
 
 const LABELS: Record<'saved' | 'pending' | 'saving', string> = {
@@ -100,6 +101,12 @@ function StatusContent({ status, onRetry, onChoose }: StatusContentProps) {
           <button type="button" onClick={() => onChoose('keep-mine')} className={problemButtonClass}>
             Keep my version
           </button>
+        </Problem>
+      )
+    case 'deleted':
+      return (
+        <Problem text="This CV was deleted (in another tab or in the CV list). Changes here are not saved.">
+          <BackLink />
         </Problem>
       )
     default:
