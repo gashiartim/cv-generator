@@ -20,6 +20,10 @@ _Avoid_: Personal info, header, profile
 The Contact details and the Sections of a CV: what the user writes, without the template and the Style options.
 _Avoid_: Data, fields, information
 
+**Outline**:
+The short list of the Contact details and the Sections of a CV, in CV order, at the top of the Content. Selecting an item moves to that part of the Editor.
+_Avoid_: Table of contents, navigator, section menu
+
 **Section**:
 A titled part of a CV with a fixed type (Summary, Experience, Education, Skills, Projects, Languages, Certifications, Publications). The user can show, hide, reorder and rename each section.
 _Avoid_: Step, block, module

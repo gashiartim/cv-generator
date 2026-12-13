@@ -166,7 +166,7 @@ describe('add and delete sections', () => {
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Add Summary section' })))
 
     expect(sectionTitles()).toEqual(['Experience', 'Education', 'Skills', 'Summary'])
-    expect(screen.getByRole('button', { name: 'Summary' }).getAttribute('aria-expanded')).toBe('true')
+    expect(screen.getByRole('button', { name: 'Summary', expanded: true }).getAttribute('aria-expanded')).toBe('true')
     expect(document.activeElement?.getAttribute('contenteditable')).toBe('true')
     expect(document.activeElement?.getAttribute('aria-labelledby')).toBeTruthy()
     expect(announcement()).toBe('Section Summary added at the end')

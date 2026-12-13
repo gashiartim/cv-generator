@@ -13,7 +13,7 @@ export function ContactDetailsPanel() {
   return (
     <div
       id={CONTACT_DETAILS_ANCHOR}
-      className="scroll-mt-4"
+      className="scroll-mt-16"
     >
       <CollapsiblePanel title="Contact details" headingLevel={2}>
         <div className="flex flex-col gap-4 px-2 pb-2">

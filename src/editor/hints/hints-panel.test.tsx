@@ -102,7 +102,7 @@ describe('the Hints panel', () => {
     expect(screen.getByText(/"Lead, Beta" in Experience has no bullets/)).toBeTruthy()
 
     // Close the Experience section; the second entry is closed too (two entries).
-    const sectionToggle = screen.getByRole('button', { name: 'Experience' })
+    const sectionToggle = screen.getByRole('button', { name: 'Experience', expanded: true })
     fireEvent.click(sectionToggle)
     expect(sectionToggle.getAttribute('aria-expanded')).toBe('false')
     const secondRole = screen.getAllByLabelText('Role')[1]!
