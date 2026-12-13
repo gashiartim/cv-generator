@@ -7,7 +7,7 @@ type DragHandleProps = ReturnType<DragReorder['handleProps']>
 
 /** The look of a reorderable item while it is dragged, and of the place where it goes (see `useReorderableList`). */
 export const reorderItemClass =
-  'data-[dragged]:opacity-50 data-[drop-target]:ring-2 data-[drop-target]:ring-blue-600/60'
+  'data-[dragged]:opacity-50 data-[drop-target]:ring-2 data-[drop-target]:ring-accent/60'
 
 /**
  * The drag handle. It is for pointer users only: keyboard and screen reader
@@ -19,7 +19,7 @@ export function DragHandle(props: DragHandleProps) {
       {...props}
       aria-hidden
       title="Drag to reorder"
-      className="inline-flex size-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-slate-500 hover:bg-slate-100 active:cursor-grabbing dark:text-slate-400 dark:hover:bg-slate-800"
+      className="inline-flex size-9 shrink-0 cursor-grab items-center justify-center rounded-lg text-ink-soft hover:bg-tint active:cursor-grabbing"
     >
       <GripVertical className="size-4" />
     </span>

@@ -55,15 +55,15 @@ function TemplateOption({ template, name, checked, source, renderer, reader, que
         aria-labelledby={labelId}
         className="sr-only"
       />
-      <span className="block border-b border-slate-200 dark:border-slate-700">
+      <span className="block border-b border-rule">
         <TemplateThumbnail cv={cv} renderer={renderer} reader={reader} queue={queue} />
       </span>
       <span className="flex min-h-10 items-center justify-between gap-2 px-3 py-2">
-        <span id={labelId} className="text-sm font-semibold text-slate-900 dark:text-white">
+        <span id={labelId} className="text-sm font-semibold text-ink">
           {template.name}
         </span>
         {checked ? (
-          <span aria-hidden className="inline-flex items-center gap-1 text-xs font-medium text-blue-700 dark:text-blue-300">
+          <span aria-hidden className="inline-flex items-center gap-1 text-xs font-medium text-accent">
             <Check aria-hidden className="size-4" />
             Selected
           </span>
@@ -97,7 +97,7 @@ export function TemplateGallery() {
           : 'Each picture shows an example CV until you add your own content. A template changes only the look.'}
       </p>
       {list.status === 'loading' ? (
-        <p role="status" className="text-sm text-slate-600 dark:text-slate-300">
+        <p role="status" className="text-sm text-ink-soft">
           Loading templates…
         </p>
       ) : list.status === 'failed' ? (

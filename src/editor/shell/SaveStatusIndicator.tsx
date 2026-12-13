@@ -62,7 +62,7 @@ export function SaveStatusIndicator() {
   }
 
   return (
-    <div ref={box} tabIndex={-1} className="rounded-md outline-none focus-visible:outline-2 focus-visible:outline-blue-600">
+    <div ref={box} tabIndex={-1} className="rounded-md outline-none focus-visible:outline-2 focus-visible:outline-accent">
       <StatusContent status={status} onRetry={() => act(retry)} onChoose={choose} />
     </div>
   )
@@ -132,7 +132,7 @@ function Problem({ text, children }: { text: string; children: ReactNode }) {
 
 function NormalStatus({ kind }: { kind: 'saved' | 'pending' | 'saving' }) {
   return (
-    <p className="flex items-center gap-1.5 text-sm text-slate-600 dark:text-slate-300">
+    <p className="flex items-center gap-1.5 text-sm text-ink-soft">
       {kind === 'saved' ? (
         <Check aria-hidden className="size-4 text-emerald-700 dark:text-emerald-400" />
       ) : (

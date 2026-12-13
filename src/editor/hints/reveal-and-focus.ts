@@ -3,14 +3,20 @@ import { flushSync } from 'react-dom'
 /** What the user can type in. The same selector as the focus of a new entry. */
 const FIELD = 'input, select, textarea, [contenteditable="true"]'
 
-function openPanel(root: Document, content: HTMLElement): void {
-  const toggle = Array.from(root.querySelectorAll<HTMLElement>('button[aria-controls]')).find(
-    (button) => button.getAttribute('aria-controls') === content.id,
-  )
-  if (toggle?.getAttribute('aria-expanded') === 'false') flushSync(() => toggle.click())
+/** True when the control hides its content now: a closed disclosure, or a tab that is not selected. */
+function hidesContent(control: HTMLElement): boolean {
+  if (control.getAttribute('role') === 'tab') return control.getAttribute('aria-selected') === 'false'
+  return control.getAttribute('aria-expanded') === 'false'
 }
 
-/** Opens each closed panel around the element, the outer one first. */
+function openPanel(root: Document, content: HTMLElement): void {
+  const control = Array.from(root.querySelectorAll<HTMLElement>('button[aria-controls]')).find(
+    (button) => button.getAttribute('aria-controls') === content.id,
+  )
+  if (control && hidesContent(control)) flushSync(() => control.click())
+}
+
+/** Opens each closed panel (or tab panel) around the element, the outer one first. */
 function openAncestors(root: Document, element: HTMLElement): void {
   const closed: HTMLElement[] = []
   for (let node = element.parentElement; node; node = node.parentElement) {

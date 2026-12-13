@@ -34,8 +34,8 @@ export function CollapsiblePanel({
   const Heading = headingLevel === 2 ? 'h2' : 'h3'
   const titleClass =
     headingLevel === 2
-      ? 'text-base font-semibold text-slate-900 dark:text-white'
-      : 'text-sm font-semibold text-slate-900 dark:text-white'
+      ? 'text-base font-semibold text-ink'
+      : 'text-sm font-semibold text-ink'
 
   return (
     <div className={className}>
@@ -47,16 +47,16 @@ export function CollapsiblePanel({
             aria-expanded={open}
             aria-controls={contentId}
             onClick={() => setOpen((value) => !value)}
-            className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-slate-100 dark:hover:bg-slate-800 ${focusRing}`}
+            className={`flex min-h-11 w-full items-center gap-2 rounded-lg px-2 text-left hover:bg-tint ${focusRing}`}
           >
             <ChevronDown
               aria-hidden
-              className={`size-4 shrink-0 text-slate-600 transition-transform motion-reduce:transition-none dark:text-slate-300 ${open ? '' : '-rotate-90'}`}
+              className={`size-4 shrink-0 text-ink-soft transition-transform motion-reduce:transition-none ${open ? '' : '-rotate-90'}`}
             />
             <span className="flex min-w-0 flex-col">
               <span className={`[overflow-wrap:anywhere] ${titleClass}`}>{title}</span>
               {subtitle ? (
-                <span className="text-xs font-normal [overflow-wrap:anywhere] text-slate-600 dark:text-slate-400">
+                <span className="text-xs font-normal [overflow-wrap:anywhere] text-ink-soft">
                   {subtitle}
                 </span>
               ) : null}

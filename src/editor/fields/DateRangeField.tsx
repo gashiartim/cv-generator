@@ -45,7 +45,7 @@ export function DateRangeField({
           type="checkbox"
           checked={isPresent}
           onChange={(event) => onEndDateChange(event.target.checked ? PRESENT : null)}
-          className={`size-5 rounded border-slate-400 accent-blue-600 ${focusRing}`}
+          className={`size-5 rounded border-field accent-(--accent) ${focusRing}`}
         />
         <label htmlFor={presentId} className={labelClass}>
           {presentLabel}

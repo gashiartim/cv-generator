@@ -74,7 +74,7 @@ function ToolbarButton({
       aria-pressed={pressed}
       aria-keyshortcuts={`Control+${shortcut} Meta+${shortcut}`}
       title={`${label} (${isMac() ? '⌘' : 'Ctrl+'}${shortcut})`}
-      className={`${iconButtonClass} aria-pressed:bg-slate-200 aria-pressed:text-slate-900 dark:aria-pressed:bg-slate-700 dark:aria-pressed:text-white ${forcedColorsPressedClass}`}
+      className={`${iconButtonClass} aria-pressed:bg-ink aria-pressed:text-canvas ${forcedColorsPressedClass}`}
     >
       {children}
     </button>
@@ -231,7 +231,7 @@ export function RichTextField({
 
   const toolbarClass =
     toolbar === 'floating'
-      ? 'absolute right-0 bottom-full z-10 mb-1 hidden rounded-lg border border-slate-300 bg-white p-0.5 shadow-md group-focus-within:flex dark:border-slate-600 dark:bg-slate-900'
+      ? 'absolute right-0 bottom-full z-10 mb-1 hidden rounded-lg border border-rule bg-surface p-0.5 shadow-md group-focus-within:flex'
       : 'flex'
 
   return (
@@ -276,12 +276,10 @@ export function RichTextField({
         }}
         onDrop={(event) => event.preventDefault()}
         className={[
-          `block w-full min-w-0 rounded-lg ${inputBorderClass} bg-white px-3 py-2 text-sm whitespace-pre-wrap break-words text-slate-900`,
-          'dark:bg-slate-900 dark:text-slate-100',
-          'focus:border-blue-600 focus:outline-2 focus:-outline-offset-1 focus:outline-blue-600',
-          'dark:focus:border-blue-400 dark:focus:outline-blue-400',
-          '[&_a]:text-blue-700 [&_a]:underline dark:[&_a]:text-blue-300',
-          'data-[empty=true]:before:pointer-events-none data-[empty=true]:before:text-slate-500 data-[empty=true]:before:content-[attr(data-placeholder)] dark:data-[empty=true]:before:text-slate-400',
+          `block w-full min-w-0 rounded-lg ${inputBorderClass} bg-surface px-3 py-2 text-sm whitespace-pre-wrap break-words text-ink`,
+          'focus:border-accent focus:outline-2 focus:-outline-offset-1 focus:outline-accent',
+          '[&_a]:text-accent [&_a]:underline',
+          'data-[empty=true]:before:pointer-events-none data-[empty=true]:before:text-ink-soft data-[empty=true]:before:content-[attr(data-placeholder)]',
           multiline ? 'min-h-24' : 'min-h-10',
         ].join(' ')}
       />

@@ -60,11 +60,11 @@ export function PhotoField() {
     <fieldset className="flex flex-col gap-3" aria-describedby={`${descriptionId} ${templateNoteId}`}>
       <legend className={`${labelClass} mb-1.5`}>Photo (optional)</legend>
       <div className="flex flex-wrap items-center gap-4">
-        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-slate-200 bg-slate-100 dark:border-slate-700 dark:bg-slate-800">
+        <div className="flex size-16 shrink-0 items-center justify-center overflow-hidden rounded-full border border-rule bg-tint">
           {photo ? (
             <img src={photo.dataUrl} alt="Your photo" className="size-full object-cover" />
           ) : (
-            <UserRound aria-hidden className="size-8 text-slate-500 dark:text-slate-400" />
+            <UserRound aria-hidden className="size-8 text-ink-soft" />
           )}
         </div>
         <div className="flex flex-wrap gap-2">
@@ -100,7 +100,7 @@ export function PhotoField() {
       </p>
       <TemplatePhotoNote id={templateNoteId} />
       {upload.busy ? (
-        <p role="status" className="text-sm text-slate-700 dark:text-slate-300">
+        <p role="status" className="text-sm text-ink-soft">
           Preparing the photo…
         </p>
       ) : null}
@@ -110,13 +110,13 @@ export function PhotoField() {
         </p>
       ) : null}
       {photo ? (
-        <label className="flex min-h-10 w-fit cursor-pointer items-center gap-3 text-sm text-slate-800 dark:text-slate-100">
+        <label className="flex min-h-10 w-fit cursor-pointer items-center gap-3 text-sm text-ink">
           <input
             type="checkbox"
             role="switch"
             checked={showPhoto}
             onChange={(event) => actions.setShowPhoto(event.target.checked)}
-            className={`size-5 cursor-pointer rounded accent-blue-600 ${focusRing}`}
+            className={`size-5 cursor-pointer rounded accent-(--accent) ${focusRing}`}
           />
           Show photo on the CV
         </label>

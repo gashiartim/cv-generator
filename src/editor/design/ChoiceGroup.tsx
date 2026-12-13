@@ -35,7 +35,7 @@ export function ChoiceGroup<Value extends string>({ legend, description, choices
               onChange={() => onChange(choice.value)}
               className="sr-only"
             />
-            <span className="text-sm font-medium text-slate-900 dark:text-white">{choice.label}</span>
+            <span className="text-sm font-medium text-ink">{choice.label}</span>
             {choice.description ? <span className={descriptionClass}>{choice.description}</span> : null}
           </label>
         ))}
