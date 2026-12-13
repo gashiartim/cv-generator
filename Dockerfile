@@ -18,6 +18,17 @@ ARG VITE_UMAMI_WEBSITE_ID
 ENV VITE_UMAMI_SRC=$VITE_UMAMI_SRC
 ENV VITE_UMAMI_WEBSITE_ID=$VITE_UMAMI_WEBSITE_ID
 
+# Instance settings. VITE_SITE_URL is necessary: the site address of this
+# instance, an absolute http(s) URL of the site root (the build stops without
+# it). The author is optional: with no VITE_SITE_AUTHOR_NAME the pages have no
+# author tag and no author in the JSON-LD; VITE_SITE_AUTHOR_URL is used only with the name.
+ARG VITE_SITE_URL
+ARG VITE_SITE_AUTHOR_NAME
+ARG VITE_SITE_AUTHOR_URL
+ENV VITE_SITE_URL=$VITE_SITE_URL
+ENV VITE_SITE_AUTHOR_NAME=$VITE_SITE_AUTHOR_NAME
+ENV VITE_SITE_AUTHOR_URL=$VITE_SITE_AUTHOR_URL
+
 # Copy source and build
 COPY . .
 RUN pnpm build
