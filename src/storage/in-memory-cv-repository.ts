@@ -33,6 +33,10 @@ export class InMemoryCVRepository implements CVRepository {
     return this.records.has(id) ? readStoredCV(id, this.records.get(id), this.context) : null
   }
 
+  async recordIds(): Promise<string[]> {
+    return Array.from(this.records.keys())
+  }
+
   async save(cv: CV): Promise<void> {
     this.records.set(cv.id, structuredClone(cv))
   }

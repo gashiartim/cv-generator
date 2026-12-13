@@ -2,7 +2,7 @@
 import { act, renderHook } from '@testing-library/react'
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest'
 import { testTimers } from '~/app/testing/test-services'
-import { createCV, touchCV, updateContactDetails, type CV } from '~/cv'
+import { createCV, CURRENT_SCHEMA_VERSION, touchCV, updateContactDetails, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import type { EditorRepository } from '~/editor/state/editor-store'
 import { createPendingEditJournal, recoverEdit } from '~/editor/state/pending-edit-journal'
@@ -33,6 +33,7 @@ function pageGoneRepository(repository: InMemoryCVRepository): EditorRepository 
   return {
     get: (id) => repository.get(id),
     create: (cv) => repository.create(cv),
+    recordIds: () => repository.recordIds(),
     saveIfUnchanged: () => new Promise(() => undefined),
   }
 }
@@ -69,7 +70,7 @@ async function world(storage: PendingEditStorage = createMemoryPendingEditStorag
     return { store: () => hook.result.current, hide: page.hide, close: hook.unmount }
   }
 
-  return { repository, cv, storage, pendingEdits, openPage }
+  return { repository, cv, storage, pendingEdits, changes, openPage }
 }
 
 beforeEach(() => {
@@ -312,5 +313,266 @@ describe('createPendingEditJournal', () => {
 
     expect(journal('next').recover(cv)).toEqual({ cv: rename('Unsaved')(cv), conflict: false })
     expect(pendingEdits.list(cv.id).map((edit) => edit.writer)).toEqual(['old-2'])
+  })
+})
+
+describe('a recovered pending edit that the session wrote ahead again', () => {
+  it('is not recovered a second time after the newer one is stored (no stale conflict)', () => {
+    const pendingEdits = createPendingEditStore(createMemoryPendingEditStorage(), context)
+    const cv = createCV({ now: CREATED, locale: 'en-GB', newId: sequentialIds('stale') })
+    const page = (writer: string) => createPendingEditJournal({ pendingEdits, cvId: cv.id, writer })
+    page('p1').keep({ cv: rename('A')(cv), baseUpdatedAt: cv.updatedAt })
+    const p2 = page('p2')
+    expect(p2.recover(cv)?.cv.contactDetails.name).toBe('A')
+    p2.keep({ cv: rename('AB')(cv), baseUpdatedAt: cv.updatedAt })
+    const p3 = page('p3')
+    expect(p3.recover(cv)?.cv.contactDetails.name).toBe('AB')
+    const stored = touchCV(rename('AB')(cv), '2026-02-01T00:00:00.000Z')
+    p3.release()
+    expect(page('p4').recover(stored)).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
+  })
+})
+
+/**
+ * The life of pending edits, step by step (written, recovered, superseded,
+ * saved, discarded), with the page ended after any step. A page that ends
+ * runs no more code; its pending edit stays. Each row gives the pending
+ * edits that are left and what the next editor opens with. The rule: no
+ * pending edit stays whose content a newer pending edit or a save carries.
+ */
+describe('the pending-edit lifecycle (table)', () => {
+  const base = createCV({ now: CREATED, locale: 'en-GB', newId: sequentialIds('life') })
+
+  function harness(storage: PendingEditStorage = createMemoryPendingEditStorage()) {
+    const pendingEdits = createPendingEditStore(storage, context)
+    let stored = base
+    let saves = 0
+    return {
+      pendingEdits,
+      stored: () => stored,
+      /** A new page opens the editor: it recovers, and returns its journal and the CV it shows. */
+      open(writer: string) {
+        const journal = createPendingEditJournal({ pendingEdits, cvId: base.id, writer })
+        const recovered = journal.recover(stored)
+        return { journal, shown: recovered?.cv ?? stored, recovered }
+      },
+      /** The save of a session is committed (the repository has its content). */
+      save(cv: CV) {
+        stored = touchCV(cv, `2026-03-01T00:00:00.${String(++saves).padStart(3, '0')}Z`)
+      },
+      /** What is left, by CV name. */
+      left: () => pendingEdits.list(base.id).map((edit) => edit.cv.contactDetails.name).sort(),
+    }
+  }
+
+  type Result = { left: string[]; next: { name: string; conflict: boolean } | null }
+  const outcome = (world: ReturnType<typeof harness>): Result => {
+    const next = world.open('next').recovered
+    return { left: world.left(), next: next && { name: next.cv.contactDetails.name, conflict: next.conflict } }
+  }
+
+  const rows: Array<[string, (world: ReturnType<typeof harness>) => void, Result]> = [
+    [
+      'written, page ends before the save',
+      (w) => w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt }),
+      { left: ['A'], next: { name: 'A', conflict: false } },
+    ],
+    [
+      'written, save committed, released',
+      (w) => {
+        const p1 = w.open('p1')
+        p1.journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.save(rename('A')(base))
+        p1.journal.release()
+      },
+      { left: [], next: null },
+    ],
+    [
+      'written, save committed, page ends before the release',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.save(rename('A')(base))
+      },
+      // Same content as the stored CV: removed when the next editor opens.
+      { left: [], next: null },
+    ],
+    [
+      'recovered, page ends before anything else',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.open('p2')
+      },
+      { left: ['A'], next: { name: 'A', conflict: false } },
+    ],
+    [
+      'recovered, saved, released',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        const p2 = w.open('p2')
+        w.save(p2.shown)
+        p2.journal.release()
+      },
+      { left: [], next: null },
+    ],
+    [
+      'recovered, superseded (typed and written ahead), page ends',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.open('p2').journal.keep({ cv: rename('AB')(base), baseUpdatedAt: base.updatedAt })
+      },
+      { left: ['AB'], next: { name: 'AB', conflict: false } },
+    ],
+    [
+      'recovered, superseded, page ends; the next page saves and releases (the review case)',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.open('p2').journal.keep({ cv: rename('AB')(base), baseUpdatedAt: base.updatedAt })
+        const p3 = w.open('p3')
+        w.save(p3.shown)
+        p3.journal.release()
+      },
+      { left: [], next: null },
+    ],
+    [
+      'three pages in a chain, each one ends after its write-ahead',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.open('p2').journal.keep({ cv: rename('AB')(base), baseUpdatedAt: base.updatedAt })
+        w.open('p3').journal.keep({ cv: rename('ABC')(base), baseUpdatedAt: base.updatedAt })
+      },
+      { left: ['ABC'], next: { name: 'ABC', conflict: false } },
+    ],
+    [
+      'recovered as a conflict, discarded ("Use the other version")',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.save(rename('Other tab')(base))
+        const p2 = w.open('p2')
+        expect(p2.recovered?.conflict).toBe(true)
+        p2.journal.release()
+      },
+      { left: [], next: null },
+    ],
+    [
+      'recovered as a conflict, superseded, page ends: the conflict stays, with the newest content',
+      (w) => {
+        w.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+        w.save(rename('Other tab')(base))
+        w.open('p2').journal.keep({ cv: rename('AB')(base), baseUpdatedAt: base.updatedAt })
+      },
+      { left: ['AB'], next: { name: 'AB', conflict: true } },
+    ],
+    [
+      'recovered from a live tab, the live tab writes again, the recovering page writes ahead: both newer edits stay',
+      (w) => {
+        const live = w.open('live')
+        live.journal.keep({ cv: rename('Live 1')(base), baseUpdatedAt: base.updatedAt })
+        const other = w.open('other')
+        live.journal.keep({ cv: rename('Live 2')(base), baseUpdatedAt: base.updatedAt })
+        other.journal.keep({ cv: rename('Other')(base), baseUpdatedAt: base.updatedAt })
+      },
+      { left: ['Live 2', 'Other'], next: { name: 'Other', conflict: false } },
+    ],
+    [
+      'two pages ended with their own edits (never carried by each other): the older one is offered after the newer one is saved',
+      (w) => {
+        // Two tabs, both opened before either one wrote ahead.
+        const x = w.open('x')
+        const y = w.open('y')
+        x.journal.keep({ cv: rename('X')(base), baseUpdatedAt: base.updatedAt })
+        y.journal.keep({ cv: rename('Y')(base), baseUpdatedAt: base.updatedAt })
+        const p3 = w.open('p3')
+        expect(p3.shown.contactDetails.name).toBe('Y')
+        w.save(p3.shown)
+        p3.journal.release()
+      },
+      { left: ['X'], next: { name: 'X', conflict: true } },
+    ],
+  ]
+
+  it.each(rows)('%s', (_name, steps, expected) => {
+    const world = harness()
+    steps(world)
+    expect(outcome(world)).toEqual(expected)
+  })
+
+  it('a write-ahead that the storage refuses keeps the recovered pending edit (nothing carries it)', () => {
+    let full = false
+    const memory = createMemoryPendingEditStorage()
+    const storage: PendingEditStorage = {
+      ...memory,
+      key: memory.key,
+      get length() {
+        return memory.length
+      },
+      setItem: (key, value) => {
+        if (full) throw new DOMException('The quota has been exceeded.', 'QuotaExceededError')
+        memory.setItem(key, value)
+      },
+    }
+    const world = harness(storage)
+    world.open('p1').journal.keep({ cv: rename('A')(base), baseUpdatedAt: base.updatedAt })
+    full = true
+    expect(world.open('p2').journal.keep({ cv: rename('AB')(base), baseUpdatedAt: base.updatedAt })).toBe(false)
+    expect(outcome(world)).toEqual({ left: ['A'], next: { name: 'A', conflict: false } })
+  })
+})
+
+describe('unsaved changes of a CV that is deleted while the editor is open', () => {
+  it('are kept only in memory: no write-ahead after the delete, and "Keep my version" stores the CV again', async () => {
+    const { openPage, repository, cv, pendingEdits, changes } = await world()
+    const page = await openPage()
+    act(() => void page.store().edit(rename('Typed before the delete')))
+    // Before the autosave, the CV list deletes the CV (and its pending edits) and tells the other sessions.
+    await act(async () => {
+      const removed = (await repository.delete(cv.id))!
+      pendingEdits.discard(cv.id)
+      changes.publish({ cvId: cv.id, updatedAt: removed.updatedAt, deleted: true })
+      await vi.advanceTimersByTimeAsync(0)
+    })
+    expect(page.store().state.get().saveStatus).toEqual({ kind: 'unavailable' })
+
+    act(() => void page.store().edit(rename('Typed after the delete')))
+    page.hide()
+    expect(pendingEdits.list(cv.id)).toEqual([])
+    expect(await repository.get(cv.id)).toBeNull()
+
+    await act(async () => void expect(await page.store().resolveConflict('keep-mine')).toBe('kept-mine'))
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('Typed after the delete')
+    act(() => void page.store().edit(rename('Stored again')))
+    page.hide()
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['Stored again'])
+  })
+
+  it('a save that finds the CV deleted (no delete notice) removes the pending edit that the hide wrote', async () => {
+    const { openPage, repository, cv, pendingEdits } = await world()
+    const page = await openPage()
+    act(() => void page.store().edit(rename('Mine')))
+    await repository.delete(cv.id)
+    page.hide()
+    expect(pendingEdits.list(cv.id)).toHaveLength(1)
+
+    await act(async () => void (await vi.advanceTimersByTimeAsync(0)))
+
+    expect(page.store().state.get().saveStatus).toEqual({ kind: 'unavailable' })
+    expect(pendingEdits.list(cv.id)).toEqual([])
+    expect(page.store().state.get().cv.contactDetails.name).toBe('Mine')
+  })
+
+  it('a CV of a newer version keeps the pending edit (that version can recover it)', async () => {
+    const { openPage, repository, cv, pendingEdits } = await world()
+    const page = await openPage()
+    act(() => void page.store().edit(rename('Mine')))
+    // A newer version of the app stores the CV in a shape this version cannot read.
+    const records = (repository as unknown as { records: Map<string, unknown> }).records
+    records.set(cv.id, { id: cv.id, schemaVersion: CURRENT_SCHEMA_VERSION + 1 })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(DELAY)))
+    expect(page.store().state.get().saveStatus).toEqual({ kind: 'conflict' })
+    await act(async () => void expect(await page.store().resolveConflict('use-saved')).toBe('newer-version'))
+
+    page.hide()
+
+    expect(pendingEdits.list(cv.id).map((edit) => edit.cv.contactDetails.name)).toEqual(['Mine'])
   })
 })

@@ -108,6 +108,7 @@ describe('resolveConflict', () => {
     const context = await setup((repository) => ({
       get: (id) => repository.get(id),
       create: (cv) => repository.create(cv),
+      recordIds: () => repository.recordIds(),
       async saveIfUnchanged(cv, expected) {
         const result = await repository.saveIfUnchanged(cv, expected)
         await between?.()

@@ -1,9 +1,16 @@
 import { describe, expect, it } from 'vitest'
-import { createCV, type CV } from '~/cv'
+import { createCV, CURRENT_SCHEMA_VERSION, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { legacyNotice } from '~/editor/session/legacy-notice'
+import { loadCV } from '~/editor/session/load-cv'
 import { chooseStartCV } from '~/editor/session/start-cv'
-import { InMemoryCVRepository, moveLegacyCV, type LegacyCVMoveResult } from '~/storage'
+import {
+  createMemoryPendingEditStorage,
+  createPendingEditStore,
+  InMemoryCVRepository,
+  moveLegacyCV,
+  type LegacyCVMoveResult,
+} from '~/storage'
 
 const NOW = '2026-03-01T09:00:00.000Z'
 
@@ -63,5 +70,44 @@ describe('legacyNotice', () => {
   it('says nothing when there was nothing to move', () => {
     expect(legacyNotice({ status: 'no-legacy-data' })).toBeNull()
     expect(legacyNotice({ status: 'already-moved' })).toBeNull()
+  })
+})
+
+describe('loadCV (the CV that the editor opens)', () => {
+  async function world() {
+    const { repository, context } = setup()
+    const pendingEdits = createPendingEditStore(createMemoryPendingEditStorage(), context)
+    const cv = createCV({ now: NOW, newId: sequentialIds('load') })
+    const keep = (id: string) => pendingEdits.write({ cv: { ...cv, id }, baseUpdatedAt: NOW, writer: 'tab' })
+    return { repository, pendingEdits, cv, keep }
+  }
+
+  it('reads a stored CV and keeps its pending edits', async () => {
+    const { repository, pendingEdits, cv, keep } = await world()
+    await repository.save(cv)
+    keep(cv.id)
+
+    expect(await loadCV({ repository, pendingEdits }, cv.id)).toEqual(cv)
+    expect(pendingEdits.list(cv.id)).toHaveLength(1)
+  })
+
+  it('gives null for a deleted CV and removes its pending edits', async () => {
+    const { repository, pendingEdits, cv, keep } = await world()
+    keep(cv.id)
+
+    expect(await loadCV({ repository, pendingEdits }, cv.id)).toBeNull()
+    expect(pendingEdits.list(cv.id)).toEqual([])
+  })
+
+  it('gives null for a record of a newer version and keeps its pending edits (that version can recover them)', async () => {
+    const { pendingEdits, cv, keep } = await world()
+    const repository = new InMemoryCVRepository({
+      context: { now: () => NOW, newId: sequentialIds('r'), locale: 'en-GB' },
+      records: [[cv.id, { id: cv.id, schemaVersion: CURRENT_SCHEMA_VERSION + 1 }]],
+    })
+    keep(cv.id)
+
+    expect(await loadCV({ repository, pendingEdits }, cv.id)).toBeNull()
+    expect(pendingEdits.list(cv.id)).toHaveLength(1)
   })
 })

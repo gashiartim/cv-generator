@@ -85,9 +85,17 @@
   body {
     @apply text-gray-900 bg-gray-50 dark:bg-gray-950 dark:text-gray-200;
   }
-  /* A page heading takes the focus by script only (after a navigation, or a closed message): no focus box. */
-  h1[tabindex='-1']:focus {
+  /*
+   * A page heading takes the focus by script only (after a navigation, or a
+   * closed message; tabindex -1, so it is not in the Tab order). A keyboard
+   * user sees where the focus is (`:focus-visible`: the browser matches it
+   * when the focus moved after a key press); after a pointer click, no ring.
+   */
+  h1[tabindex='-1']:focus:not(:focus-visible) {
     outline: none;
+  }
+  h1[tabindex='-1']:focus-visible {
+    @apply rounded-sm outline-2 outline-offset-4 outline-blue-600 dark:outline-blue-400;
   }
 }
 

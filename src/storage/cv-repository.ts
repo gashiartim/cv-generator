@@ -56,4 +56,13 @@ export interface CVConditionalWriter {
  */
 export type ConditionalSaveResult = 'saved' | 'changed' | 'missing'
 
-export interface CVRepository extends CVReader, CVWriter, CVCreator, CVConditionalWriter {}
+/**
+ * The ids of all stored records, also of records that `list` and `get` leave
+ * out (corrupt data, or data of a newer version): a record with one of these
+ * ids exists, so its CV is not gone.
+ */
+export interface CVRecordIds {
+  recordIds(): Promise<string[]>
+}
+
+export interface CVRepository extends CVReader, CVWriter, CVCreator, CVConditionalWriter, CVRecordIds {}

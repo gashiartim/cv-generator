@@ -162,6 +162,34 @@ describe('UndoRemovals', () => {
     expect(screen.queryAllByRole('listitem')).toHaveLength(0)
   })
 
+  it('the shortcut works only while the message shows: after Dismiss or Escape, Ctrl+Z restores nothing', async () => {
+    setup()
+    const pressUndo = () => {
+      const event = new KeyboardEvent('keydown', { key: 'z', ctrlKey: true, bubbles: true, cancelable: true })
+      screen.getByRole('button', { name: 'Elsewhere' }).dispatchEvent(event)
+      return event
+    }
+    await remove('alpha')
+    fireEvent.click(screen.getByRole('button', { name: 'Dismiss message' }))
+    await act(async () => void expect(pressUndo().defaultPrevented).toBe(false))
+    expect(words()).toEqual(['beta'])
+
+    await remove('beta')
+    fireEvent.keyDown(screen.getByRole('button', { name: 'Undo' }), { key: 'Escape' })
+    await act(async () => void pressUndo())
+    expect(screen.queryAllByRole('listitem')).toHaveLength(0)
+    expect(region()).toBeNull()
+  })
+
+  it('the shortcut does nothing after the user left for another place', async () => {
+    let leave: () => void = () => undefined
+    setup({}, (listener) => ((leave = listener), () => undefined))
+    await remove('alpha')
+    act(() => leave())
+    await act(async () => fireEvent.keyDown(screen.getByRole('button', { name: 'Elsewhere' }), { key: 'z', ctrlKey: true }))
+    expect(words()).toEqual(['beta'])
+  })
+
   it('closes when the user leaves for another place', async () => {
     let leave: () => void = () => undefined
     const stop = vi.fn()

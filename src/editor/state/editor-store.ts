@@ -1,7 +1,7 @@
 import { Store } from '@tanstack/store'
 import { hasSameContent, laterTimestamp, touchCV, type CV, type IdFactory } from '~/cv'
 import type { Clock, CVChangeFeed, CVChangeNotice, Timers } from '~/session-ports'
-import type { CVConditionalWriter, CVCreator, CVReader } from '~/storage'
+import type { CVConditionalWriter, CVCreator, CVReader, CVRecordIds } from '~/storage'
 import type { RecoveredEdit, UnsavedEdit } from '~/editor/state/pending-edit-journal'
 
 export type { Clock, Timers } from '~/session-ports'
@@ -21,11 +21,17 @@ export type SaveStatus =
    */
   | { kind: 'conflict' }
   /**
-   * After a conflict, the other version cannot be opened here: the CV was
-   * deleted, or a newer version of CraftCV saved it. Nothing was overwritten;
-   * the autosave stays stopped.
+   * The CV was deleted in another place while this session had unsaved
+   * changes. Nothing is stored; the autosave stays stopped. The changes stay
+   * in memory while the editor is open: `keep-mine` stores the CV again.
    */
   | { kind: 'unavailable' }
+  /**
+   * A newer version of CraftCV saved this CV: this app cannot read it, and
+   * never writes over it. The autosave stays stopped; the way out is the CV
+   * list, or a reload (which loads the newer version of the app).
+   */
+  | { kind: 'newer-version' }
   /**
    * The CV was deleted in another place (another tab, the CV list) while this
    * session had no unsaved changes. Nothing is lost; the autosave stays
@@ -36,7 +42,20 @@ export type SaveStatus =
 
 /** The status kinds in which changes of this session are not stored (the page warns before it closes). */
 export function hasUnsavedProblem(status: SaveStatus): boolean {
-  return status.kind === 'failed' || status.kind === 'conflict' || status.kind === 'unavailable'
+  return ['failed', 'conflict', 'unavailable', 'newer-version'].includes(status.kind)
+}
+
+/**
+ * True when unsaved changes in this status are written ahead as a pending
+ * edit (when the page is hidden). Not while the CV is deleted (`deleted`,
+ * `unavailable`): no editor can recover a pending edit of a deleted CV, and
+ * no content of a deleted CV stays in the browser. The changes stay in
+ * memory while the editor is open (the page warns before it closes), so
+ * "Keep my version" can still store the CV again. A CV of a newer version
+ * still exists, so its pending edit stays for that version of the app.
+ */
+export function keepsPendingEdit(status: SaveStatus): boolean {
+  return status.kind !== 'deleted' && status.kind !== 'unavailable'
 }
 
 export type EditorState = {
@@ -66,10 +85,11 @@ export type ConflictChoice = 'keep-mine' | 'use-saved'
  * What `resolveConflict` did. `kept-mine`: this session's CV is saved.
  * `opened-other`: the saved CV is open and this session's changes are
  * dropped. `conflict`: nothing changed (another save came in between, or the
- * save failed); the user can choose again. `unavailable`: the other version
- * cannot be opened here and nothing was written.
+ * save failed); the user can choose again. `unavailable`: the CV was deleted
+ * and nothing was written. `newer-version`: a newer version of CraftCV saved
+ * the CV, and nothing was written.
  */
-export type ConflictResult = 'kept-mine' | 'opened-other' | 'conflict' | 'unavailable'
+export type ConflictResult = 'kept-mine' | 'opened-other' | 'conflict' | 'unavailable' | 'newer-version'
 
 export interface EditorStore {
   readonly state: EditorStateSource
@@ -95,7 +115,7 @@ export interface EditorStore {
   dispose(): void
 }
 
-export type EditorRepository = Pick<CVReader, 'get'> & CVCreator & CVConditionalWriter
+export type EditorRepository = Pick<CVReader, 'get'> & CVCreator & CVConditionalWriter & CVRecordIds
 
 export type EditorStoreOptions = {
   cv: CV
@@ -170,10 +190,11 @@ export function createEditorStore({
 
   /**
    * Stops the autosave until the user chooses a version. `unavailable`: the
-   * other version cannot be opened here (deleted). `deleted`: the CV was
-   * deleted and this session has no changes.
+   * CV was deleted and this session has changes. `deleted`: the CV was
+   * deleted and this session has no changes. `newer-version`: the stored CV
+   * cannot be read here.
    */
-  function enterConflict(kind: 'conflict' | 'unavailable' | 'deleted' = 'conflict') {
+  function enterConflict(kind: 'conflict' | 'unavailable' | 'deleted' | 'newer-version' = 'conflict') {
     inConflict = true
     cancelTimer()
     setStatus({ kind })
@@ -206,7 +227,7 @@ export function createEditorStore({
     try {
       const result = await repository.saveIfUnchanged(toSave, storedUpdatedAt)
       if (result === 'missing') return enterConflict('unavailable')
-      if (result === 'changed') return await afterChangedSave(current)
+      if (result === 'changed') return baseOnSameContent(current, await repository.get(cvId))
       markStored(current, toSave.updatedAt)
       if (!inConflict) statusAfterSave(current)
     } catch (error) {
@@ -216,13 +237,15 @@ export function createEditorStore({
   }
 
   /**
-   * Another version is stored. When it has the same content (for example the
-   * save of a closed page came through after this page recovered its
-   * changes), it is the base of this session: no conflict. Else a conflict.
+   * Another version is stored, and this session has changes (`current`).
+   * When the stored version has the same content (for example two tabs
+   * recovered the same pending edit, or the save of a closed page came
+   * through), it becomes the base of this session: no conflict. Else a
+   * conflict. A session that is already in a conflict stays as it is.
    */
-  async function afterChangedSave(current: CV) {
-    const stored = await repository.get(cvId)
-    if (!stored || !hasSameContent(stored, current) || inConflict) return enterConflict()
+  function baseOnSameContent(current: CV, stored: CV | null) {
+    if (inConflict) return
+    if (!stored || !hasSameContent(stored, current)) return enterConflict()
     storedCV = current
     storedUpdatedAt = stored.updatedAt
     statusAfterSave(current)
@@ -272,10 +295,23 @@ export function createEditorStore({
     // Deleted: with changes, they are not stored (unavailable); with none, nothing is lost and the user is told.
     if (deleted) return enterConflict(store.state.cv !== storedCV ? 'unavailable' : 'deleted')
     if (updatedAt === storedUpdatedAt) return
-    if (store.state.cv !== storedCV) return enterConflict()
+    if (store.state.cv !== storedCV) return compareWithRemote(store.state.cv)
     const latest = await repository.get(cvId)
     // Load it only when this session still has no changes and no save.
     if (latest && store.state.cv === storedCV && !running && !inConflict) showStored(latest)
+  }
+
+  /** Another session saved this CV while this session has changes: a conflict, unless both have the same content. */
+  async function compareWithRemote(current: CV) {
+    let stored: CV | null = null
+    try {
+      stored = await repository.get(cvId)
+    } catch {
+      // It cannot be read now: a conflict (the safe side, the user chooses).
+    }
+    // A save of this session started meanwhile: its compare-and-save sees the other version.
+    if (running) return
+    baseOnSameContent(current, stored)
   }
 
   /** The deleted CV is stored again (an undo in the CV list): open it, as this session has no changes. */
@@ -308,10 +344,23 @@ export function createEditorStore({
         return 'opened-other'
       }
       // Deleted, or written by a newer version that this app cannot read: never write here.
-      setStatus({ kind: 'unavailable' })
-      return 'unavailable'
+      return unreadable()
     }
     return keepMine(latest)
+  }
+
+  /** There is no readable stored CV: it was deleted, or a newer version of CraftCV wrote it. Writes nothing. */
+  async function unreadable(): Promise<'unavailable' | 'newer-version' | 'conflict'> {
+    let exists: boolean
+    try {
+      exists = (await repository.recordIds()).includes(cvId)
+    } catch {
+      setStatus({ kind: 'conflict' })
+      return 'conflict'
+    }
+    const kind = exists ? 'newer-version' : 'unavailable'
+    setStatus({ kind })
+    return kind
   }
 
   /**
@@ -327,8 +376,8 @@ export function createEditorStore({
       const result = await repository.saveIfUnchanged(toSave, latest?.updatedAt ?? storedUpdatedAt)
       if (result === 'changed') {
         // With a readable version: another save came in between. Without: a record this app cannot read.
-        setStatus(latest ? { kind: 'conflict' } : { kind: 'unavailable' })
-        return latest ? 'conflict' : 'unavailable'
+        setStatus(latest ? { kind: 'conflict' } : { kind: 'newer-version' })
+        return latest ? 'conflict' : 'newer-version'
       }
       // 'missing': the CV was deleted in another place; the user chose to keep this version.
       if (result === 'missing' && (await repository.create(toSave)) === 'exists') {

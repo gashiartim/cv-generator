@@ -3,6 +3,7 @@ import { openCVDatabase, type Deadline } from '~/storage/indexeddb/cv-database'
 import { IndexedDBCVRepository } from '~/storage/indexeddb/indexeddb-cv-repository'
 import { moveLegacyCV, type LegacyCVMoveResult, type LegacyCVSource } from '~/storage/legacy-cv-move'
 import { createMemoryPendingEditStorage, createPendingEditStore, type PendingEditStore } from '~/storage/pending-edit-store'
+import { sweepPendingEdits } from '~/storage/pending-edit-sweep'
 import { requestPersistentStorage, type PersistentStorageResult } from '~/storage/persistent-storage'
 import type { StoredCVContext } from '~/storage/stored-cv'
 
@@ -40,7 +41,8 @@ function webStorage(): Storage | null {
 /**
  * The edge of the storage module: the one place that uses the browser
  * globals. It opens the IndexedDB repository, moves the old `localStorage`
- * CV into it, and opens the pending-edit store (`localStorage`). It does not ask for persistent storage: that is a separate step
+ * CV into it, opens the pending-edit store (`localStorage`) and removes the
+ * pending edits that no editor can recover (`sweepPendingEdits`). It does not ask for persistent storage: that is a separate step
  * (`requestBrowserPersistentStorage`). Call it in the browser only (not in a
  * loader or in server code). Rejects when IndexedDB cannot be opened
  * (`CVDatabaseTimeoutError` when the open takes too long).
@@ -50,6 +52,8 @@ export async function startBrowserStorage({ context }: BrowserStorageOptions): P
   const storage = webStorage()
   const legacyMove = await moveLegacyCV({ source: storage ?? NO_LEGACY_SOURCE, repository, context })
   const pendingEdits = createPendingEditStore(storage ?? createMemoryPendingEditStorage(), context)
+  // A failed sweep does not stop the start: the next start tries again.
+  await sweepPendingEdits({ pendingEdits, repository, now: context.now() }).catch(() => 0)
   return { repository, legacyMove, pendingEdits }
 }
 

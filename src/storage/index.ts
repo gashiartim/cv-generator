@@ -10,6 +10,7 @@ export type {
   CVConditionalWriter,
   CVCreator,
   CVReader,
+  CVRecordIds,
   CVRepository,
   CVWriter,
 } from '~/storage/cv-repository'
@@ -48,10 +49,13 @@ export {
   createMemoryPendingEditStorage,
   createPendingEditStore,
   type PendingEdit,
+  type PendingEditEntries,
+  type PendingEditEntry,
   type PendingEditStorage,
   type PendingEditStore,
   type StoredPendingEdit,
 } from '~/storage/pending-edit-store'
+export { PENDING_EDIT_GRACE_MS, sweepPendingEdits, type PendingEditSweepOptions } from '~/storage/pending-edit-sweep'
 
 // The browser edge
 export {

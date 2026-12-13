@@ -147,6 +147,7 @@ describe('an editor that closes and opens again (scenario B)', () => {
     const wrapped: EditorRepository = {
       get: (id) => repository.get(id),
       create: (cv) => repository.create(cv),
+      recordIds: () => repository.recordIds(),
       saveIfUnchanged: (cv, expected) =>
         new Promise((resolve) => releases.push(() => void repository.saveIfUnchanged(cv, expected).then(resolve))),
     }
@@ -245,8 +246,8 @@ describe('the other version cannot be opened here (deleted, or written by a newe
     expect(store.state.get().saveStatus).toEqual({ kind: 'conflict' })
     const before = structuredClone(raw())
 
-    expect(await store.resolveConflict('use-saved')).toBe('unavailable')
-    expect(store.state.get().saveStatus).toEqual({ kind: 'unavailable' })
+    expect(await store.resolveConflict('use-saved')).toBe('newer-version')
+    expect(store.state.get().saveStatus).toEqual({ kind: 'newer-version' })
     expect(raw()).toEqual(before)
     expect(save).not.toHaveBeenCalled()
   })
@@ -255,7 +256,8 @@ describe('the other version cannot be opened here (deleted, or written by a newe
     const { store, save, raw } = await conflictWith(newer)
     const before = structuredClone(raw())
 
-    expect(await store.resolveConflict('keep-mine')).toBe('unavailable')
+    expect(await store.resolveConflict('keep-mine')).toBe('newer-version')
+    expect(store.state.get().saveStatus).toEqual({ kind: 'newer-version' })
     expect(raw()).toEqual(before)
     expect(save).not.toHaveBeenCalled()
   })
@@ -310,5 +312,38 @@ describe('useEditorSession in React StrictMode', () => {
     expect(result.current.state.get().cv.contactDetails.name).toBe('From the other tab')
     result.current.edit(rename('Still editable'))
     expect(result.current.state.get().cv.contactDetails.name).toBe('Still editable')
+  })
+})
+
+describe('another session saves the same content (for example two tabs recovered the same pending edit)', () => {
+  it('a session with the same unsaved content takes the saved version as its base: no conflict, no second save', async () => {
+    const { open, repository, cv } = await world()
+    const tabA = await open()
+    const tabB = await open()
+    tabA.edit(rename('Same'))
+    tabB.edit(rename('Same'))
+    const saves = vi.spyOn(repository, 'saveIfUnchanged')
+
+    await tabA.flush()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(tabB.state.get().saveStatus).toEqual({ kind: 'saved' })
+    expect(tabB.unsavedEdit()).toBeNull()
+    await vi.advanceTimersByTimeAsync(DELAY * 2)
+    expect(saves).toHaveBeenCalledTimes(1)
+    expect((await repository.get(cv.id))?.contactDetails.name).toBe('Same')
+  })
+
+  it('a session with other unsaved content goes to a conflict', async () => {
+    const { open } = await world()
+    const tabA = await open()
+    const tabB = await open()
+    tabA.edit(rename('A'))
+    tabB.edit(rename('B'))
+
+    await tabA.flush()
+    await vi.advanceTimersByTimeAsync(0)
+
+    expect(tabB.state.get().saveStatus).toEqual({ kind: 'conflict' })
   })
 })

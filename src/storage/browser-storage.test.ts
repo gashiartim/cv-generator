@@ -77,3 +77,31 @@ describe('browser storage edge', () => {
     expect(await requestBrowserPersistentStorage()).toBe('unsupported')
   })
 })
+
+describe('browser storage start: the pending-edit sweep', () => {
+  afterEach(() => {
+    vi.unstubAllGlobals()
+  })
+
+  it('removes the pending edits of a deleted CV and of the older format, and keeps the others', async () => {
+    stubBrowser()
+    const items = new Map<string, string>([
+      ['craftcv:pending-edit:gone:tab', JSON.stringify({ writer: 'tab', revision: 'r', writtenAt: '2026-03-01T00:00:00.000Z', baseUpdatedAt: 'x', cv: {} })],
+      ['craftcv:pending-edit:gone', JSON.stringify({ writer: 'tab', baseUpdatedAt: 'x', cv: {} })],
+      ['craftcv:other', 'kept'],
+    ])
+    vi.stubGlobal('localStorage', {
+      getItem: (key: string) => items.get(key) ?? null,
+      setItem: (key: string, value: string) => void items.set(key, value),
+      removeItem: (key: string) => void items.delete(key),
+      key: (index: number) => Array.from(items.keys())[index] ?? null,
+      get length() {
+        return items.size
+      },
+    })
+
+    await startBrowserStorage({ context })
+
+    expect(Array.from(items.keys())).toEqual(['craftcv:other'])
+  })
+})

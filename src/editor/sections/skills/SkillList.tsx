@@ -1,5 +1,5 @@
 import { useId, useRef, type ClipboardEvent, type KeyboardEvent } from 'react'
-import type { EntryOf } from '~/cv'
+import { isSkillEmpty, type EntryOf } from '~/cv'
 import type { SkillActions } from '~/editor/actions/skill-actions'
 import { DeleteButton, DragHandle, MoveButtons, reorderItemClass } from '~/editor/reorder/ItemControls'
 import { useReorderableList } from '~/editor/reorder/use-reorderable-list'
@@ -37,7 +37,7 @@ export function SkillList({ skills, actions }: SkillListProps) {
     onRemove: actions.remove,
     onMove: actions.move,
     focusAfterRemove: 'neighbour',
-    isEmpty: (skill) => skill.name.trim() === '',
+    isEmpty: isSkillEmpty,
   })
 
   function addNames(names: readonly string[], atIndex: number) {

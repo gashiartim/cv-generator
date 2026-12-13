@@ -41,6 +41,21 @@ export interface PendingEditStore {
   discard(cvId: string): void
 }
 
+/** One stored pending edit, read without its CV (for the sweep). */
+export type PendingEditEntry = {
+  /** The CV id; null for a key that is not of the current format (for example one key per CV, from an earlier build). */
+  readonly cvId: string | null
+  /** When it was written; null when the record cannot be read. */
+  readonly writtenAt: string | null
+}
+
+/** All pending edits of all CVs, for the sweep at start (`sweepPendingEdits`). Never throws. */
+export interface PendingEditEntries {
+  entries(): PendingEditEntry[]
+  /** Removes the entry, but not when it was written again after `entries` read it (a live session). */
+  removeEntry(entry: PendingEditEntry): void
+}
+
 /** The part of the Web Storage API that the pending edits use. Pass `localStorage`. */
 export type PendingEditStorage = Pick<Storage, 'getItem' | 'setItem' | 'removeItem' | 'key' | 'length'>
 
@@ -51,16 +66,54 @@ const cvKeyPrefix = (cvId: string) => `${KEY_PREFIX}${encodeURIComponent(cvId)}:
 
 const pendingEditKey = (cvId: string, writer: string) => `${cvKeyPrefix(cvId)}${encodeURIComponent(writer)}`
 
+/** The CV id of a key of the current format (`<prefix><CV id>:<writer>`, both encoded), else null. */
+function cvIdOfKey(key: string): string | null {
+  const parts = key.slice(KEY_PREFIX.length).split(':')
+  if (parts.length !== 2 || !parts[0] || !parts[1]) return null
+  try {
+    return decodeURIComponent(parts[0])
+  } catch {
+    return null
+  }
+}
+
 type StoredRecord = { baseUpdatedAt?: unknown; writer?: unknown; revision?: unknown; writtenAt?: unknown; cv?: unknown }
+
+function parseRecord(text: string | null): StoredRecord | null {
+  if (text === null) return null
+  try {
+    const record: unknown = JSON.parse(text)
+    return typeof record === 'object' && record !== null ? (record as StoredRecord) : null
+  } catch {
+    return null
+  }
+}
 
 /**
  * Pending edits in a Web Storage (`localStorage` in the browser): it keeps
  * them when the tab closes, and the next tab can read them. The CV is read
  * with the stored-CV reader (`migrateCV`), so broken or newer data is left out.
  */
-export function createPendingEditStore(storage: PendingEditStorage, context: StoredCVContext): PendingEditStore {
+export function createPendingEditStore(
+  storage: PendingEditStorage,
+  context: StoredCVContext,
+): PendingEditStore & PendingEditEntries {
+  /** The key and the stored text of each entry that `entries` gave. */
+  const entryRecords = new WeakMap<PendingEditEntry, { key: string; text: string | null }>()
+
+  function readText(key: string): string | null {
+    try {
+      return storage.getItem(key)
+    } catch {
+      return null
+    }
+  }
+
   function keysOf(cvId: string): string[] {
-    const prefix = cvKeyPrefix(cvId)
+    return keysWith(cvKeyPrefix(cvId))
+  }
+
+  function keysWith(prefix: string): string[] {
     const keys: string[] = []
     try {
       for (let index = 0; index < storage.length; index++) {
@@ -74,14 +127,7 @@ export function createPendingEditStore(storage: PendingEditStorage, context: Sto
   }
 
   function readRecord(key: string): StoredRecord | null {
-    try {
-      const text = storage.getItem(key)
-      if (text === null) return null
-      const record: unknown = JSON.parse(text)
-      return typeof record === 'object' && record !== null ? (record as StoredRecord) : null
-    } catch {
-      return null
-    }
+    return parseRecord(readText(key))
   }
 
   function readEdit(cvId: string, key: string): StoredPendingEdit | null {
@@ -125,6 +171,19 @@ export function createPendingEditStore(storage: PendingEditStorage, context: Sto
     },
     discard(cvId) {
       keysOf(cvId).forEach(removeKey)
+    },
+    entries() {
+      return keysWith(KEY_PREFIX).map((key) => {
+        const text = readText(key)
+        const writtenAt = parseRecord(text)?.writtenAt
+        const entry: PendingEditEntry = { cvId: cvIdOfKey(key), writtenAt: typeof writtenAt === 'string' ? writtenAt : null }
+        entryRecords.set(entry, { key, text })
+        return entry
+      })
+    },
+    removeEntry(entry) {
+      const record = entryRecords.get(entry)
+      if (record && readText(record.key) === record.text) removeKey(record.key)
     },
   }
 }

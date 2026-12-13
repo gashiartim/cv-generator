@@ -1,5 +1,11 @@
 import { useEffect, useState } from 'react'
-import { createEditorStore, hasUnsavedProblem, type EditorStore, type EditorStoreOptions } from '~/editor/state/editor-store'
+import {
+  createEditorStore,
+  hasUnsavedProblem,
+  keepsPendingEdit,
+  type EditorStore,
+  type EditorStoreOptions,
+} from '~/editor/state/editor-store'
 import { createPendingEditJournal } from '~/editor/state/pending-edit-journal'
 import type { PageLifecycle, SaveTracker } from '~/session-ports'
 import type { PendingEditStore } from '~/storage'
@@ -22,7 +28,9 @@ type SessionLifecycle = {
  * committed. So the hide handler first writes the unsaved changes ahead to
  * `pendingEdits` (synchronous), and the next editor of this CV recovers them
  * (`recoverEdit`: as unsaved changes, or as a conflict when the stored CV is
- * newer). They are removed when the session has no unsaved changes.
+ * newer). They are removed when the session has no unsaved changes, and
+ * when the CV is deleted (`keepsPendingEdit`): then the changes stay only in
+ * memory while the editor is open, so "Keep my version" can still store them.
  */
 export function useEditorSession(
   options: EditorStoreOptions,
@@ -38,19 +46,20 @@ export function useEditorSession(
     const disconnect = store.connect()
     const stopHide = pageLifecycle.onHide(() => {
       const unsaved = store.unsavedEdit()
-      if (unsaved) journal.keep(unsaved)
+      if (unsaved && keepsPendingEdit(store.state.get().saveStatus)) journal.keep(unsaved)
       void store.flush()
     })
     const stopBlock = pageLifecycle.blockClose(() => hasUnsavedProblem(store.state.get().saveStatus))
-    const releaseWhenStored = () => {
-      if (!store.unsavedEdit()) journal.release()
+    /** Removes the pending edits of this session when no editor needs them: the changes are stored, or the CV is gone. */
+    const releaseWhenNotNeeded = () => {
+      if (!store.unsavedEdit() || !keepsPendingEdit(store.state.get().saveStatus)) journal.release()
     }
-    const stored = store.state.subscribe(releaseWhenStored)
+    const watched = store.state.subscribe(releaseWhenNotNeeded)
     return () => {
       stopHide()
       stopBlock()
-      stored.unsubscribe()
-      saveTracker.track(cvId, store.flush().then(releaseWhenStored))
+      watched.unsubscribe()
+      saveTracker.track(cvId, store.flush().then(releaseWhenNotNeeded))
       disconnect()
     }
   }, [store, journal, cvId, pageLifecycle, saveTracker])

@@ -7,6 +7,11 @@ export type Link = {
   label: string
 }
 
+/** True when the link has no content of any kind: no URL and no label (other than spaces). */
+export function isLinkEmpty(link: Pick<Link, 'url' | 'label'>): boolean {
+  return link.url.trim() === '' && link.label.trim() === ''
+}
+
 export type Photo = {
   dataUrl: string
 }

@@ -5,7 +5,7 @@ import { afterEach, describe, expect, it, vi } from 'vitest'
 import { AppFeedback } from '~/app/AppFeedback'
 import { AppServicesProvider } from '~/app/app-services'
 import { TEST_NOW as NOW, testServices } from '~/app/testing/test-services'
-import { addSection, createCV, SECTION_TYPES, updateContactDetails, type CV } from '~/cv'
+import { addSection, createCV, CURRENT_SCHEMA_VERSION, SECTION_TYPES, updateContactDetails, type CV } from '~/cv'
 import { sequentialIds } from '~/cv/testing/test-helpers'
 import { usePageCount, RenderedDocumentProvider } from '~/editor/document/rendered-document'
 import { EditorSession } from '~/editor/session/EditorSession'
@@ -341,5 +341,43 @@ describe('the close-tab warning', () => {
     expect(active()).toBe(true)
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Try again' })))
     expect(active()).toBe(false)
+  })
+})
+
+describe('a CV that a newer version of CraftCV saved', () => {
+  it('tells the user, offers the way back and a reload, and writes nothing', async () => {
+    vi.useFakeTimers()
+    let active: () => boolean = () => false
+    const services = testServices({
+      pageLifecycle: { onHide: () => () => undefined, blockClose: (check) => ((active = check), () => undefined) },
+    })
+    const cv = createCV({ now: NOW, locale: 'en-GB', newId: services.newId })
+    await services.repository.save(cv)
+    render(
+      <AppServicesProvider services={services}>
+        <AppFeedback>
+          <BackLinkProvider link={<a href="/cvs">Your CVs</a>}>
+            <EditorSession cv={cv} />
+          </BackLinkProvider>
+        </AppFeedback>
+      </AppServicesProvider>,
+    )
+    const records = (services.repository as unknown as { records: Map<string, unknown> }).records
+    const newer = { id: cv.id, schemaVersion: CURRENT_SCHEMA_VERSION + 1, data: 'of the newer version' }
+    records.set(cv.id, newer)
+    fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane' } })
+    await act(async () => void (await vi.advanceTimersByTimeAsync(1000)))
+    await act(async () => {
+      fireEvent.click(screen.getByRole('button', { name: 'Use the other version' }))
+      await vi.advanceTimersByTimeAsync(0)
+    })
+
+    const alert = screen.getByRole('alert')
+    expect(alert.textContent).toContain('A newer version of CraftCV saved this CV')
+    expect(alert.textContent).toContain('Reload the page')
+    expect(within(alert).getByRole('link', { name: 'Your CVs' })).toBeTruthy()
+    expect(within(alert).queryByRole('button')).toBeNull()
+    expect(records.get(cv.id)).toEqual(newer)
+    expect(active()).toBe(true)
   })
 })

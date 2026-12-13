@@ -97,10 +97,16 @@ function StatusContent({ status, onRetry, onChoose }: StatusContentProps) {
       )
     case 'unavailable':
       return (
-        <Problem text="The other version cannot be opened here: the CV was deleted, or a newer version of CraftCV changed it. Nothing was overwritten. Your changes here are not saved.">
+        <Problem text="This CV was deleted (in another tab or in the CV list). Your changes here are not saved, and they are lost when you leave this page.">
           <button type="button" onClick={() => onChoose('keep-mine')} className={problemButtonClass}>
             Keep my version
           </button>
+        </Problem>
+      )
+    case 'newer-version':
+      return (
+        <Problem text="A newer version of CraftCV saved this CV, so this page cannot open or save it. Nothing was overwritten. To keep your changes here, export a backup file. Reload the page to get the newer version (your changes here are then lost).">
+          <BackLink />
         </Problem>
       )
     case 'deleted':

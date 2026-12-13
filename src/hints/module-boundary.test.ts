@@ -1,43 +1,47 @@
-import { readdirSync, readFileSync } from 'node:fs'
-import { join } from 'node:path'
 import { describe, expect, it } from 'vitest'
+import { importOutside, moduleFiles, offenders, staticFrom } from '~/testing/module-files'
 
-const MODULE_DIR = join(import.meta.dirname, '.')
-
-function sourceFiles(dir: string): string[] {
-  return readdirSync(dir, { withFileTypes: true }).flatMap((item) => {
-    const path = join(dir, item.name)
-    if (item.isDirectory()) return sourceFiles(path)
-    return /\.tsx?$/.test(item.name) && !item.name.includes('.test.') && item.name !== 'cv-builders.ts' ? [path] : []
-  })
-}
+/** Hints are pure: they import only the CV model (through `~/cv`), no React, no browser, no time. */
+const ALLOWED = ['hints', 'cv']
 
 const FORBIDDEN = [
-  { name: 'React', pattern: /from ['"]react(-dom)?(\/[^'"]*)?['"]/ },
-  { name: 'TanStack', pattern: /@tanstack\// },
-  { name: 'the PDF library', pattern: /@react-pdf|pdfjs-dist/ },
-  { name: 'localStorage', pattern: /\blocalStorage\b/ },
-  { name: 'IndexedDB', pattern: /\bindexedDB\b/ },
-  { name: 'window, document or navigator', pattern: /\b(window|document|navigator)\./ },
-  { name: 'time or timers', pattern: /\bDate\b|\bsetTimeout\b|\bsetInterval\b/ },
-  { name: 'code outside the CV model', pattern: /from ['"]~\/(?!cv['"]|hints\/)/ },
-  { name: 'a file inside the CV model', pattern: /from ['"]~\/cv\// },
+  { name: 'React', check: staticFrom(`react(-dom)?['"/]`) },
+  { name: 'TanStack', check: /@tanstack\// },
+  { name: 'the PDF library', check: /@react-pdf|pdfjs-dist/ },
+  { name: 'localStorage', check: /\blocalStorage\b/ },
+  { name: 'IndexedDB', check: /\bindexedDB\b/ },
+  { name: 'window, document or navigator', check: /\b(window|document|navigator)\./ },
+  { name: 'time or timers', check: /\bDate\b|\bsetTimeout\b|\bsetInterval\b/ },
+  { name: 'a file inside the CV model', check: staticFrom('~/cv/') },
 ]
 
 describe('hints module boundary', () => {
-  const files = sourceFiles(MODULE_DIR)
+  const files = moduleFiles('hints')
+  const outside = importOutside(ALLOWED)
 
   it('has source files', () => {
     expect(files.length).toBeGreaterThan(8)
   })
 
-  it.each(FORBIDDEN)('does not depend on $name', ({ pattern }) => {
-    const offenders = files.filter((file) => pattern.test(readFileSync(file, 'utf8')))
-    expect(offenders).toEqual([])
+  it('the patterns find a forbidden import', () => {
+    expect(outside.test("import { useEditCV } from '~/editor'")).toBe(true)
+    expect(outside.test("import { a } from '../../render'", 'hints/rules/a.ts')).toBe(true)
+    expect(outside.test("import { isRichTextEmpty } from '~/cv'")).toBe(false)
+    expect(FORBIDDEN.at(-1)!.check.test("import type { CV } from '~/cv/model/cv'")).toBe(true)
   })
 
-  it('has one rule in each file of rules/, and the runner imports none of them', () => {
-    expect(readFileSync(join(MODULE_DIR, 'run-hint-rules.ts'), 'utf8')).not.toMatch(/rules\//)
-    expect(readFileSync(join(MODULE_DIR, 'find-hints.ts'), 'utf8')).not.toMatch(/rules\//)
+  it(`imports only ${ALLOWED.map((name) => `~/${name}`).join(', ')}`, () => {
+    expect(offenders(files, outside)).toEqual([])
+  })
+
+  it.each(FORBIDDEN)('does not depend on $name', ({ check }) => {
+    expect(offenders(files, check)).toEqual([])
+  })
+
+  it('the runner and the hint finder import no rule', () => {
+    const rule = staticFrom('~/hints/rules/')
+    const core = files.filter(({ file }) => ['hints/run-hint-rules.ts', 'hints/find-hints.ts'].includes(file))
+    expect(core).toHaveLength(2)
+    expect(offenders(core, rule)).toEqual([])
   })
 })

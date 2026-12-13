@@ -1,6 +1,7 @@
 import type { ReactNode } from 'react'
-import { useRepositoryServices, useSaveTrackerServices, useTimerServices } from '~/app/app-services'
+import { usePendingEditServices, useRepositoryServices, useSaveTrackerServices, useTimerServices } from '~/app/app-services'
 import { EditorSession } from '~/editor/session/EditorSession'
+import { loadCV } from '~/editor/session/load-cv'
 import { StatusMessage } from '~/ui/StatusMessage'
 import { useAsync } from '~/ui/use-async'
 
@@ -16,18 +17,20 @@ type OpenCVProps = {
 /**
  * Loads the CV with this id and opens the editor for it. It first waits for
  * the saves of an editor of the same CV that just closed (at most
- * `SETTLE_TIMEOUT_MS`), so it loads the last saved version.
+ * `SETTLE_TIMEOUT_MS`), so it loads the last saved version. For a deleted CV
+ * it shows `notFound` and removes the pending edits of that id (`loadCV`).
  */
 export function OpenCV({ cvId, notFound }: OpenCVProps) {
   const { repository } = useRepositoryServices()
+  const { pendingEdits } = usePendingEditServices()
   const { saveTracker } = useSaveTrackerServices()
   const { timers } = useTimerServices()
   const loaded = useAsync(async () => {
     // A save that never ends (a stuck database) must not block the editor. A late save is safe:
     // compare-and-save turns it into a conflict, not a loss.
     await Promise.race([saveTracker.settled(cvId), new Promise<void>((resolve) => timers.setTimeout(resolve, SETTLE_TIMEOUT_MS))])
-    return repository.get(cvId)
-  }, [repository, saveTracker, timers, cvId])
+    return loadCV({ repository, pendingEdits }, cvId)
+  }, [repository, pendingEdits, saveTracker, timers, cvId])
 
   if (loaded.status === 'loading') return <StatusMessage tone="loading" title="Opening your CV…" />
   if (loaded.status === 'failed') {

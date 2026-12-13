@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { importOutside, moduleFiles, offenders, staticFrom } from '~/testing/module-files'
+import { importOf, importOutside, moduleFiles, offenders } from '~/testing/module-files'
 
 /**
  * The composition place puts feature modules into the extension points of
@@ -10,13 +10,13 @@ const ALLOWED = ['backup', 'cv-list', 'editor']
 describe('composition module boundary (src/composition)', () => {
   const files = moduleFiles('composition')
   const outside = importOutside(ALLOWED)
-  const screenValue = staticFrom(`~/(cv-list|editor)['"/]`)
-  const screenType = /^\s*import\s+type\s[^(;]*?from\s+['"]~\/(cv-list|editor)['"/]/gm
+  const screenValue = importOf(`~/(cv-list|editor)['"/]`, { types: false })
 
   it('the patterns find a forbidden import', () => {
     expect(outside.test("import { createBrowserServices } from '~/app/browser-services'")).toBe(true)
     expect(screenValue.test("import { CVListScreen } from '~/cv-list'")).toBe(true)
-    expect("import type { HeaderAction } from '~/editor'".replace(screenType, '')).toBe('')
+    expect(screenValue.test("const editor = await import('~/editor')")).toBe(true)
+    expect(screenValue.test("import type { HeaderAction } from '~/editor'")).toBe(false)
   })
 
   it(`imports only ${ALLOWED.map((name) => `~/${name}`).join(', ')}`, () => {
@@ -24,7 +24,6 @@ describe('composition module boundary (src/composition)', () => {
   })
 
   it('imports only types from the screens', () => {
-    const withoutTypeImports = files.map(({ file, text }) => ({ file, text: text.replace(screenType, '') }))
-    expect(offenders(withoutTypeImports, screenValue)).toEqual([])
+    expect(offenders(files, screenValue)).toEqual([])
   })
 })

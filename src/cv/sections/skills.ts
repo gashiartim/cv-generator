@@ -15,6 +15,11 @@ export type SkillGroup = {
   skills: Skill[]
 }
 
+/** True when the skill has no content: its name (its only field) is empty or spaces. */
+export function isSkillEmpty(skill: Pick<Skill, 'name'>): boolean {
+  return skill.name.trim() === ''
+}
+
 export function createSkill(newId: IdFactory, name = ''): Skill {
   return { id: newId(), name }
 }

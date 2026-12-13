@@ -12,12 +12,13 @@ export { createCV, DEFAULT_SECTION_TYPES, type CreateCVOptions } from '~/cv/mode
 export {
   createEmptyContactDetails,
   createLink,
+  isLinkEmpty,
   type ContactDetails,
   type ContactFields,
   type Link,
   type Photo,
 } from '~/cv/model/contact-details'
-export { createBullet, type Bullet } from '~/cv/model/bullet'
+export { createBullet, isBulletEmpty, type Bullet } from '~/cv/model/bullet'
 export {
   isValidMonth,
   isValidYear,
@@ -65,7 +66,7 @@ export type { EntryListSectionDefinition, SectionDefinition } from '~/cv/section
 export { createSection } from '~/cv/sections/create-section'
 // Type-specific helpers. Entry and content types come from the registry:
 // use EntryOf<'experience'> and SectionContentOf<'summary'>.
-export { createSkill } from '~/cv/sections/skills'
+export { createSkill, isSkillEmpty } from '~/cv/sections/skills'
 export {
   LANGUAGE_LEVEL_CEFR,
   LANGUAGE_LEVEL_LABELS,

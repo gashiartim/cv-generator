@@ -1,6 +1,6 @@
 import { Plus } from 'lucide-react'
 import { useId } from 'react'
-import type { Link } from '~/cv'
+import { isLinkEmpty, type Link } from '~/cv'
 import type { ContactActions } from '~/editor/actions/contact-actions'
 import { TextField } from '~/editor/fields/TextField'
 import { DeleteButton, DragHandle, MoveButtons, reorderItemClass } from '~/editor/reorder/ItemControls'
@@ -22,7 +22,7 @@ export function LinksEditor({ links, actions }: LinksEditorProps) {
     onAdd: () => actions.addLink(),
     onRemove: actions.removeLink,
     onMove: actions.moveLink,
-    isEmpty: (link) => link.url.trim() === '' && link.label.trim() === '',
+    isEmpty: isLinkEmpty,
   })
 
   return (

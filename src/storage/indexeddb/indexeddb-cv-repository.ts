@@ -53,6 +53,12 @@ export class IndexedDBCVRepository implements CVRepository {
     return raw === undefined ? null : readStoredCV(id, raw, this.context)
   }
 
+  async recordIds(): Promise<string[]> {
+    const store = this.database.transaction(CV_STORE, 'readonly').objectStore(CV_STORE)
+    const keys = await requestResult(store.getAllKeys())
+    return keys.filter((key): key is string => typeof key === 'string')
+  }
+
   async save(cv: CV): Promise<void> {
     await this.write((store) => {
       store.put(cv)

@@ -20,6 +20,7 @@ export function describeCVRepositoryContract(name: string, makeRepository: MakeR
 
       expect(await repository.list()).toEqual([])
       expect(await repository.get('missing')).toBeNull()
+      expect(await repository.recordIds()).toEqual([])
     })
 
     it('saves a CV and reads it back', async () => {
@@ -208,6 +209,15 @@ export function describeCVRepositoryContract(name: string, makeRepository: MakeR
         expect(await repository.create(cv)).toBe('exists')
         expect(await repository.get('newer')).toBeNull()
         expect(await repository.list()).toEqual([])
+      })
+
+      it('gives its id in recordIds (the record exists), and not after a delete', async () => {
+        const good = exampleCV()
+        const repository = await makeRepository([...corrupt, [good.id, good]])
+
+        expect((await repository.recordIds()).sort()).toEqual([...corrupt.map(([id]) => id), good.id].sort())
+        await repository.delete('newer')
+        expect(await repository.recordIds()).not.toContain('newer')
       })
 
       it('reads a partial CV with defaults', async () => {
