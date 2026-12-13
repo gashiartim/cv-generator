@@ -1,7 +1,7 @@
 // @vitest-environment happy-dom
-import { cleanup, render, screen, within } from '@testing-library/react'
+import { cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import type { ReactNode } from 'react'
-import { afterEach, describe, expect, it } from 'vitest'
+import { afterEach, describe, expect, it, vi } from 'vitest'
 import { LandingPage } from '~/landing'
 import type { TemplatePreview } from '~/landing/template-preview'
 import { templatePreviews } from '~/landing/template-previews.gen'
@@ -61,6 +61,23 @@ describe('the landing page', () => {
     const images = screen.getAllByRole('img', { hidden: true })
     expect(images[0]!.getAttribute('alt')).toMatch(/example CV .* in the Modern template/)
     expect(images.slice(1).every((image) => image.getAttribute('alt') === '')).toBe(true)
+  })
+
+  it('shows the selected template on the stage', async () => {
+    vi.stubGlobal('matchMedia', (query: string) => ({ matches: query.includes('reduce'), media: query }))
+    render(<LandingPage StartLink={StartLink} previews={[preview('modern', 'Modern'), preview('classic', 'Classic')]} />)
+    const group = screen.getByRole('group', { name: 'Template' })
+    expect(within(group).getByRole<HTMLInputElement>('radio', { name: 'Modern' }).checked).toBe(true)
+
+    fireEvent.click(within(group).getByRole('radio', { name: 'Classic' }))
+
+    expect(screen.getAllByRole('img')[0]!.getAttribute('alt')).toMatch(/in the Classic template/)
+    vi.unstubAllGlobals()
+  })
+
+  it('has no template switch with one template', () => {
+    render(<LandingPage StartLink={StartLink} previews={[preview('modern', 'Modern')]} />)
+    expect(screen.queryByRole('group', { name: 'Template' })).toBeNull()
   })
 
   it('has a generated image for each listed template', async () => {

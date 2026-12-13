@@ -16,6 +16,10 @@ _Avoid_: Draft view, render
 The person's name, professional title and ways to reach them. They are always at the top of a CV and are not a section.
 _Avoid_: Personal info, header, profile
 
+**Content**:
+The Contact details and the Sections of a CV: what the user writes, without the template and the Style options.
+_Avoid_: Data, fields, information
+
 **Section**:
 A titled part of a CV with a fixed type (Summary, Experience, Education, Skills, Projects, Languages, Certifications, Publications). The user can show, hide, reorder and rename each section.
 _Avoid_: Step, block, module

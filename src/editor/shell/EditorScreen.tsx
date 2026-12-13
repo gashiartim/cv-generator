@@ -64,7 +64,7 @@ export function EditorScreen({ notice }: EditorScreenProps) {
           {...panelProps('preview')}
           {...scrollRegionProps}
           hidden={!showPreview}
-          className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 lg:sticky lg:top-4 lg:max-h-[calc(100vh-2rem)] lg:overflow-y-auto lg:pr-1"
+          className="min-w-0 rounded-lg focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400 lg:sticky lg:top-20 lg:max-h-[calc(100vh-6rem)] lg:overflow-y-auto lg:pr-1"
         >
           <h2 className="sr-only">Preview</h2>
           {showPreview ? <PreviewPane /> : null}
