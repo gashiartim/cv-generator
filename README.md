@@ -191,8 +191,8 @@ To count a new event, append its name to `analyticsEvents` in `src/app/analytics
 
 The bundled fonts are under the SIL Open Font License 1.1 (licence files next to the fonts):
 
-- Inter (`public/fonts/inter/`)
-- Source Serif 4 (`public/fonts/source-serif-4/`; the landing page uses a Latin subset in `public/landing/fonts/`)
+- Inter (`public/fonts/inter/`; the site UI uses a Latin subset in WOFF2 in `public/landing/fonts/`)
+- Source Serif 4 (`public/fonts/source-serif-4/`; the site headings use a Latin subset in WOFF2 in `public/landing/fonts/`)
 
 ## License and name
 

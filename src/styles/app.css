@@ -1,10 +1,25 @@
 @import 'tailwindcss' source('../');
 
 /*
- * The display typeface: Source Serif 4 (SIL Open Font License, see
- * public/landing/fonts/OFL.txt), a Latin subset served by the app itself
- * (ADR 0001).
+ * The typefaces of the site: Source Serif 4 for display text and Inter for
+ * the UI (SIL Open Font License, see public/landing/fonts/OFL.txt and
+ * OFL-Inter.txt). Both are Latin subsets in WOFF2, served by the app itself
+ * (ADR 0001). The CV templates use the full TTF files of public/fonts/.
  */
+@font-face {
+  font-family: 'CraftCV Sans';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/landing/fonts/inter-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CraftCV Sans';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/landing/fonts/inter-bold.woff2') format('woff2');
+}
 @font-face {
   font-family: 'CraftCV Serif';
   font-style: normal;
@@ -29,6 +44,7 @@
 
 @theme {
   --font-display: 'CraftCV Serif', ui-serif, Georgia, 'Times New Roman', serif;
+  --font-sans: 'CraftCV Sans', ui-sans-serif, system-ui, sans-serif;
 }
 
 /*

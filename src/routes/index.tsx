@@ -34,7 +34,7 @@ export const Route = createFileRoute('/')({
       },
       {
         rel: 'preload',
-        href: '/landing/fonts/source-serif-4-regular.woff2',
+        href: '/landing/fonts/inter-regular.woff2',
         as: 'font',
         type: 'font/woff2',
         crossOrigin: 'anonymous',

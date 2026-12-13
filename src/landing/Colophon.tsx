@@ -6,8 +6,8 @@ export function Colophon() {
     <footer className="border-t border-rule">
       <div className={`${columnClass} flex flex-col gap-2 py-10 text-ink-soft sm:flex-row sm:justify-between ${smallClass}`}>
         <p>
-          The headings of this page are set in Source Serif 4. The CV templates use Inter and Source Serif 4. Both fonts
-          are under the SIL Open Font License and come from CraftCV itself.
+          This page is set in Source Serif 4 and Inter, the fonts of the CV templates. Both fonts are under the SIL Open
+          Font License and come from CraftCV itself.
         </p>
         <p className="shrink-0">
           Made by{' '}
