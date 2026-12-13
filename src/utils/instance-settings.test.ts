@@ -23,17 +23,20 @@ describe('readInstanceSettings: site address', () => {
     ['  https://cv.example.org/  ', 'https://cv.example.org'],
     ['http://localhost:4000', 'http://localhost:4000'],
     ['https://CV.Example.org', 'https://cv.example.org'],
+    ['http://[::1]:8080', 'http://[::1]:8080'],
+    ['https://[2001:db8::1]/', 'https://[2001:db8::1]'],
+    ['https://bücher.example', 'https://xn--bcher-kva.example'],
   ])('accepts %j as %j (no trailing slash)', (value, expected) => {
     expect(settings({ VITE_SITE_URL: value }).siteUrl).toBe(expected)
   })
 
-  it.each([[undefined], [''], ['   ']])('stops a production build when it is missing (%j), and names the variable', (value) => {
+  it.each([[undefined], [''], ['   ']])('stops a build when it is missing (%j), and names the variable', (value) => {
     const message = failure({ VITE_SITE_URL: value })
     expect(message).toContain('VITE_SITE_URL is not set')
     expect(message).toContain('VITE_SITE_URL=https://')
   })
 
-  it('uses the local address when it is missing and no production build needs it', () => {
+  it('uses the local address when it is missing and no build needs it', () => {
     expect(settings({}, DEV).siteUrl).toBe(LOCAL_SITE_URL)
   })
 
@@ -43,6 +46,7 @@ describe('readInstanceSettings: site address', () => {
     ['ftp://cv.example.org'],
     ['javascript:alert(1)'],
     ['https://cv.example.org/app'],
+    ['https://cv.example.org//'],
     ['https://cv.example.org/?a=1'],
     ['https://cv.example.org/#top'],
     ['https://user:secret@cv.example.org'],

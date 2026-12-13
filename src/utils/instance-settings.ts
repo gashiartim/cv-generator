@@ -24,13 +24,13 @@ export type InstanceSettings = {
 
 export type InstanceSettingsResult = { ok: true; settings: InstanceSettings } | { ok: false; message: string }
 
-/** The site address when `VITE_SITE_URL` is not set and no production build needs it (dev server, tests). */
+/** The site address when `VITE_SITE_URL` is not set and no build needs it (dev server, tests). */
 export const LOCAL_SITE_URL = 'http://localhost:3000'
 
 const SITE_URL_EXAMPLE = 'VITE_SITE_URL=https://cv.example.org'
 
 /**
- * Reads the settings. `requireSiteUrl` is true for a production build: then
+ * Reads the settings. `requireSiteUrl` is true for every build: then
  * a missing `VITE_SITE_URL` is an error; else the address is `LOCAL_SITE_URL`.
  * A value that is set but not valid is always an error.
  */
@@ -39,7 +39,7 @@ export function readInstanceSettings(env: InstanceEnv, { requireSiteUrl }: { req
   if (!rawSiteUrl && requireSiteUrl) {
     return {
       ok: false,
-      message: `VITE_SITE_URL is not set. A production build needs the site address of the instance: set it to the absolute http(s) URL of the site root, for example ${SITE_URL_EXAMPLE}.`,
+      message: `VITE_SITE_URL is not set. A build needs the site address of the instance: set it to the absolute http(s) URL of the site root, for example ${SITE_URL_EXAMPLE}.`,
     }
   }
   const siteUrl = rawSiteUrl ? siteRoot(rawSiteUrl) : LOCAL_SITE_URL
