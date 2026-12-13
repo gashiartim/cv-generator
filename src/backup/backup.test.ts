@@ -14,7 +14,6 @@ import { createExampleCV } from '~/examples/example-cv'
 import { InMemoryCVRepository } from '~/storage'
 import {
   backupFileName,
-  chooseImportedCV,
   createBackupFile,
   exportBackup,
   importBackupFiles,
@@ -207,13 +206,13 @@ describe('the import id rule: never replaces a CV', () => {
     expect(creator.create).toHaveBeenCalledTimes(2)
   })
 
-  it('chooses the copy for the start screen when the id is taken', async () => {
+  it('two tabs that import the same file at the same time: one keeps the id, the other gets a copy (create is atomic)', async () => {
     const repo = repository()
-    const existing = fullCV()
-    await repo.save(existing)
-    expect((await chooseImportedCV(repo, existing, context())).id).not.toBe(existing.id)
-    const other = createCV({ now: NOW, newId: sequentialIds('other') })
-    expect((await chooseImportedCV(repo, other, context())).id).toBe(other.id)
+    const cv = fullCV()
+    const [first, second] = await Promise.all([storeImportedCV(repo, cv, context()), storeImportedCV(repo, cv, context())])
+    expect([first.id, second.id]).toContain(cv.id)
+    expect(first.id).not.toBe(second.id)
+    expect((await repo.list()).map((stored) => stored.id).sort()).toEqual([first.id, second.id].sort())
   })
 })
 

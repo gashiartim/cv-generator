@@ -1,8 +1,9 @@
 import { File } from 'lucide-react'
 import { useNewCVServices } from '~/app/app-services'
 import { createCV } from '~/cv'
-import { ChoiceButton } from '~/cv-list/start/ChoiceButton'
+import { storeNewCV } from '~/cv-list/cv-list-commands'
 import type { StartChoiceProps } from '~/cv-list/start/start-choice'
+import { ChoiceButton } from '~/ui/ChoiceButton'
 
 /** Starts a blank CV with the default sections. */
 export function BlankCVChoice({ create, disabled }: StartChoiceProps) {
@@ -13,7 +14,7 @@ export function BlankCVChoice({ create, disabled }: StartChoiceProps) {
       title="Blank CV"
       description="Empty default sections. Write your CV from the start."
       disabled={disabled}
-      onClick={() => void create(createCV({ now: clock.now(), locale, newId }))}
+      onClick={() => void create((repository) => storeNewCV(repository, createCV({ now: clock.now(), locale, newId })))}
     />
   )
 }

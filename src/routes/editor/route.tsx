@@ -1,7 +1,8 @@
 import { createFileRoute, Link, Outlet } from '@tanstack/react-router'
 import { ArrowLeft } from 'lucide-react'
 import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
-import { BackLinkProvider } from '~/editor/shell/back-link'
+import { editorHeaderActions } from '~/composition'
+import { BackLinkProvider, HeaderActionsProvider } from '~/editor'
 import { focusRing } from '~/ui/styles'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
@@ -27,7 +28,9 @@ function EditorLayout() {
   return (
     <BrowserServicesBoundary>
       <BackLinkProvider link={backToCVList}>
-        <Outlet />
+        <HeaderActionsProvider actions={editorHeaderActions}>
+          <Outlet />
+        </HeaderActionsProvider>
       </BackLinkProvider>
     </BrowserServicesBoundary>
   )

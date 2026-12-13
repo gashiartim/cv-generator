@@ -1,11 +1,10 @@
 import { useCallback, useState } from 'react'
 import { useChangeFeedServices, useRepositoryServices } from '~/app/app-services'
-import type { CV } from '~/cv'
-import { storeNewCV } from '~/cv-list/cv-list-commands'
+import type { StoreNewCV } from '~/cv-list/start/start-choice'
 
 export type CreateCV = {
-  /** Stores the new CV, tells the other tabs, then calls `onCreated` with its id. */
-  create(cv: CV): Promise<void>
+  /** Runs the store step of a choice, tells the other tabs, then calls `onCreated` with the id of the stored CV. */
+  create(store: StoreNewCV): Promise<void>
   /** True while a CV is being stored: the choices are disabled, so one click makes one CV. */
   busy: boolean
   failed: boolean
@@ -18,11 +17,11 @@ export function useCreateCV(onCreated: (cvId: string) => void): CreateCV {
   const [failed, setFailed] = useState(false)
 
   const create = useCallback(
-    async (cv: CV) => {
+    async (store: StoreNewCV) => {
       setBusy(true)
       setFailed(false)
       try {
-        const stored = await storeNewCV(repository, cv)
+        const stored = await store(repository)
         changes.publish({ cvId: stored.id, updatedAt: stored.updatedAt })
         onCreated(stored.id)
       } catch {

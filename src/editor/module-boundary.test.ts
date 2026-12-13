@@ -1,24 +1,44 @@
 import { describe, expect, it } from 'vitest'
-import { moduleFiles, offenders, staticFrom } from '~/testing/module-files'
+import { importOutside, moduleFiles, offenders } from '~/testing/module-files'
+
+/**
+ * What the editor may import. Features (for example `~/backup`) come in
+ * through the header extension point (`HeaderActionsProvider`), never by an
+ * import; the app edge only through its services (`~/app/app-services`).
+ */
+const ALLOWED = [
+  'app/app-services',
+  'cv',
+  'editor',
+  'examples',
+  'hints',
+  'photo-port',
+  'preview',
+  'render',
+  'session-ports',
+  'storage',
+  'ui',
+]
 
 describe('editor module boundary', () => {
   const files = moduleFiles('editor')
+  const outside = importOutside(ALLOWED)
 
   it('has source files', () => {
     expect(files.length).toBeGreaterThan(20)
   })
 
-  it('imports the app edge only through ~/app/app-services', () => {
-    expect(offenders(files, staticFrom('~/app/(?!app-services[\'"])'))).toEqual([])
+  it('the pattern finds a forbidden import', () => {
+    expect(outside.test("import { useExportBackup } from '~/backup'")).toBe(true)
+    expect(outside.test("import { CVListScreen } from '~/cv-list'")).toBe(true)
+    expect(outside.test("import { AppFeedback } from '~/app/AppFeedback'")).toBe(true)
+    expect(outside.test("export { x } from '~/app/browser-services'")).toBe(true)
+    expect(outside.test("import { useRepositoryServices } from '~/app/app-services'")).toBe(false)
+    expect(outside.test("import { addEntry } from '~/cv'")).toBe(false)
   })
 
-  it('does not import the CV list module', () => {
-    expect(offenders(files, staticFrom('~/cv-list[\'"/]'))).toEqual([])
-  })
-
-  it('does not import the Backup module, except the backup button of the header (it moves to the app edge)', () => {
-    const backupButton = 'editor/shell/EditorBackupButton.tsx'
-    expect(offenders(files, staticFrom('~/backup[\'"/]'), (file) => file === backupButton)).toEqual([])
+  it(`imports only ${ALLOWED.map((name) => `~/${name}`).join(', ')} (no feature module, no other screen, the app edge only through its services)`, () => {
+    expect(offenders(files, outside)).toEqual([])
   })
 
   it('uses no global for lifecycle, storage, channels, timers or the clock (they come from the services)', () => {

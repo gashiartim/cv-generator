@@ -3,7 +3,8 @@ import type { LegacyNotice } from '~/editor/session/legacy-notice'
 import { BackLink } from '~/editor/shell/back-link'
 import { EditorTabs, panelId, tabId, type EditorView } from '~/editor/shell/EditorTabs'
 import { formPanels } from '~/editor/shell/form-panels'
-import { headerActions } from '~/editor/shell/header-actions'
+import { EditorDownloadButton } from '~/editor/shell/EditorDownloadButton'
+import { FeatureHeaderActions } from '~/editor/shell/header-actions'
 import { LegacyNoticeBanner } from '~/editor/shell/LegacyNoticeBanner'
 import { PreviewPane } from '~/editor/shell/PreviewPane'
 import { SaveStatusIndicator } from '~/editor/shell/SaveStatusIndicator'
@@ -43,9 +44,8 @@ export function EditorScreen({ notice }: EditorScreenProps) {
           <SaveStatusIndicator />
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {headerActions.map((Action, index) => (
-            <Action key={index} />
-          ))}
+          <FeatureHeaderActions />
+          <EditorDownloadButton />
         </div>
       </header>
 

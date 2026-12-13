@@ -36,3 +36,11 @@ export function srcFolders(): string[] {
 export function offenders(files: Array<{ file: string; text: string }>, pattern: RegExp, allowed: (file: string) => boolean = () => false) {
   return files.filter(({ file, text }) => !allowed(file) && pattern.test(text)).map(({ file }) => file)
 }
+
+/**
+ * A static import or re-export of a `~/` module that is not in the allowed
+ * list. An entry is a folder of `src` (`'cv'`) or one file of it (`'app/app-services'`).
+ */
+export function importOutside(allowed: readonly string[]): RegExp {
+  return staticFrom(`~/(?!(${allowed.join('|')})(/|['"]))`)
+}

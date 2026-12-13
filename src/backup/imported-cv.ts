@@ -1,5 +1,5 @@
 import { duplicateCV, type CV, type IdFactory } from '~/cv'
-import type { CVCreator, CVReader } from '~/storage'
+import type { CVCreator } from '~/storage'
 
 /**
  * The id rule of an import: an import adds a new CV and never replaces one.
@@ -33,13 +33,4 @@ export async function storeImportedCV(repository: CVCreator, cv: CV, options: Im
   const copy = importedCopy(cv, options)
   if ((await repository.create(copy)) === 'created') return copy
   throw new Error('The imported CV could not get a free id')
-}
-
-/**
- * The CV to give to an insert-only `create` that the caller owns (the start
- * screen): the CV itself when its id is free, else the copy.
- */
-export async function chooseImportedCV(repository: Pick<CVReader, 'get'>, cv: CV, options: ImportOptions): Promise<CV> {
-  const taken = (await repository.get(cv.id)) !== null
-  return taken ? importedCopy(cv, options) : importedCV(cv, options)
 }

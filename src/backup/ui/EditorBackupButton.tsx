@@ -1,22 +1,27 @@
 import { FileDown } from 'lucide-react'
 import { useRef } from 'react'
 import { useRepositoryServices } from '~/app/app-services'
-import { useExportBackup } from '~/backup'
-import { hasSameContent } from '~/cv'
-import { useCVSelector, useFlushSave } from '~/editor/state/editor-store-context'
+import { useExportBackup } from '~/backup/ui/use-export-backup'
+import { hasSameContent, type CV } from '~/cv'
 import { secondaryButtonClass } from '~/ui/styles'
 
+type EditorBackupButtonProps = {
+  /** The CV on the screen. */
+  cv: CV
+  /** Saves the changes of the editor now. */
+  flush: () => Promise<void>
+}
+
 /**
- * Exports the CV of the editor as a Backup file. It saves first; when the
- * saved CV is the one on the screen, it exports that one and stores the
- * backup time (the CV list then shows no reminder). Else (a failed save or a
- * conflict) it exports the CV on the screen and stores nothing.
+ * Exports the CV of the editor as a Backup file (a header action of the
+ * editor). It saves first; when the saved CV is the one on the screen, it
+ * exports that one and stores the backup time (the CV list then shows no
+ * reminder). Else (a failed save or a conflict) it exports the CV on the
+ * screen and stores nothing.
  */
-export function EditorBackupButton() {
-  const cv = useCVSelector((current) => current)
+export function EditorBackupButton({ cv, flush }: EditorBackupButtonProps) {
   const latest = useRef(cv)
   latest.current = cv
-  const flush = useFlushSave()
   const { repository } = useRepositoryServices()
   const { exportCV, busy } = useExportBackup()
 

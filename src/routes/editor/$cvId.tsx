@@ -1,6 +1,6 @@
 import { createFileRoute, Link } from '@tanstack/react-router'
 import { PageView } from '~/app/analytics'
-import { OpenCV } from '~/editor/session/OpenCV'
+import { OpenCV } from '~/editor'
 import { StatusMessage } from '~/ui/StatusMessage'
 import { primaryButtonClass } from '~/ui/styles'
 import { pageTitle, useDocumentTitle } from '~/ui/use-document-title'

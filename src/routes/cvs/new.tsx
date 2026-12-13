@@ -1,6 +1,7 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
 import { PageView, useAnalytics } from '~/app/analytics'
+import { startChoiceExtensions } from '~/composition'
 import { StartScreen, type LinkProps } from '~/cv-list'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
@@ -27,7 +28,7 @@ function NewCVPage() {
   return (
     <>
       <PageView page="new-cv" />
-      <StartScreen onCreated={open} CVListLink={CVListLink} />
+      <StartScreen onCreated={open} CVListLink={CVListLink} moreChoices={startChoiceExtensions} />
     </>
   )
 }

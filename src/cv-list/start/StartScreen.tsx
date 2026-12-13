@@ -1,6 +1,7 @@
 import { ArrowLeft } from 'lucide-react'
 import type { ScreenLinkComponent } from '~/cv-list/links'
 import { useCVList } from '~/cv-list/use-cv-list'
+import type { StartChoice } from '~/cv-list/start/start-choice'
 import { startChoices } from '~/cv-list/start/start-choices'
 import { useCreateCV } from '~/cv-list/start/use-create-cv'
 import { secondaryButtonClass } from '~/ui/styles'
@@ -10,10 +11,14 @@ type StartScreenProps = {
   onCreated: (cvId: string) => void
   /** A link back to the CV list. It shows only when the user has CVs. */
   CVListLink: ScreenLinkComponent
+  /** The choices of features (for example a Backup file), after the built-in ones. */
+  moreChoices?: readonly StartChoice[]
 }
 
-/** The start of a new CV: the user selects how to start (blank CV, example CV). */
-export function StartScreen({ onCreated, CVListLink }: StartScreenProps) {
+const NO_CHOICES: readonly StartChoice[] = []
+
+/** The start of a new CV: the user selects how to start (blank CV, example CV, the choices of features). */
+export function StartScreen({ onCreated, CVListLink, moreChoices = NO_CHOICES }: StartScreenProps) {
   const { create, busy, failed } = useCreateCV(onCreated)
   const list = useCVList()
   const hasCVs = list.state.status === 'ready' && list.state.cvs.length > 0
@@ -38,7 +43,7 @@ export function StartScreen({ onCreated, CVListLink }: StartScreenProps) {
         </p>
       ) : null}
       <ul className="grid gap-4 sm:grid-cols-2" aria-busy={busy}>
-        {startChoices.map((Choice, index) => (
+        {[...startChoices, ...moreChoices].map((Choice, index) => (
           <li key={index}>
             <Choice create={create} disabled={busy} />
           </li>

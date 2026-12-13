@@ -3,7 +3,7 @@ import { useMemo, useRef } from 'react'
 import { useDocumentServices, useLocaleServices } from '~/app/app-services'
 import type { CV } from '~/cv'
 import { CVCard, cvFocusSelector } from '~/cv-list/CVCard'
-import { cvCardActions, cvCardNotices, cvListPageActions } from '~/cv-list/cv-list-extensions'
+import { noCVListExtensions, type CVListExtensions } from '~/cv-list/cv-list-extensions'
 import { EmptyCVList, emptyListActionSelector } from '~/cv-list/EmptyCVList'
 import { formatChangeDate } from '~/cv-list/format-change-date'
 import type { CVLinkComponent, ScreenLinkComponent } from '~/cv-list/links'
@@ -18,12 +18,14 @@ type CVListScreenProps = {
   CVLink: CVLinkComponent
   /** A link to the start screen. */
   NewCVLink: ScreenLinkComponent
+  /** The controls of features (for example Backup files). */
+  extensions?: CVListExtensions
 }
 
 const countText = (count: number) => (count === 1 ? '1 CV' : `${count} CVs`)
 
 /** The CV list: all saved CVs, the most recently changed first, with create, open, rename, duplicate and delete. */
-export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
+export function CVListScreen({ CVLink, NewCVLink, extensions = noCVListExtensions }: CVListScreenProps) {
   const { state, reload } = useCVList()
   const actions = useCVListActions(reload)
   const { renderer, reader } = useDocumentServices()
@@ -69,7 +71,7 @@ export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
           </p>
         </div>
         <div className="flex flex-wrap items-center gap-2">
-          {cvListPageActions.map((Action, index) => (
+          {extensions.pageActions.map((Action, index) => (
             <Action key={index} />
           ))}
           {cvs.length > 0 ? (
@@ -104,10 +106,10 @@ export function CVListScreen({ CVLink, NewCVLink }: CVListScreenProps) {
                 onRename={(name) => actions.rename(cv, name)}
                 onDuplicate={() => void duplicate(cv)}
                 onDelete={() => void remove(cv, index)}
-                actions={cvCardActions.map((Action, position) => (
+                actions={extensions.cardActions.map((Action, position) => (
                   <Action key={position} cv={cv} />
                 ))}
-                notices={cvCardNotices.map((Notice, position) => (
+                notices={extensions.cardNotices.map((Notice, position) => (
                   <Notice key={position} cv={cv} />
                 ))}
               />

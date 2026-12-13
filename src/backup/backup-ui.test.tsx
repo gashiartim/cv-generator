@@ -7,9 +7,10 @@ import { AppServicesProvider, type AppServices } from '~/app/app-services'
 import { TEST_NOW, testServices } from '~/app/testing/test-services'
 import { createBackupFile, ImportSummary, type ImportOutcome } from '~/backup'
 import { createCV, touchCV, type CV } from '~/cv'
+import { cvListExtensions, editorHeaderActions, startChoiceExtensions } from '~/composition'
 import { CVListScreen, StartScreen, type CVLinkProps, type LinkProps } from '~/cv-list'
 import { sequentialIds } from '~/cv/testing/test-helpers'
-import { EditorSession } from '~/editor/session/EditorSession'
+import { EditorSession, HeaderActionsProvider } from '~/editor'
 import { createLocalCalendar } from '~/session-ports'
 
 afterEach(cleanup)
@@ -91,7 +92,7 @@ describe('Backup files in the CV list', () => {
   async function setupList(cvs: CV[], overrides: Partial<AppServices> = {}) {
     const services = testServices(overrides)
     for (const cv of cvs) await services.repository.save(cv)
-    render(withServices(services, <CVListScreen CVLink={CVLink} NewCVLink={NewCVLink} />))
+    render(withServices(services, <CVListScreen CVLink={CVLink} NewCVLink={NewCVLink} extensions={cvListExtensions} />))
     await settle()
     return services
   }
@@ -179,7 +180,7 @@ describe('the Backup file choice of the start screen', () => {
     const services = testServices()
     for (const cv of cvs) await services.repository.save(cv)
     const created: string[] = []
-    render(withServices(services, <StartScreen onCreated={(id) => created.push(id)} CVListLink={CVListLink} />))
+    render(withServices(services, <StartScreen onCreated={(id) => created.push(id)} CVListLink={CVListLink} moreChoices={startChoiceExtensions} />))
     await settle()
     return { services, created }
   }
@@ -202,6 +203,26 @@ describe('the Backup file choice of the start screen', () => {
     expect(await services.repository.get(cv.id)).toEqual(cv)
   })
 
+  it('another tab stores the same file first (a race): this tab gets a copy, not a failure', async () => {
+    const cv = savedCV('Raced')
+    const { services, created } = await setupStart()
+    const create = services.repository.create.bind(services.repository)
+    let raced = false
+    services.repository.create = async (candidate) => {
+      // The other tab stores the CV of the file between this tab's read of the file and its insert.
+      if (!raced) {
+        raced = true
+        await create({ ...cv, updatedAt: TEST_NOW, lastBackupAt: TEST_NOW })
+      }
+      return create(candidate)
+    }
+    await chooseFiles('Backup file to start from', [jsonFile('cv.json', createBackupFile(cv, CHANGED, CHANGED.slice(0, 10)).text)])
+    expect(screen.queryByRole('alert')).toBeNull()
+    expect(created).toHaveLength(1)
+    expect(created[0]).not.toBe(cv.id)
+    expect((await services.repository.get(created[0]!))?.name).toBe('Raced (imported)')
+  })
+
   it('gives a clear message for a file that is not a Backup file, and changes nothing', async () => {
     const { services, created } = await setupStart()
     await chooseFiles('Backup file to start from', [jsonFile('package.json', '{"name": "x"}')])
@@ -216,7 +237,14 @@ describe('the export in the editor', () => {
     const services = testServices()
     const cv = createCV({ now: TEST_NOW, locale: 'en-GB', newId: services.newId, name: 'Editor CV' })
     await services.repository.save(cv)
-    render(withServices(services, <EditorSession cv={cv} />))
+    render(
+      withServices(
+        services,
+        <HeaderActionsProvider actions={editorHeaderActions}>
+          <EditorSession cv={cv} />
+        </HeaderActionsProvider>,
+      ),
+    )
     fireEvent.change(screen.getByLabelText('Name'), { target: { value: 'Jane Doe' } })
 
     fireEvent.click(screen.getByRole('button', { name: 'Export backup file' }))

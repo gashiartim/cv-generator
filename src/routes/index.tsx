@@ -3,8 +3,7 @@ import { useCallback, useState, type ReactNode } from 'react'
 import { PageView } from '~/app/analytics'
 import { BrowserServicesBoundary } from '~/app/BrowserServicesBoundary'
 import { ReturningUserRedirect } from '~/cv-list'
-import { LandingPage } from '~/landing'
-import { templatePreviews } from '~/landing/template-previews.gen'
+import { LandingPage, templatePreviews } from '~/landing'
 import {
   generateFAQSchema,
   generateSEO,
