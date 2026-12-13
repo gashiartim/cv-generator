@@ -1,54 +1,114 @@
 # CraftCV
 
-A client-side CV builder with a live PDF preview. Edit your CV on one screen, see the real PDF pages next to the form, and download the PDF — no accounts, no backend, no data leaves your browser.
-
-Built this to learn TanStack Start and because most CV builders either paywall the PDF export or require sign-up for basic functionality.
+A free CV editor that runs fully in your browser. Write a CV next to the real PDF pages, select an ATS-safe template, and download the PDF. No account, no paywall, and no CV content leaves the browser.
 
 ## Features
 
-- **One editor screen** — contact details, Summary and Experience next to a live preview (Edit and Preview tabs on a phone)
-- **PDF-true preview** — the preview draws the real PDF pages; the download is the same file
-- **Bold, italic and links** in the summary, descriptions and bullets
-- **Autosave** — each change is saved in the browser (IndexedDB); no save button
-- **Old data kept** — a CV saved by the earlier version moves into the new storage on first start
-- **Fully client-side** — no backend, no database, everything runs in the browser
+- **Many CVs** — a CV list with a thumbnail of each CV; rename, duplicate and delete. A delete shows an Undo message (10 s, or Ctrl+Z / Command+Z).
+- **One Editor with a true Preview** — contact details and all sections on one screen. The Preview draws the real pages of the PDF (react-pdf + pdf.js), so the download is the same file. Edit and Preview tabs on a phone.
+- **Flexible sections** — Summary, Experience, Education, Skills (in named skill groups), Projects, Languages (with CEFR display), Certifications, Publications and custom sections. Show, hide, reorder (drag or move buttons) and rename each section.
+- **ATS-safe templates** — Modern, Classic and Sidebar (two columns, with an optional photo). Real selectable text in the correct reading order, standard section titles, no text in images, no tables for layout. A test reads each template's PDF text to prove the reading order.
+- **Style options** — accent colour (with a contrast warning), font pair, density, and A4 or US Letter.
+- **Hints** — suggestions such as a missing summary or a bullet that is too long. A hint never blocks editing or the download.
+- **Backup files** — export a CV as a JSON backup file, import one or more files as new CVs (an import never replaces a CV), or start a new CV from a backup file. A reminder shows on a CV that changed after its last backup file.
+- **Autosave** — each change is saved in the browser (IndexedDB). Changes in another tab show, and a conflict asks before anything is overwritten.
+- **Accessible** — checked against WCAG 2.2 AA: keyboard for every action, labelled fields, announced changes, dark mode.
+
+## Privacy
+
+CraftCV has no backend for CV data and no accounts (`docs/adr/0001`). CVs are stored in the browser's IndexedDB; the PDF is made in the browser; fonts are served by the app itself, never by a CDN. The app asks the browser for persistent storage only after you create or open a CV. Analytics are off by default; see [Analytics](#analytics).
 
 ## Tech stack
 
-- TanStack Start (SSR + file-based routing) and TanStack Store
-- Tailwind CSS v4
-- @react-pdf/renderer for the PDF, pdf.js for the preview
-- Vitest and Testing Library
-- TypeScript (strict mode)
+- TanStack Start (SSR, the landing page is prerendered) and TanStack Router, TanStack Store
+- React 19, TypeScript (strict), Tailwind CSS v4
+- `@react-pdf/renderer` for the PDF (the only template implementation, `docs/adr/0002`), `pdfjs-dist` for the Preview
+- IndexedDB for storage
+- Vitest, Testing Library, happy-dom, fake-indexeddb, axe-core
 
 ## Getting started
 
 ```bash
 pnpm install
-pnpm dev
+pnpm dev          # http://localhost:3000
 ```
 
-Open [http://localhost:3000](http://localhost:3000).
-
-## Build
+## Commands
 
 ```bash
-pnpm build
+pnpm dev               # Vite dev server
+pnpm test              # all Vitest tests
+pnpm build             # vite build (prerenders /), then tsc --noEmit
+pnpm start             # run the built server (dist/server/server.js, static files from dist/client)
+pnpm landing:previews  # render the template images of the landing page again (after a template change)
 ```
+
+The `Dockerfile` builds with `pnpm build` and runs `pnpm start` on port 3000. It uses pnpm 10.33.0 (the `packageManager` field) through corepack.
+
+## Analytics
+
+Off by default: a build with no settings loads no script and makes no analytics request.
+
+To turn it on, set both values at build time (Vite puts them in the client code), for a self-hosted [Umami](https://umami.is) server:
+
+```bash
+VITE_UMAMI_SRC=https://stats.example.com/script.js \
+VITE_UMAMI_WEBSITE_ID=<website id> \
+pnpm build
+
+# or with Docker
+docker build --build-arg VITE_UMAMI_SRC=https://stats.example.com/script.js \
+  --build-arg VITE_UMAMI_WEBSITE_ID=<website id> -t craftcv .
+```
+
+If one value is missing or empty, analytics stays off.
+
+How it works (`src/app/umami-analytics.ts`, `src/app/browser-umami-script.ts`):
+
+- The tracker script loads after the first render (async), on the first count. A failed load changes nothing and is not tried again.
+- It is not loaded when the browser sends Do Not Track or Global Privacy Control. The script also has `data-do-not-track="true"`.
+- Automatic tracking is off (`data-auto-track="false"`): no automatic page views, no history hooks, no click tracking. Error and performance reports stay off.
+- Each count calls `umami.track(payload)` with an object, which the tracker sends as it is. The JSON body (`POST <server>/api/send`) is `{ "type": "event", "payload": … }` with only:
+  - page view: `website` (the website id), `hostname` (the site's own host name), `url` (a fixed page path: `/landing`, `/cv-list`, `/new-cv` or `/editor`, never the browser URL);
+  - event: `website`, `hostname`, `name` (`cv-created`, `pdf-exported`, `backup-exported` or `backup-imported`), with no event data.
+- Not sent: the browser URL, page title, referrer, screen size, language, event data, or any CV content.
+- The request headers are `Content-Type`, `x-umami-website-id`, `x-umami-hostname`, and after the first answer `x-umami-cache` (a token from the server, kept in memory only). The browser also sends its usual headers (user agent, `Origin`, and a `Referer` with the origin only: the page sets `referrer` to `strict-origin`), and the server sees the IP address. No cookies (`credentials: omit`); the tracker reads the `umami.disabled` key of `localStorage` and writes nothing.
+
+To count a new event, append its name to `analyticsEvents` in `src/app/analytics.tsx`. The type allows only names from that list.
 
 ## Project structure
 
 ```
 src/
-  routes/    # TanStack file-based routes (landing page, editor)
-  editor/    # The editor UI and its state
-  cv/        # The CV model: data shape, changes, migrations
-  storage/   # Saved CVs (IndexedDB)
-  render/    # CV → PDF (templates)
-  preview/   # The PDF preview and download
+  routes/     TanStack file routes: landing page, CV list, start screen, editor
+  landing/    the landing page (static, no PDF library)
+  cv/         the CV model: data shape, pure change operations, migrations (no React)
+  storage/    saved CVs in IndexedDB behind a small repository interface
+  render/     CV -> PDF: templates, section renderers, theme, fonts
+  preview/    the PDF Preview, thumbnails and download
+  hints/      the hint rules (pure)
+  editor/     the Editor screen and its state (autosave, conflicts)
+  cv-list/    the CV list and the start screen
+  backup/     Backup files: format, import and export (pure), and their UI
+  app/        the app edge: browser services (storage, timers, photo, analytics), injected into the UI
+  session-ports/, photo-port/  neutral port types shared by the app edge and the editor
+  ui/         shared styles, announcer, status message
+  examples/   the example CV
 ```
+
+Extension points (details in `CLAUDE.md`):
+
+- **Template**: write `src/render/templates/<id>/`, add it to `templates/registry.ts`, run `pnpm landing:previews`.
+- **Section type**: add a `SectionDefinition` in `src/cv/sections/`, a renderer in `src/render/sections/` and an editor in `src/editor/sections/<type>/`, each in its registry.
+- **Hint rule**: write `src/hints/rules/<rule>.ts` with a table test and add it to `hintRules`.
+
+## Fonts
+
+The bundled fonts are under the SIL Open Font License 1.1 (licence files next to the fonts):
+
+- Inter (`public/fonts/inter/`)
+- Source Serif 4 (`public/fonts/source-serif-4/`; the landing page uses a Latin subset in `public/landing/fonts/`)
 
 ## License
 
 MIT
-

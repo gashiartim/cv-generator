@@ -1,11 +1,6 @@
 User-agent: *
 Allow: /
 
-# Sitemap location
+# Only the landing page is public content. The CV list and the editor show
+# data from the browser of the user and send "noindex".
 Sitemap: https://craftcv.artimgashi.dev/sitemap.xml
-
-# Disallow private routes (none in this app, all pages are public)
-
-# Crawl rate optimization
-User-agent: *
-Crawl-delay: 1

@@ -1,10 +1,10 @@
-import { createContext, useContext, type ReactNode } from 'react'
+import { createContext, useContext, useEffect, type ReactNode } from 'react'
 import type { IdFactory } from '~/cv'
 import type { PhotoCodec } from '~/photo-port'
 import type { Clock, CVChangeFeed, LocalCalendar, PageLifecycle, SaveTracker, Timers } from '~/session-ports'
 import type { PdfReader, SavePdf } from '~/preview'
 import type { CVRenderer, TemplateCatalog } from '~/render'
-import type { CVRepository, LegacyCVMoveResult, PendingEditStore } from '~/storage'
+import type { CVRepository, LegacyCVMoveResult, PendingEditStore, PersistentStorageResult } from '~/storage'
 
 /**
  * The services that the app edge makes (`browser-services.ts`) and that any
@@ -63,7 +63,8 @@ export type AppServices = StorageServices &
   SessionServices &
   TemplateServices &
   PhotoServices &
-  BackupServices
+  BackupServices &
+  PersistenceServices
 
 /** Gives a Backup file (JSON text) to the user: a download in the browser. */
 export type BackupServices = {
@@ -106,6 +107,36 @@ export function useTemplateServices(): TemplateServices {
   const { templates } = useAppServices()
   return { templates }
 }
+
+/**
+ * Asks the browser to keep the saved CVs (ADR 0001). A separate step from the
+ * storage start, because some browsers show a permission prompt: only a
+ * screen where the user has created or opened a CV calls it
+ * (`useRequestPersistentStorage`).
+ */
+export type PersistenceServices = {
+  requestPersistentStorage: () => Promise<PersistentStorageResult>
+}
+
+export function usePersistenceServices(): PersistenceServices {
+  const { requestPersistentStorage } = useAppServices()
+  return { requestPersistentStorage }
+}
+
+/**
+ * Asks the browser to keep the saved CVs when the screen mounts. Use it only
+ * on a screen where the user has created or opened a CV (the editor), so a
+ * first visit (the landing page) never gets a permission prompt.
+ */
+export function useRequestPersistentStorage(): void {
+  const { requestPersistentStorage } = usePersistenceServices()
+  useEffect(() => {
+    void requestPersistentStorage()
+  }, [requestPersistentStorage])
+}
+
+/** Analytics (cookieless counts of fixed names). Screen modules import it from here, the one entry of the app edge. */
+export { useAnalytics } from '~/app/analytics'
 
 export function usePhotoServices(): PhotoServices {
   const { photoCodec } = useAppServices()

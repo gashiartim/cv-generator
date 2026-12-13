@@ -75,7 +75,7 @@ export function AccentColorPicker() {
             type="color"
             value={color}
             onChange={(event) => setAccent(event.target.value)}
-            className={`h-9 w-12 cursor-pointer rounded-lg border border-slate-300 bg-white p-1 dark:border-slate-600 dark:bg-slate-900 ${focusRing}`}
+            className={`h-9 w-12 cursor-pointer rounded-lg border border-slate-500 bg-white p-1 dark:bg-slate-900 ${focusRing}`}
           />
           <label htmlFor={customId} className="text-sm text-slate-700 dark:text-slate-200">
             Custom colour <span className="font-mono text-xs text-slate-600 dark:text-slate-400">{color}</span>

@@ -1,5 +1,6 @@
 import { createFileRoute, Link, useNavigate } from '@tanstack/react-router'
 import { useCallback } from 'react'
+import { PageView, useAnalytics } from '~/app/analytics'
 import { StartScreen, type LinkProps } from '~/cv-list'
 import { generateSEO, seoPresets } from '~/utils/seo'
 
@@ -15,9 +16,18 @@ function CVListLink(props: LinkProps) {
 
 function NewCVPage() {
   const navigate = useNavigate()
+  const analytics = useAnalytics()
   const open = useCallback(
-    (cvId: string) => void navigate({ to: '/editor/$cvId', params: { cvId } }),
-    [navigate],
+    (cvId: string) => {
+      analytics.event('cv-created')
+      void navigate({ to: '/editor/$cvId', params: { cvId } })
+    },
+    [navigate, analytics],
   )
-  return <StartScreen onCreated={open} CVListLink={CVListLink} />
+  return (
+    <>
+      <PageView page="new-cv" />
+      <StartScreen onCreated={open} CVListLink={CVListLink} />
+    </>
+  )
 }

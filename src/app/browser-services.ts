@@ -16,9 +16,11 @@ import { createLazyTemplateCatalog } from '~/render'
 import {
   createMemoryPendingEditStorage,
   createPendingEditStore,
+  requestBrowserPersistentStorage,
   startBrowserStorage,
   type BrowserStorage,
   type PendingEditStorage,
+  type PersistentStorageResult,
 } from '~/storage'
 import { downloadBackupFile } from '~/app/browser-backup-file'
 
@@ -120,6 +122,14 @@ export function createBrowserServices(storage: BrowserStorage): AppServices {
     templates: createLazyTemplateCatalog(),
     photoCodec: browserPhotoCodec,
     saveBackupFile: downloadBackupFile,
+    requestPersistentStorage: requestPersistentStorageOnce,
   }
   return { ...pageServices, repository: storage.repository, legacyMove: storage.legacyMove }
+}
+
+/** One request for persistent storage per page load, made by the first caller (a CV opened). */
+let persistence: Promise<PersistentStorageResult> | null = null
+function requestPersistentStorageOnce(): Promise<PersistentStorageResult> {
+  persistence ??= requestBrowserPersistentStorage()
+  return persistence
 }

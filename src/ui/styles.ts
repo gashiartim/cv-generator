@@ -1,7 +1,9 @@
 /**
  * The shared look of the editor controls (Tailwind classes), in the tokens of
- * the landing page: slate, rounded corners, dark mode with `dark:`.
- * Each text colour has a contrast of at least 4.5:1 on its background.
+ * the app: slate, rounded corners, dark mode with `dark:`.
+ * Each text colour has a contrast of at least 4.5:1 on its background, and
+ * each focus outline (blue-600 / blue-400) at least 3:1 (measured: 5.2:1 on
+ * white, 7.0:1 on slate-900).
  */
 
 export const labelClass = 'text-sm font-medium text-slate-700 dark:text-slate-200'
@@ -11,11 +13,20 @@ export const descriptionClass = 'text-xs text-slate-600 dark:text-slate-400'
 export const focusRing =
   'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-blue-600 dark:focus-visible:outline-blue-400'
 
+/**
+ * A text field, select or other input. The border has a contrast of at least
+ * 3:1 on the panel (WCAG 1.4.11: slate-500 is 4.8:1 on white and 3.1:1 on
+ * slate-800); the focus is a solid 2 px outline, as on buttons. A disabled
+ * field has a light border (WCAG exempts inactive controls).
+ */
+export const inputBorderClass = 'border border-slate-500 disabled:border-slate-300 dark:disabled:border-slate-700'
+
 export const inputClass = [
-  'block w-full min-h-10 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm text-slate-900',
+  `block w-full min-h-10 rounded-lg ${inputBorderClass} bg-white px-3 py-2 text-sm text-slate-900`,
   'placeholder:text-slate-500 disabled:cursor-not-allowed disabled:bg-slate-100 disabled:text-slate-500',
-  'dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 dark:disabled:bg-slate-800',
-  'focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 dark:focus:border-blue-400',
+  'dark:bg-slate-900 dark:text-slate-100 dark:placeholder:text-slate-400 dark:disabled:bg-slate-800',
+  'focus:border-blue-600 focus:outline-2 focus:-outline-offset-1 focus:outline-blue-600',
+  'dark:focus:border-blue-400 dark:focus:outline-blue-400',
 ].join(' ')
 
 /** A square icon button: 36 × 36 CSS pixels (WCAG 2.2 target size). */

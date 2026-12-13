@@ -50,7 +50,7 @@ export function EditorTabs({ view, onChange }: EditorTabsProps) {
             className={[
               'min-h-10 rounded-lg text-sm font-semibold',
               selected
-                ? 'bg-white text-slate-900 shadow-sm dark:bg-slate-950 dark:text-white'
+                ? 'bg-white text-slate-900 shadow-sm ring-1 ring-slate-500 dark:bg-slate-950 dark:text-white dark:ring-slate-400'
                 : 'text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-700',
               focusRing,
             ].join(' ')}

@@ -1,11 +1,20 @@
-import { useDownloadServices } from '~/app/app-services'
+import { useCallback } from 'react'
+import { useAnalytics, useDownloadServices } from '~/app/app-services'
 import { useCVSelector } from '~/editor/state/editor-store-context'
 import { primaryButtonClass } from '~/ui/styles'
-import { DownloadPdfButton } from '~/preview'
+import { DownloadPdfButton, type SavePdf } from '~/preview'
 
 /** Downloads the PDF of the current CV. Nothing blocks it: an empty CV gives an empty PDF. */
 export function EditorDownloadButton() {
   const cv = useCVSelector((current) => current)
   const { renderer, savePdf } = useDownloadServices()
-  return <DownloadPdfButton cv={cv} renderer={renderer} save={savePdf} className={primaryButtonClass} />
+  const analytics = useAnalytics()
+  const save = useCallback<SavePdf>(
+    (bytes, fileName) => {
+      savePdf(bytes, fileName)
+      analytics.event('pdf-exported')
+    },
+    [savePdf, analytics],
+  )
+  return <DownloadPdfButton cv={cv} renderer={renderer} save={save} className={primaryButtonClass} />
 }

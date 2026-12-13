@@ -22,7 +22,7 @@ import {
 import { LinkForm } from '~/editor/fields/rich-text/LinkForm'
 import { richTextFromDom, richTextToHtml, sameRichText } from '~/editor/fields/rich-text/rich-text-dom'
 import { enclosingLink, placeCaret, rangeInside, selectRange } from '~/editor/fields/rich-text/selection'
-import { focusRing, iconButtonClass, labelClass } from '~/ui/styles'
+import { iconButtonClass, inputBorderClass, labelClass } from '~/ui/styles'
 
 export type RichTextFieldHandle = {
   focus(at?: 'start' | 'end'): void
@@ -274,13 +274,13 @@ export function RichTextField({
         }}
         onDrop={(event) => event.preventDefault()}
         className={[
-          'block w-full min-w-0 rounded-lg border border-slate-300 bg-white px-3 py-2 text-sm whitespace-pre-wrap break-words text-slate-900',
-          'dark:border-slate-600 dark:bg-slate-900 dark:text-slate-100',
-          'focus:border-blue-600 focus:outline-none focus:ring-2 focus:ring-blue-600/30 dark:focus:border-blue-400',
+          `block w-full min-w-0 rounded-lg ${inputBorderClass} bg-white px-3 py-2 text-sm whitespace-pre-wrap break-words text-slate-900`,
+          'dark:bg-slate-900 dark:text-slate-100',
+          'focus:border-blue-600 focus:outline-2 focus:-outline-offset-1 focus:outline-blue-600',
+          'dark:focus:border-blue-400 dark:focus:outline-blue-400',
           '[&_a]:text-blue-700 [&_a]:underline dark:[&_a]:text-blue-300',
           'data-[empty=true]:before:pointer-events-none data-[empty=true]:before:text-slate-500 data-[empty=true]:before:content-[attr(data-placeholder)] dark:data-[empty=true]:before:text-slate-400',
           multiline ? 'min-h-24' : 'min-h-10',
-          focusRing,
         ].join(' ')}
       />
       {linkDraft ? (

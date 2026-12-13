@@ -54,4 +54,4 @@ export {
 } from '~/storage/pending-edit-store'
 
 // The browser edge
-export { startBrowserStorage, type BrowserStorage } from '~/storage/browser-storage'
+export { requestBrowserPersistentStorage, startBrowserStorage, type BrowserStorage } from '~/storage/browser-storage'

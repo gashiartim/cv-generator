@@ -8,7 +8,8 @@ import { secondaryButtonClass } from '~/ui/styles'
 /**
  * The import of one or more Backup files from the CV list. Each file becomes
  * a new CV; nothing is replaced. The result shows below the button until the
- * user closes it, and is announced.
+ * user closes it, and is announced. On a narrow screen it is in the page
+ * flow (an overlay aligned to the button would go out of the window, WCAG 1.4.10).
  */
 export function ImportBackupAction() {
   const { importFiles, outcomes, clear, busy } = useImportBackups()
@@ -36,7 +37,7 @@ export function ImportBackupAction() {
       </button>
       <BackupFileInput ref={input} multiple label="Backup files to import" onFiles={(files) => void importFiles(files)} />
       {outcomes ? (
-        <div className="absolute top-full right-0 z-20 mt-2 w-[min(26rem,calc(100vw-2rem))]">
+        <div className="mt-2 w-[min(26rem,calc(100vw-2rem))] sm:absolute sm:top-full sm:right-0 sm:z-20">
           <ImportSummary outcomes={outcomes} onClose={close} />
         </div>
       ) : null}

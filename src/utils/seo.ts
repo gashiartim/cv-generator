@@ -12,6 +12,9 @@ export interface SEOOptions {
   canonical?: string
 }
 
+export const SITE_NAME = 'CraftCV'
+export const SITE_URL = 'https://craftcv.artimgashi.dev'
+
 export function generateSEO({
   title,
   description,
@@ -25,11 +28,8 @@ export function generateSEO({
   robots = 'index, follow',
   canonical,
 }: SEOOptions) {
-  const siteName = 'CraftCV'
-  const siteUrl = 'https://craftcv.artimgashi.dev' // Update with your actual domain
-  const defaultImage = `${siteUrl}/og-image.jpg`
-  const ogImage = image || defaultImage
-  const ogUrl = url ? `${siteUrl}${url}` : siteUrl
+  const ogUrl = url ? `${SITE_URL}${url}` : SITE_URL
+  const ogImage = image ? `${SITE_URL}${image}` : undefined
 
   const meta = [
     // Basic
@@ -38,40 +38,30 @@ export function generateSEO({
     { name: 'keywords', content: keywords },
     { name: 'author', content: author },
     { name: 'robots', content: robots },
-    
+
     // Canonical
     ...(canonical ? [{ rel: 'canonical', href: canonical }] : []),
-    
+
     // Open Graph
     { property: 'og:type', content: type },
-    { property: 'og:site_name', content: siteName },
+    { property: 'og:site_name', content: SITE_NAME },
     { property: 'og:title', content: title },
     { property: 'og:description', content: description },
     { property: 'og:url', content: ogUrl },
     { property: 'og:image', content: ogImage },
-    { property: 'og:image:width', content: '1200' },
-    { property: 'og:image:height', content: '630' },
-    { property: 'og:image:alt', content: `${title} - ${siteName}` },
-    { property: 'og:locale', content: 'en_US' },
-    
+    { property: 'og:image:alt', content: ogImage ? `${title} - ${SITE_NAME}` : undefined },
+    { property: 'og:locale', content: 'en_GB' },
+
     // Twitter Card
-    { name: 'twitter:card', content: 'summary_large_image' },
-    { name: 'twitter:site', content: '@artimgashi_dev' },
-    { name: 'twitter:creator', content: '@artimgashi_dev' },
+    { name: 'twitter:card', content: ogImage ? 'summary_large_image' : 'summary' },
     { name: 'twitter:title', content: title },
     { name: 'twitter:description', content: description },
     { name: 'twitter:image', content: ogImage },
-    
+
     // Article specific (if applicable)
-    ...(publishedAt && type === 'article' ? [
-      { property: 'article:published_time', content: publishedAt },
-    ] : []),
-    ...(modifiedAt && type === 'article' ? [
-      { property: 'article:modified_time', content: modifiedAt },
-    ] : []),
-    ...(author && type === 'article' ? [
-      { property: 'article:author', content: author },
-    ] : []),
+    ...(publishedAt && type === 'article' ? [{ property: 'article:published_time', content: publishedAt }] : []),
+    ...(modifiedAt && type === 'article' ? [{ property: 'article:modified_time', content: modifiedAt }] : []),
+    ...(author && type === 'article' ? [{ property: 'article:author', content: author }] : []),
   ].filter((tag): tag is NonNullable<typeof tag> => {
     if (!tag) return false
     if ('content' in tag && !tag.content) return false
@@ -81,18 +71,20 @@ export function generateSEO({
   return meta
 }
 
-// Pre-defined SEO configurations for routes
+// Pre-defined SEO configurations for routes. The text describes the product as it is (GLOSSARY.md terms).
 export const seoPresets = {
   home: {
-    title: 'CraftCV — Free Professional CV Generator | Create Your Resume in Minutes',
-    description: 'Build a stunning professional CV in minutes with our free online resume builder. Choose from 7 beautiful templates, customize with our guided builder, and download your polished PDF instantly. No signup required.',
-    keywords: 'free cv generator, resume builder, online cv maker, professional resume template, pdf cv creator, free resume download, cv builder, create cv online, modern resume templates',
+    title: 'CraftCV — a free CV editor with a true PDF preview, in your browser',
+    description:
+      'Write your CV next to the real PDF pages. ATS-safe templates, style options, hints and backup files. Free, no account, and your CV stays in your browser: nothing is uploaded.',
+    keywords: 'free cv editor, cv builder, cv pdf, ats-safe cv template, private cv builder, no sign-up cv',
     type: 'website' as const,
+    image: '/landing/modern.webp',
   },
   editor: {
     title: 'Editor | CraftCV',
     description: 'Edit your CV next to a live preview of the PDF. Each change is saved in your browser. Download the PDF in one click.',
-    keywords: 'cv editor, resume builder, create cv online, cv pdf',
+    keywords: 'cv editor, cv builder, cv pdf',
     type: 'website' as const,
   },
   cvList: {
@@ -104,170 +96,66 @@ export const seoPresets = {
   },
   newCV: {
     title: 'Start a new CV | CraftCV',
-    description: 'Start a new CV from a blank CV or from an example CV. No account. The CV stays in your browser.',
+    description: 'Start a new CV from a blank CV, an example CV or a backup file. No account. The CV stays in your browser.',
     keywords: 'new cv, create cv online, cv example, free cv builder',
     type: 'website' as const,
     robots: 'noindex',
   },
 }
 
-// JSON-LD Structured Data Generators
+// JSON-LD structured data of the landing page. Only facts: no ratings, no counts.
 export function generateWebsiteSchema() {
   return {
     '@context': 'https://schema.org',
     '@type': 'WebSite',
-    name: 'CraftCV',
-    url: 'https://craftcv.artimgashi.dev',
-    description: 'Free professional CV generator - create stunning resumes in minutes',
-    author: {
-      '@type': 'Person',
-      name: 'Artim Gashi',
-      url: 'https://www.artimgashi.dev',
-    },
-    potentialAction: {
-      '@type': 'SearchAction',
-      target: 'https://craftcv.artimgashi.dev?q={search_term_string}',
-      'query-input': 'required name=search_term_string',
-    },
+    name: SITE_NAME,
+    url: SITE_URL,
+    description: seoPresets.home.description,
   }
 }
 
-export function generateSoftwareApplicationSchema() {
+export function generateSoftwareApplicationSchema(templateNames: readonly string[]) {
   return {
     '@context': 'https://schema.org',
-    '@type': 'SoftwareApplication',
-    name: 'CraftCV',
+    '@type': 'WebApplication',
+    name: SITE_NAME,
+    url: SITE_URL,
     applicationCategory: 'BusinessApplication',
-    offers: {
-      '@type': 'Offer',
-      price: '0',
-      priceCurrency: 'USD',
-    },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: '4.8',
-      ratingCount: '1000',
-    },
+    operatingSystem: 'Any (web browser)',
+    offers: { '@type': 'Offer', price: '0', priceCurrency: 'USD' },
     featureList: [
-      '7 Professional Templates',
-      '6-Step Guided Builder',
-      'Live Preview',
-      'PDF Download',
-      'No Signup Required',
-      'Privacy-First (Client-Side Only)',
+      'Many CVs, each with its own CV name',
+      'One editor with a Preview that shows the real PDF pages',
+      `ATS-safe templates: ${templateNames.join(', ')}`,
+      'Style options: accent colour, font pair, density; A4 or US Letter',
+      'Hints that never block editing or export',
+      'Backup files (JSON) to export and import a CV',
+      'No account; CV data stays in the browser',
     ],
-    operatingSystem: 'Any (Web-based)',
-    author: {
-      '@type': 'Person',
-      name: 'Artim Gashi',
-      url: 'https://www.artimgashi.dev',
-    },
-  }
-}
-
-export function generateHowToSchema() {
-  return {
-    '@context': 'https://schema.org',
-    '@type': 'HowTo',
-    name: 'How to Create a Professional CV with CraftCV',
-    description: 'Step-by-step guide to building your professional CV using CraftCV',
-    totalTime: 'PT10M',
-    estimatedCost: {
-      '@type': 'MonetaryAmount',
-      currency: 'USD',
-      value: '0',
-    },
-    step: [
-      {
-        '@type': 'HowToStep',
-        name: 'Enter Personal Information',
-        text: 'Fill in your name, professional title, email, phone, location, and links.',
-        url: 'https://craftcv.artimgashi.dev/editor',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Write Your Professional Summary',
-        text: 'Add a compelling summary highlighting your strengths and career goals.',
-        url: 'https://craftcv.artimgashi.dev/editor',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Add Work Experience',
-        text: 'List your roles with achievements and responsibilities.',
-        url: 'https://craftcv.artimgashi.dev/editor',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Add Education',
-        text: 'Include your educational background with degrees and honors.',
-        url: 'https://craftcv.artimgashi.dev/editor',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Add Skills',
-        text: 'Categorize your technical, soft, and language skills.',
-        url: 'https://craftcv.artimgashi.dev/editor',
-      },
-      {
-        '@type': 'HowToStep',
-        name: 'Preview & Download',
-        text: 'Choose a template and download your professional CV as PDF.',
-        url: 'https://craftcv.artimgashi.dev/editor',
-      },
-    ],
+    author: { '@type': 'Person', name: 'Artim Gashi', url: 'https://www.artimgashi.dev' },
   }
 }
 
 export function generateFAQSchema() {
+  const answer = (name: string, text: string) => ({ '@type': 'Question', name, acceptedAnswer: { '@type': 'Answer', text } })
   return {
     '@context': 'https://schema.org',
     '@type': 'FAQPage',
     mainEntity: [
-      {
-        '@type': 'Question',
-        name: 'Is CraftCV completely free?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes! CraftCV is 100% free to use. There are no hidden fees, no watermarks, and no subscription required. You can create and download unlimited professional CVs.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Do I need to create an account?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'No signup or account creation is required. CraftCV works entirely in your browser - your data stays on your device and is never sent to our servers.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'What templates are available?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'We offer 7 professional templates: Modern, Classic, Minimal, Executive, Technical, Creative, and Academic. Each template is designed for different industries and career levels.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Is my data private?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Absolutely! CraftCV is built with privacy-first principles. All your data is stored locally in your browser. Nothing is uploaded to our servers, ensuring complete privacy and security.',
-        },
-      },
-      {
-        '@type': 'Question',
-        name: 'Can I download my CV as PDF?',
-        acceptedAnswer: {
-          '@type': 'Answer',
-          text: 'Yes! Once you finish building your CV, you can preview it with different templates and download it as a polished, print-ready PDF with just one click.',
-        },
-      },
+      answer('Is CraftCV free?', 'Yes. You can make as many CVs as you like and download each PDF with no cost and no watermark.'),
+      answer('Do I need an account?', 'No. CraftCV has no accounts. You start a CV in one click.'),
+      answer(
+        'Where is my CV stored?',
+        'In the storage of your browser, on your device. CraftCV has no server that stores CVs, and nothing you write is uploaded. Export a backup file to keep a copy or to move a CV to a different browser.',
+      ),
+      answer(
+        'Is the PDF the same as the preview?',
+        'Yes. The Preview draws the pages of the PDF that you download, so what you see is the file you get.',
+      ),
+      answer(
+        'Are the templates ATS-safe?',
+        'Yes. Each template gives real, selectable text in the correct reading order, with standard section titles, no text in images and no tables for layout.',
+      ),
     ],
   }
-}
-
-// Helper to inject JSON-LD script
-export function jsonLdScript(data: object) {
-  return `<script type="application/ld+json">${JSON.stringify(data, null, 2)}</script>`
 }

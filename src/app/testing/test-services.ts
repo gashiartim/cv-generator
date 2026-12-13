@@ -52,6 +52,7 @@ export function testServices(overrides: Partial<AppServices> = {}): AppServices 
     templates: { list: async () => TEST_TEMPLATES },
     photoCodec: fakePhotoCodec(),
     saveBackupFile: vi.fn(),
+    requestPersistentStorage: vi.fn(async () => 'persisted' as const),
     ...overrides,
   } as AppServices & { repository: InMemoryCVRepository }
 }

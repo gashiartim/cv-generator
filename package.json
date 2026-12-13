@@ -1,5 +1,6 @@
 {
   "name": "tanstack-start-example-basic-react-query",
+  "packageManager": "pnpm@10.33.0",
   "private": true,
   "sideEffects": false,
   "type": "module",
@@ -8,7 +9,8 @@
     "build": "vite build && tsc --noEmit",
     "preview": "vite preview",
     "start": "pnpx srvx --prod -s ../client dist/server/server.js",
-    "test": "vitest run"
+    "test": "vitest run",
+    "landing:previews": "node scripts/landing-previews.mjs"
   },
   "dependencies": {
     "@react-pdf/renderer": "^4.9.2",
@@ -29,6 +31,7 @@
     "@types/react": "^19.3.3",
     "@types/react-dom": "^19.3.0",
     "@vitejs/plugin-react": "^6.3.1",
+    "axe-core": "^4.14.1",
     "fake-indexeddb": "^6.2.9",
     "happy-dom": "^21.0.4",
     "tailwindcss": "^4.3.5",

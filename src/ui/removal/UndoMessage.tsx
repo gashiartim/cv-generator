@@ -1,6 +1,7 @@
 import { useEffect, useRef, type FocusEvent, type KeyboardEvent } from 'react'
 import type { UndoHold, UndoNotice } from '~/ui/removal/undo-controller'
 import { UNDO_KEYSHORTCUTS } from '~/ui/removal/undo-shortcut'
+import { useKeepFocusClear } from '~/ui/removal/use-keep-focus-clear'
 
 export type UndoMessageProps = {
   notice: UndoNotice
@@ -21,12 +22,14 @@ const messageButtonClass = [
  * The message after a delete: "<noun> deleted" with Undo and Dismiss. A fixed
  * region at the bottom of the window (out of the page flow, so the layout does
  * not move), a landmark named "Undo". The time stops while the pointer is over
- * it or the focus is in it. Escape closes it. When the user closes it from
+ * it or the focus is in it. It never covers the focused element
+ * (`useKeepFocusClear`). Escape closes it. When the user closes it from
  * inside, the focus goes back to where it was before.
  */
 export function UndoMessage({ notice, onUndo, onDismiss, onHold, onRelease }: UndoMessageProps) {
   const regionRef = useRef<HTMLElement>(null)
   const returnTo = useRef<HTMLElement | null>(null)
+  useKeepFocusClear(regionRef)
 
   // React fires no blur when an element unmounts: end the holds here.
   useEffect(

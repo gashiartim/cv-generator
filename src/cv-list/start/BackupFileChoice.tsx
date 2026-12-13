@@ -1,6 +1,6 @@
 import { FileUp } from 'lucide-react'
 import { useRef, useState } from 'react'
-import { useSessionServices, useStorageServices } from '~/app/app-services'
+import { useAnalytics, useSessionServices, useStorageServices } from '~/app/app-services'
 import { BackupFileInput, chooseImportedCV, importFailureMessage, readBackupFromFile, type ChosenFile } from '~/backup'
 import { ChoiceButton } from '~/cv-list/start/ChoiceButton'
 import type { StartChoiceProps } from '~/cv-list/start/start-choice'
@@ -13,6 +13,7 @@ import type { StartChoiceProps } from '~/cv-list/start/start-choice'
 export function BackupFileChoice({ create, disabled }: StartChoiceProps) {
   const { repository } = useStorageServices()
   const { clock, newId, locale } = useSessionServices()
+  const analytics = useAnalytics()
   const input = useRef<HTMLInputElement>(null)
   const [problem, setProblem] = useState<string | null>(null)
 
@@ -22,6 +23,7 @@ export function BackupFileChoice({ create, disabled }: StartChoiceProps) {
     const context = { now: clock.now(), newId, locale }
     const read = await readBackupFromFile(file, context)
     if (!read.ok) return setProblem(importFailureMessage(file.name, read.reason))
+    analytics.event('backup-imported')
     await create(await chooseImportedCV(repository, read.cv, context))
   }
 

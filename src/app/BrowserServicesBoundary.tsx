@@ -32,7 +32,7 @@ export function BrowserServicesBoundary({ children, quiet = false }: { children:
       </StatusMessage>
     )
   }
-  if (!services) return <StatusMessage tone="loading" title="Opening your CV…" />
+  if (!services) return <StatusMessage tone="loading" title="Opening your CVs…" />
   return (
     <AppServicesProvider services={services}>
       <AppFeedback>{children}</AppFeedback>

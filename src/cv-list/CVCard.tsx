@@ -58,7 +58,7 @@ export function CVCard({ cv, thumbnail, changed, CVLink, onRename, onDuplicate, 
             <h2 id={nameId} data-cv-name={cv.id} className="font-semibold text-slate-900 dark:text-white">
               <CVLink
                 cvId={cv.id}
-                className={`block truncate rounded-sm hover:underline hover:underline-offset-2 ${focusRing}`}
+                className={`block rounded-sm [overflow-wrap:anywhere] hover:underline hover:underline-offset-2 ${focusRing}`}
               >
                 {cv.name}
               </CVLink>
