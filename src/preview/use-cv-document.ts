@@ -1,3 +1,4 @@
+import { useEffect } from 'react'
 import type { CV } from '~/cv'
 import type { PdfPages, PdfReader } from '~/preview/pdf-pages'
 import { useDebouncedValue } from '~/preview/use-debounced-value'
@@ -25,9 +26,14 @@ export function useCVDocument(cv: CV, renderer: CVRenderer, reader: PdfReader, d
   const debouncedCV = useDebouncedValue(cv, delayMs)
   const rendered = useRenderedPdf(debouncedCV, renderer)
   const { pages, error: openError } = usePdfPages(rendered.bytes, reader)
+  const error = rendered.error ?? openError
+  // The Preview shows a plain message; the detail is for developers.
+  useEffect(() => {
+    if (error) console.error(error)
+  }, [error])
   return {
     pages,
     updating: cv !== debouncedCV || rendered.rendering,
-    error: rendered.error ?? openError,
+    error,
   }
 }

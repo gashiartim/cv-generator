@@ -20,13 +20,15 @@ function Message() {
 }
 
 describe('the focus stays clear of the fixed message (WCAG 2.4.11)', () => {
-  it('keeps a bottom scroll padding of the message height while the message shows', () => {
+  it('keeps a bottom scroll padding and page padding of the message height while the message shows', () => {
     vi.spyOn(window, 'innerHeight', 'get').mockReturnValue(700)
     vi.spyOn(HTMLElement.prototype, 'getBoundingClientRect').mockReturnValue(rect(630, 682))
     const { unmount } = render(<Message />)
     expect(document.documentElement.style.scrollPaddingBottom).toBe('78px')
+    expect(document.documentElement.style.paddingBottom).toBe('78px')
     unmount()
     expect(document.documentElement.style.scrollPaddingBottom).toBe('')
+    expect(document.documentElement.style.paddingBottom).toBe('')
   })
 
   it('scrolls up a focused element that is under the message, and not one that is clear of it', () => {

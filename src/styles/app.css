@@ -85,6 +85,10 @@
   body {
     @apply text-gray-900 bg-gray-50 dark:bg-gray-950 dark:text-gray-200;
   }
+  /* A page heading takes the focus by script only (after a navigation, or a closed message): no focus box. */
+  h1[tabindex='-1']:focus {
+    outline: none;
+  }
 }
 
 @layer utilities {

@@ -1,4 +1,5 @@
 import { Plus } from 'lucide-react'
+import { useId } from 'react'
 import type { Link } from '~/cv'
 import type { ContactActions } from '~/editor/actions/contact-actions'
 import { TextField } from '~/editor/fields/TextField'
@@ -14,6 +15,7 @@ type LinksEditorProps = {
 
 /** The links of the contact details: a URL and an optional label each. */
 export function LinksEditor({ links, actions }: LinksEditorProps) {
+  const labelId = useId()
   const list = useReorderableList({
     items: links,
     noun: 'Link',
@@ -24,11 +26,13 @@ export function LinksEditor({ links, actions }: LinksEditorProps) {
 
   return (
     <div className="flex flex-col gap-2">
-      <p className={labelClass}>Links</p>
+      <p id={labelId} className={labelClass}>
+        Links
+      </p>
       {links.length === 0 ? (
         <p className={descriptionClass}>No links yet. Add LinkedIn, GitHub, a portfolio or any other site.</p>
       ) : (
-        <ul className="flex flex-col gap-3">
+        <ul aria-labelledby={labelId} className="flex flex-col gap-3">
           {links.map((link, index) => {
             const itemLabel = `link ${index + 1}`
             const shownAs = linkText(link)

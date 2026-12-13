@@ -2,23 +2,15 @@
 import { act, cleanup, fireEvent, render, screen, within } from '@testing-library/react'
 import { useState } from 'react'
 import { afterEach, describe, expect, it, vi } from 'vitest'
-import type { Timers } from '~/session-ports'
 import { AnnouncerProvider } from '~/ui/announcer'
 import type { Removal } from '~/ui/removal/removal'
 import { useReportRemoval } from '~/ui/removal/removal-reporter'
 import { UndoRemovals } from '~/ui/removal/UndoRemovals'
-import { UNDO_MESSAGE_MS } from '~/ui/removal/undo-controller'
 
 afterEach(() => {
   cleanup()
   vi.useRealTimers()
 })
-
-/** The global timers, so `vi.useFakeTimers()` controls them. */
-const timers: Timers = {
-  setTimeout: (callback, delayMs) => setTimeout(callback, delayMs),
-  clearTimeout: (handle) => clearTimeout(handle as ReturnType<typeof setTimeout>),
-}
 
 /** A list of words with delete buttons; a delete reports a removal whose restore puts the word back. */
 function Words({ restoreResult }: { restoreResult?: () => boolean | Promise<boolean> }) {
@@ -59,7 +51,7 @@ function Words({ restoreResult }: { restoreResult?: () => boolean | Promise<bool
 function setup(props: Parameters<typeof Words>[0] = {}, subscribeToLeave?: (listener: () => void) => () => void) {
   render(
     <AnnouncerProvider>
-      <UndoRemovals timers={timers} subscribeToLeave={subscribeToLeave}>
+      <UndoRemovals subscribeToLeave={subscribeToLeave}>
         <Words {...props} />
       </UndoRemovals>
     </AnnouncerProvider>,
@@ -141,23 +133,22 @@ describe('UndoRemovals', () => {
     expect(announcement()).toBe('Word could not be restored')
   })
 
-  it('closes after the time; the time stops while the pointer is over it or the focus is in it', async () => {
+  it('has no time limit: the message and the undo stay (WCAG 2.2.1)', async () => {
     vi.useFakeTimers()
     setup()
     await remove('alpha')
-    fireEvent.mouseEnter(region()!)
-    act(() => vi.advanceTimersByTime(UNDO_MESSAGE_MS * 3))
+    act(() => vi.advanceTimersByTime(60 * 60 * 1000))
     expect(region()).not.toBeNull()
-    fireEvent.mouseLeave(region()!)
-    const undo = screen.getByRole('button', { name: 'Undo' })
-    fireEvent.focus(undo)
-    act(() => vi.advanceTimersByTime(UNDO_MESSAGE_MS * 3))
-    expect(region()).not.toBeNull()
-    fireEvent.blur(undo)
-    act(() => vi.advanceTimersByTime(UNDO_MESSAGE_MS - 1))
-    expect(region()).not.toBeNull()
-    act(() => vi.advanceTimersByTime(1))
-    expect(region()).toBeNull()
+    await act(async () => fireEvent.keyDown(screen.getByRole('button', { name: 'Elsewhere' }), { key: 'z', ctrlKey: true }))
+    expect(words()).toEqual(['alpha', 'beta'])
+  })
+
+  it('Ctrl+Z also undoes when the focus is on no element (the body)', async () => {
+    setup()
+    await remove('alpha')
+    ;(document.activeElement as HTMLElement | null)?.blur()
+    await act(async () => fireEvent.keyDown(document.body, { key: 'z', ctrlKey: true }))
+    expect(words()).toEqual(['alpha', 'beta'])
   })
 
   it('Escape in the message and the Dismiss button close it with no restore', async () => {

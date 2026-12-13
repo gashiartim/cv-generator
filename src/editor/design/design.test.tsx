@@ -112,11 +112,18 @@ describe('the style options', () => {
     expect(screen.queryByText(/hard to read/)).toBeNull()
     fireEvent.input(screen.getByLabelText(/Custom colour/), { target: { value: '#ffcc00' } })
     expect(current().styleOptions.accentColor).toBe('#ffcc00')
-    expect(screen.getByText(/hard to read on the white page: the contrast is 1\.\d:1/)).toBeTruthy()
-    fireEvent.click(screen.getByRole('button', { name: /Use a darker shade/ }))
+    const warning = screen.getByText(/hard to read on the white page: the contrast is 1\.\d:1/)
+    // Announced one time, not a live region that speaks on each colour change.
+    expect(warning.closest('[aria-live]')).toBeNull()
+    expect(screen.getByText(/A darker shade is available/)).toBeTruthy()
+    const fix = screen.getByRole('button', { name: /Use a darker shade/ })
+    fix.focus()
+    fireEvent.click(fix)
     expect(current().styleOptions.accentColor).not.toBe('#ffcc00')
     expect(screen.queryByText(/hard to read/)).toBeNull()
     expect(screen.getByText(`Accent colour changed to ${current().styleOptions.accentColor}`)).toBeTruthy()
+    // The button went away: the focus is on the custom colour, not lost.
+    expect(document.activeElement).toBe(screen.getByLabelText(/Custom colour/))
   })
 
   it('sets the font pair; the template default names the pair of the template', async () => {

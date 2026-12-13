@@ -19,6 +19,8 @@ export type ReadPdf = {
   /** The URL of each link annotation, in page order. */
   links: string[]
   title: string | undefined
+  /** The document language (`/Lang` of the catalog). */
+  language: string | undefined
 }
 
 /** Reads a PDF with pdf.js, a real PDF text reader. For tests in Node. */
@@ -44,8 +46,8 @@ export async function readPdf(bytes: PdfBytes): Promise<ReadPdf> {
       }
     }
     const metadata = await document.getMetadata()
-    const info = metadata.info as { Title?: string } | undefined
-    return { pageCount: document.numPages, pieces, pages, links, title: info?.Title }
+    const info = metadata.info as { Title?: string; Language?: string | null } | undefined
+    return { pageCount: document.numPages, pieces, pages, links, title: info?.Title, language: info?.Language ?? undefined }
   } finally {
     await task.destroy()
   }

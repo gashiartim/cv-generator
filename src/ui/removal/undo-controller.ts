@@ -7,14 +7,18 @@ import type { Removal } from '~/ui/removal/removal'
  * Rules:
  * - Latest only: a new delete replaces the message of the one before (no
  *   undo history, spec #1). Each removal can be restored one time only.
- * - The message closes after `durationMs` (at least 10 seconds). The time
- *   stops while the message is held (pointer over it or focus in it) and
- *   starts again from the full duration when the last hold ends (WCAG 2.2.1).
+ * - Time: with `durationMs: null` the message has no time limit; it stays
+ *   until `dismiss`, the next `show` or the host closes it (WCAG 2.2.1: a
+ *   user action, not a time limit, ends it). With a number, the message
+ *   closes after that time; the time stops while the message is held
+ *   (pointer over it or focus in it) and starts again from the full
+ *   duration when the last hold ends.
  * - When the restore fails (`false` or a rejection), the message changes to
  *   "could not be restored", with the same time rules.
  */
 
-export const UNDO_MESSAGE_MS = 10_000
+/** No time limit, or a time limit with the timers that measure it. */
+export type UndoTiming = { durationMs: null } | { durationMs: number; timers: Timers }
 
 export type UndoNotice =
   /** After a delete: "<noun> deleted" with an Undo action. `restoring` while the restore runs. */
@@ -45,13 +49,7 @@ export type UndoController = {
   stop(): void
 }
 
-export function createUndoController({
-  timers,
-  durationMs = UNDO_MESSAGE_MS,
-}: {
-  timers: Timers
-  durationMs?: number
-}): UndoController {
+export function createUndoController(timing: UndoTiming): UndoController {
   let notice: UndoNotice | null = null
   let removal: Removal | null = null
   let lastKey = 0
@@ -65,18 +63,19 @@ export function createUndoController({
   }
 
   function stopTimer() {
-    if (timer !== null) timers.clearTimeout(timer)
+    if (timer !== null && timing.durationMs !== null) timing.timers.clearTimeout(timer)
     timer = null
   }
 
-  /** Starts the full time again, when a message shows, is not held, and no restore runs. */
+  /** Starts the full time again, when there is a time limit, a message shows, is not held, and no restore runs. */
   function restartTimer() {
     stopTimer()
+    if (timing.durationMs === null) return
     if (!notice || holds.size > 0 || (notice.kind === 'deleted' && notice.restoring)) return
-    timer = timers.setTimeout(() => {
+    timer = timing.timers.setTimeout(() => {
       timer = null
       close()
-    }, durationMs)
+    }, timing.durationMs)
   }
 
   function close() {

@@ -8,6 +8,8 @@ type PdfPageCanvasProps = {
   pageCount: number
   /** CSS pixels. */
   width: number
+  /** The id of the text that says what the page pictures show (their text alternative). */
+  descriptionId?: string
 }
 
 /**
@@ -15,7 +17,7 @@ type PdfPageCanvasProps = {
  * is ready, so the previous page stays visible during an update. A drawing that
  * is no longer needed (new PDF, new width, unmount) is cancelled.
  */
-export function PdfPageCanvas({ pages, pageNumber, pageCount, width }: PdfPageCanvasProps) {
+export function PdfPageCanvas({ pages, pageNumber, pageCount, width, descriptionId }: PdfPageCanvasProps) {
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const [error, setError] = useState<string | null>(null)
 
@@ -35,7 +37,9 @@ export function PdfPageCanvas({ pages, pageNumber, pageCount, width }: PdfPageCa
       (reason: unknown) => {
         // A cancelled drawing is expected: a newer one replaces it.
         if (controller.signal.aborted) return
-        setError(reason instanceof Error ? reason.message : String(reason))
+        // The detail is for developers; the user gets a plain message.
+        console.error(reason)
+        setError('Try again after the next change, or reload the page.')
       },
     )
     return () => controller.abort()
@@ -47,11 +51,12 @@ export function PdfPageCanvas({ pages, pageNumber, pageCount, width }: PdfPageCa
         ref={canvasRef}
         role="img"
         aria-label={`Page ${pageNumber} of ${pageCount}`}
+        aria-describedby={descriptionId}
         className="block h-auto w-full bg-white shadow-md ring-1 ring-slate-200 dark:ring-slate-700"
       />
       {error ? (
         <p role="alert" className="mt-1 text-sm text-red-600 dark:text-red-400">
-          Page {pageNumber} could not be drawn: {error}
+          Page {pageNumber} could not be drawn. {error}
         </p>
       ) : null}
     </div>

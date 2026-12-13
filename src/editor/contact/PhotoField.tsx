@@ -7,6 +7,7 @@ import { usePhotoUpload } from '~/editor/contact/photo/use-photo-upload'
 import { useCVSelector } from '~/editor/state/editor-store-context'
 import { useAnnounce } from '~/ui/announcer'
 import { useReportRemoval } from '~/ui/removal/removal-reporter'
+import { BusyButton } from '~/ui/BusyButton'
 import { descriptionClass, focusRing, labelClass, secondaryButtonClass } from '~/ui/styles'
 
 const dangerButtonClass = [
@@ -67,22 +68,21 @@ export function PhotoField() {
           )}
         </div>
         <div className="flex flex-wrap gap-2">
-          <button
+          <BusyButton
             ref={chooseButton}
-            type="button"
-            className={`${secondaryButtonClass} disabled:cursor-wait disabled:opacity-70`}
+            busy={upload.busy}
+            className={secondaryButtonClass}
             onClick={() => fileInput.current?.click()}
-            disabled={upload.busy}
             aria-describedby={upload.problem ? problemId : undefined}
           >
             <ImagePlus aria-hidden className="size-4" />
             {photo ? 'Replace photo' : 'Add photo'}
-          </button>
+          </BusyButton>
           {photo ? (
-            <button type="button" className={dangerButtonClass} onClick={onRemove} disabled={upload.busy}>
+            <BusyButton busy={upload.busy} className={dangerButtonClass} onClick={onRemove}>
               <Trash2 aria-hidden className="size-4" />
               Remove photo
-            </button>
+            </BusyButton>
           ) : null}
         </div>
         <input

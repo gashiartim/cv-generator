@@ -5,8 +5,12 @@ import { iconButtonClass, inputClass } from '~/ui/styles'
 type SectionTitleFormProps = {
   title: string
   defaultTitle: string
-  /** The draft title; an empty draft means the default title. */
-  onSave: (title: string) => void
+  /**
+   * The draft title; an empty draft means the default title. `focusMoved`:
+   * the user left the form (Tab, a click elsewhere), so the focus is already
+   * where the user wants it and must stay there.
+   */
+  onSave: (title: string, how: { focusMoved: boolean }) => void
   onCancel: () => void
 }
 
@@ -35,7 +39,7 @@ export function SectionTitleForm({ title, defaultTitle, onSave, onCancel }: Sect
 
   function submit(event: FormEvent) {
     event.preventDefault()
-    finish(() => onSave(draft))
+    finish(() => onSave(draft, { focusMoved: false }))
   }
 
   function handleKeyDown(event: KeyboardEvent) {
@@ -47,7 +51,7 @@ export function SectionTitleForm({ title, defaultTitle, onSave, onCancel }: Sect
 
   // Leaving the form (not moving to one of its buttons) saves, as in other inline editors.
   function handleBlur(event: FocusEvent<HTMLFormElement>) {
-    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) finish(() => onSave(draft))
+    if (!event.currentTarget.contains(event.relatedTarget as Node | null)) finish(() => onSave(draft, { focusMoved: true }))
   }
 
   return (
@@ -78,7 +82,7 @@ export function SectionTitleForm({ title, defaultTitle, onSave, onCancel }: Sect
         type="button"
         className={iconButtonClass}
         disabled={title === defaultTitle}
-        onClick={() => finish(() => onSave(''))}
+        onClick={() => finish(() => onSave('', { focusMoved: false }))}
         aria-label={`Reset to the default title, ${defaultTitle}`}
         title={`Reset to "${defaultTitle}"`}
       >

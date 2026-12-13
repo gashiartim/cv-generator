@@ -83,6 +83,17 @@ describe('rename a section', () => {
     expect(announcement()).toBe('Section renamed to Work history')
   })
 
+  it('leaving the field saves and does not pull the focus back to the rename button', async () => {
+    await setup()
+    const input = startRename('Experience')
+    fireEvent.change(input, { target: { value: 'Jobs' } })
+    const elsewhere = screen.getByRole('button', { name: 'Rename section Skills' })
+    act(() => elsewhere.focus())
+    expect(sectionTitles()).toContain('Jobs')
+    expect(screen.queryByRole('textbox', { name: 'Section title' })).toBeNull()
+    expect(document.activeElement).toBe(elsewhere)
+  })
+
   it('cancels with Escape', async () => {
     await setup()
     const input = startRename('Experience')

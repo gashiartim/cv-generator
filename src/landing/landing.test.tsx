@@ -32,7 +32,10 @@ describe('the landing page', () => {
     const privacy = screen.getByRole('region', { name: 'Your CV stays in this browser.' })
     expect(within(privacy).getByText(/Your CVs are saved in the storage of this browser/)).toBeTruthy()
     expect(within(privacy).getByText(/The PDF is made in your browser/)).toBeTruthy()
-    expect(within(privacy).getByText(/counts only pages opened and named actions/).textContent).toMatch(
+    const analytics = within(privacy).getByText(/counts pages opened and named actions/).textContent
+    expect(analytics).toMatch(/keeps the browser, operating system and device type, and the country, region and city/)
+    expect(analytics).toMatch(/It does not keep the IP address\./)
+    expect(analytics).toMatch(
       /No cookies and never any CV content\. When your browser sends Do Not Track or Global Privacy Control, nothing is counted\./,
     )
   })

@@ -9,7 +9,8 @@ import { iconButtonClass } from '~/ui/styles'
 
 /**
  * Renames the section in place: the button opens a title field over the
- * section header. Enter saves, Escape cancels; the focus comes back to the button.
+ * section header. Enter saves, Escape cancels; the focus comes back to the
+ * button. Leaving the field saves and leaves the focus where the user put it.
  */
 export function RenameControl({ section }: SectionPanelActionProps) {
   const [editing, setEditing] = useState(false)
@@ -23,11 +24,12 @@ export function RenameControl({ section }: SectionPanelActionProps) {
     buttonRef.current?.focus()
   }
 
-  function save(title: string) {
+  function save(title: string, { focusMoved }: { focusMoved: boolean }) {
     rename(title)
     const saved = titleOrDefault(section.type, title)
     if (saved !== section.title) announce(`Section renamed to ${saved}`)
-    close()
+    if (focusMoved) setEditing(false)
+    else close()
   }
 
   return (

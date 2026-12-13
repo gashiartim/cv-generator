@@ -169,15 +169,35 @@ describe('DownloadPdfButton', () => {
     expect(save).toHaveBeenCalledWith(bytesOf(7), 'Jane-Doe-CV.pdf')
   })
 
-  it('shows an alert when the render fails, and enables the button again', async () => {
+  it('shows a plain alert when the render fails (the detail goes to the console), and works again', async () => {
     const save = vi.fn()
+    const log = vi.spyOn(console, 'error').mockImplementation(() => undefined)
     const renderer: CVRenderer = { render: async () => Promise.reject(new Error('no fonts')) }
     render(<DownloadPdfButton cv={cvNamed('Jane Doe')} renderer={renderer} save={save} />)
 
     await act(async () => fireEvent.click(screen.getByRole('button')))
 
-    expect(screen.getByRole('alert').textContent).toContain('no fonts')
-    expect((screen.getByRole('button') as HTMLButtonElement).disabled).toBe(false)
+    expect(screen.getByRole('alert').textContent).toBe('The PDF could not be made: Try again. If it fails again, reload the page.')
+    expect(log).toHaveBeenCalledWith(new Error('no fonts'))
+    expect(screen.getByRole('button').getAttribute('aria-disabled')).toBeNull()
     expect(save).not.toHaveBeenCalled()
+    log.mockRestore()
+  })
+
+  it('keeps the focus on the button while the PDF is made (aria-disabled, not disabled)', async () => {
+    let finish: (bytes: PdfBytes) => void = () => undefined
+    const renderer: CVRenderer = { render: () => new Promise((resolve) => (finish = resolve)) }
+    const save = vi.fn()
+    render(<DownloadPdfButton cv={cvNamed('Jane Doe')} renderer={renderer} save={save} />)
+    const button = screen.getByRole('button')
+    button.focus()
+    await act(async () => fireEvent.click(button))
+    expect(button.textContent).toBe('Preparing PDF…')
+    expect(button.getAttribute('aria-disabled')).toBe('true')
+    expect((button as HTMLButtonElement).disabled).toBe(false)
+    expect(document.activeElement).toBe(button)
+    await act(async () => fireEvent.click(button))
+    await act(async () => finish(bytesOf(1)))
+    expect(save).toHaveBeenCalledTimes(1)
   })
 })

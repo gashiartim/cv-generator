@@ -1,6 +1,7 @@
 import { useState } from 'react'
 import type { CV } from '~/cv'
 import { cvFileName, type CVRenderer, type PdfBytes } from '~/render'
+import { BusyButton } from '~/ui/BusyButton'
 
 /** Gives the PDF to the user, for example as a browser download (`downloadPdf`). */
 export type SavePdf = (bytes: PdfBytes, fileName: string) => void
@@ -26,7 +27,9 @@ export function DownloadPdfButton({ cv, renderer, save, className }: DownloadPdf
     try {
       save(await renderer.render(cv), cvFileName(cv))
     } catch (reason) {
-      setError(reason instanceof Error ? reason.message : String(reason))
+      // The detail is for developers; the user gets a plain message.
+      console.error(reason)
+      setError('Try again. If it fails again, reload the page.')
     } finally {
       setBusy(false)
     }
@@ -34,9 +37,9 @@ export function DownloadPdfButton({ cv, renderer, save, className }: DownloadPdf
 
   return (
     <div className="flex flex-col gap-2">
-      <button type="button" onClick={download} disabled={busy} className={className}>
+      <BusyButton busy={busy} onClick={() => void download()} className={className}>
         {busy ? 'Preparing PDF…' : 'Download PDF'}
-      </button>
+      </BusyButton>
       {error ? (
         <p role="alert" className="text-sm text-red-600 dark:text-red-400">
           The PDF could not be made: {error}

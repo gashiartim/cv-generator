@@ -23,6 +23,7 @@ export function ContactDetailsPanel() {
               label="Professional title"
               value={contact.professionalTitle}
               onChange={(professionalTitle) => actions.update({ professionalTitle })}
+              autoComplete="organization-title"
               placeholder="For example: Frontend Engineer"
             />
             <TextField
