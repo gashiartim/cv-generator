@@ -38,7 +38,7 @@ export function SectionPanel({ section, index, count, itemProps, focusRef, contr
       ref={(panel) =>
         focusRef(panel && { focus: () => panel.querySelector<HTMLElement>('button[aria-expanded]')?.focus() })
       }
-      className={`relative scroll-mt-4 border-t border-rule pt-3 ${reorderItemClass}`}
+      className={`relative scroll-mt-16 border-t border-rule pt-3 ${reorderItemClass}`}
     >
       <CollapsiblePanel
         title={section.title}

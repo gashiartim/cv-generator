@@ -90,7 +90,7 @@ describe('the editor', () => {
 
   it('collapses and opens a section form', async () => {
     await setup()
-    const toggle = screen.getByRole('button', { name: 'Summary' })
+    const toggle = screen.getByRole('button', { name: 'Summary', expanded: true })
     expect(toggle.getAttribute('aria-expanded')).toBe('true')
     fireEvent.click(toggle)
     expect(toggle.getAttribute('aria-expanded')).toBe('false')

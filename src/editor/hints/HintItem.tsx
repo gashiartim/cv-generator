@@ -1,7 +1,7 @@
 import { ArrowRight } from 'lucide-react'
 import { useId } from 'react'
 import { targetAnchors } from '~/editor/hints/hint-anchors'
-import { focusFirstAnchor } from '~/editor/hints/reveal-and-focus'
+import { focusFirstAnchor } from '~/editor/shell/reveal-and-focus'
 import type { Hint } from '~/hints'
 import { focusRing } from '~/ui/styles'
 
