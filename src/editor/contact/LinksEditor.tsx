@@ -42,11 +42,11 @@ export function LinksEditor({ links, actions }: LinksEditorProps) {
               <li
                 key={link.id}
                 {...list.itemProps(link.id, index)}
-                className={`flex flex-col gap-2 rounded-xl border border-slate-200 p-2 dark:border-slate-700 ${reorderItemClass}`}
+                className={`flex flex-col gap-2 rounded-xl bg-tint/70 p-2 ${reorderItemClass}`}
               >
                 <div className="flex items-center gap-1">
                   <DragHandle {...list.handleProps(link.id)} />
-                  <span className="flex-1 truncate text-sm font-medium text-slate-700 dark:text-slate-200">
+                  <span className="flex-1 truncate text-sm font-medium text-ink">
                     Link {index + 1}
                   </span>
                   <MoveButtons itemLabel={itemLabel} {...list.moveProps(link.id, index)} />

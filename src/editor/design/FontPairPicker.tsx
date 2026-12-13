@@ -29,11 +29,11 @@ function useFontChoices(): FontChoice[] {
 
 function FontSample({ pair }: { pair: FontPair }) {
   return (
-    <span aria-hidden className="mt-1 flex flex-col text-slate-900 dark:text-white">
+    <span aria-hidden className="mt-1 flex flex-col text-ink">
       <span className="text-lg leading-tight font-bold" style={{ fontFamily: cssFontFamily(pair.heading) }}>
         Jane Doe
       </span>
-      <span className="text-sm text-slate-700 dark:text-slate-300" style={{ fontFamily: cssFontFamily(pair.body) }}>
+      <span className="text-sm text-ink-soft" style={{ fontFamily: cssFontFamily(pair.body) }}>
         Led a team of five engineers.
       </span>
     </span>
@@ -67,7 +67,7 @@ export function FontPairPicker() {
               onChange={() => updateStyleOptions({ fontPairId: choice.id })}
               className="sr-only"
             />
-            <span className="text-sm font-medium text-slate-900 dark:text-white">{choice.label}</span>
+            <span className="text-sm font-medium text-ink">{choice.label}</span>
             {choice.pair ? <FontSample pair={choice.pair} /> : null}
           </label>
         ))}

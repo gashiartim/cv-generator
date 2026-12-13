@@ -7,4 +7,5 @@ export type { StartChoice as EditorStartChoice } from '~/editor/session/start-cv
 export { OpenCV } from '~/editor/session/OpenCV'
 export { EditorSession } from '~/editor/session/EditorSession'
 export { BackLinkProvider } from '~/editor/shell/back-link'
+export { SiteLinkProvider } from '~/editor/shell/site-link'
 export { HeaderActionsProvider, type HeaderAction, type HeaderActionProps } from '~/editor/shell/header-actions'

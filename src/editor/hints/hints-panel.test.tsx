@@ -55,18 +55,24 @@ async function open(
   return { services, cv: value }
 }
 
-const panelToggle = () => screen.getByRole('button', { name: /^Hints/ })
+const hintsTab = () => screen.getByRole('tab', { name: /^Hints/ })
+const contentTab = () => screen.getByRole('tab', { name: 'Content' })
+const showHints = () => fireEvent.click(hintsTab())
 
 describe('the Hints panel', () => {
-  it('shows the hints of a blank CV and their count, also when the panel is closed', async () => {
+  it('shows the hints of a blank CV in the Hints tab, and their count in the tab also when another tab is open', async () => {
     await open((services) => createCV({ now: NOW, locale: 'en-GB', newId: services.newId }))
-    expect(panelToggle().textContent).toContain('2 hints')
-    expect(screen.getByText(/Add an email or a phone number/)).toBeTruthy()
+    expect(contentTab().getAttribute('aria-selected')).toBe('true')
+    expect(hintsTab().textContent).toContain('2 hints')
+
+    showHints()
+    expect(hintsTab().getAttribute('aria-selected')).toBe('true')
+    expect(screen.getByRole('tabpanel', { name: /^Hints/ }).textContent).toMatch(/Add an email or a phone number/)
     expect(screen.getByText(/section is empty/)).toBeTruthy()
 
-    fireEvent.click(panelToggle())
-    expect(panelToggle().getAttribute('aria-expanded')).toBe('false')
-    expect(panelToggle().textContent).toContain('2 hints')
+    fireEvent.click(contentTab())
+    expect(hintsTab().getAttribute('aria-selected')).toBe('false')
+    expect(hintsTab().textContent).toContain('2 hints')
   })
 
   it('shows a short positive message when there are no hints', async () => {
@@ -78,13 +84,16 @@ describe('the Hints panel', () => {
       }
       return next
     })
-    expect(panelToggle().textContent).toContain('No hints')
+    expect(hintsTab().textContent).toContain('No hints')
+    showHints()
     expect(screen.getByText('No hints. Your CV looks good.')).toBeTruthy()
   })
 
   it('moves the focus to the email field from the contact details hint', async () => {
     await open((services) => createCV({ now: NOW, locale: 'en-GB', newId: services.newId }))
+    showHints()
     fireEvent.click(screen.getByRole('button', { name: /^Go to Contact details/ }))
+    expect(contentTab().getAttribute('aria-selected')).toBe('true')
     expect(document.activeElement).toBe(screen.getByLabelText('Email'))
   })
 
@@ -99,7 +108,9 @@ describe('the Hints panel', () => {
     const secondRole = screen.getAllByLabelText('Role')[1]!
     expect(secondRole.closest('[hidden]')).not.toBeNull()
 
+    showHints()
     await act(async () => fireEvent.click(screen.getByRole('button', { name: /^Go to Lead, Beta/ })))
+    expect(contentTab().getAttribute('aria-selected')).toBe('true')
     expect(sectionToggle.getAttribute('aria-expanded')).toBe('true')
     expect(secondRole.closest('[hidden]')).toBeNull()
     expect(document.activeElement).toBe(secondRole)
@@ -109,7 +120,7 @@ describe('the Hints panel', () => {
     await open((services) => createCV({ now: NOW, locale: 'en-GB', newId: services.newId }))
     const region = '[aria-live], [role="status"], [role="alert"], [role="log"]'
     expect(screen.getByText(/Add an email or a phone number/).closest(region)).toBeNull()
-    expect(panelToggle().closest(region)).toBeNull()
+    expect(hintsTab().closest(region)).toBeNull()
   })
 
   it('updates while the user edits, and never blocks the download', async () => {
@@ -117,7 +128,7 @@ describe('the Hints panel', () => {
     expect(screen.getByText(/Add an email or a phone number/)).toBeTruthy()
     fireEvent.change(screen.getByLabelText('Email'), { target: { value: 'jane@example.dev' } })
     expect(screen.queryByText(/Add an email or a phone number/)).toBeNull()
-    expect(panelToggle().textContent).toContain('1 hint')
+    expect(hintsTab().textContent).toContain('1 hint')
     await act(async () => fireEvent.click(screen.getByRole('button', { name: 'Download PDF' })))
     expect(services.savePdf).toHaveBeenCalled()
   })

@@ -59,7 +59,7 @@ export function SectionTitleForm({ title, defaultTitle, onSave, onCancel }: Sect
       onSubmit={submit}
       onKeyDown={handleKeyDown}
       onBlur={handleBlur}
-      className="absolute inset-x-3 top-3 z-10 flex min-h-11 items-center gap-0.5 rounded-lg bg-white dark:bg-slate-900"
+      className="absolute inset-x-3 top-3 z-10 flex min-h-11 items-center gap-0.5 rounded-lg bg-surface"
     >
       <input
         ref={inputRef}

@@ -17,7 +17,7 @@ export function CefrDisplayField({ checked, onChange }: CefrDisplayFieldProps) {
         checked={checked}
         onChange={(event) => onChange(event.target.checked)}
         aria-describedby={`${id}-description`}
-        className={`mt-0.5 size-5 shrink-0 rounded border-slate-400 accent-blue-600 ${focusRing}`}
+        className={`mt-0.5 size-5 shrink-0 rounded border-field accent-(--accent) ${focusRing}`}
       />
       <div className="flex flex-col gap-0.5">
         <label htmlFor={id} className={labelClass}>

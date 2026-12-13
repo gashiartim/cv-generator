@@ -13,10 +13,8 @@ function formatRatio(ratio: number): string {
 
 const swatchClass = [
   'relative inline-flex size-9 cursor-pointer items-center justify-center rounded-full ring-1 ring-black/10 dark:ring-white/20',
-  'has-[:checked]:ring-2 has-[:checked]:ring-slate-900 has-[:checked]:ring-offset-2 has-[:checked]:ring-offset-white',
-  'dark:has-[:checked]:ring-white dark:has-[:checked]:ring-offset-slate-900',
-  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-blue-600',
-  'dark:has-[:focus-visible]:outline-blue-400',
+  'has-[:checked]:ring-2 has-[:checked]:ring-ink has-[:checked]:ring-offset-2 has-[:checked]:ring-offset-canvas',
+  'has-[:focus-visible]:outline-2 has-[:focus-visible]:outline-offset-4 has-[:focus-visible]:outline-accent',
   // The colour is the content of the swatch; its checked ring also stays in forced colours.
   keepColorsClass,
 ].join(' ')
@@ -90,10 +88,10 @@ export function AccentColorPicker() {
             type="color"
             value={color}
             onChange={(event) => setAccent(event.target.value)}
-            className={`h-9 w-12 cursor-pointer rounded-lg border border-slate-500 bg-white p-1 dark:bg-slate-900 ${focusRing}`}
+            className={`h-9 w-12 cursor-pointer rounded-lg border border-field bg-surface p-1 ${focusRing}`}
           />
-          <label htmlFor={customId} className="text-sm text-slate-700 dark:text-slate-200">
-            Custom colour <span className="font-mono text-xs text-slate-600 dark:text-slate-400">{color}</span>
+          <label htmlFor={customId} className="text-sm text-ink">
+            Custom colour <span className="font-mono text-xs text-ink-soft">{color}</span>
           </label>
         </span>
       </div>

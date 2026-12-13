@@ -39,10 +39,10 @@ export function AddSectionPanel() {
   return (
     <section
       aria-labelledby={headingId}
-      className="flex flex-col gap-3 rounded-2xl border border-dashed border-slate-300 p-4 dark:border-slate-700"
+      className="flex flex-col gap-3 rounded-2xl border-2 border-dashed border-field p-4"
     >
       <div className="flex flex-col gap-1">
-        <h2 id={headingId} className="text-base font-semibold text-slate-900 dark:text-white">
+        <h2 id={headingId} className="text-base font-semibold text-ink">
           Add a section
         </h2>
         <p className={descriptionClass}>The new section goes at the end. You can move it after.</p>

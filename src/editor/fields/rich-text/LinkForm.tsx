@@ -34,7 +34,7 @@ export function LinkForm({ initialUrl, canRemove, onApply, onRemove, onCancel }:
 
   return (
     <div
-      className="mt-2 flex flex-col gap-2 rounded-lg border border-slate-300 bg-slate-50 p-3 dark:border-slate-600 dark:bg-slate-900"
+      className="mt-2 flex flex-col gap-2 rounded-lg border border-rule bg-tint p-3"
       onKeyDown={(event) => {
         if (event.key === 'Escape') {
           event.preventDefault()

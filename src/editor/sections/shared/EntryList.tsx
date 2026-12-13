@@ -69,7 +69,7 @@ export function EntryList<Entry extends { id: string }>({
                 key={entry.id}
                 id={entryAnchor(entry.id)}
                 {...list.itemProps(entry.id, index)}
-                className={`rounded-xl border border-slate-200 bg-slate-50/60 p-2 dark:border-slate-700 dark:bg-slate-900/40 ${reorderItemClass}`}
+                className={`rounded-xl bg-tint/70 p-2 ${reorderItemClass}`}
               >
                 <EntryCard
                   focusRef={list.focusRef(entry.id)}

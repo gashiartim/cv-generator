@@ -14,8 +14,8 @@ export function HintItem({ hint }: { hint: Hint }) {
   const anchors = targetAnchors(hint.target)
   const label = hint.target.scope === 'document' ? null : hint.target.label
   return (
-    <li className="flex flex-col items-start gap-1.5 rounded-xl border border-slate-200 bg-slate-50/60 p-3 dark:border-slate-700 dark:bg-slate-900/40">
-      <p id={messageId} className="text-sm text-slate-800 dark:text-slate-200">
+    <li className="flex flex-col items-start gap-1.5 rounded-xl bg-tint/70 p-3">
+      <p id={messageId} className="text-sm text-ink">
         {hint.message}
       </p>
       {label && anchors.length > 0 ? (
@@ -23,7 +23,7 @@ export function HintItem({ hint }: { hint: Hint }) {
           type="button"
           aria-describedby={messageId}
           onClick={(event) => focusFirstAnchor(event.currentTarget.ownerDocument, anchors)}
-          className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg px-2 text-sm font-medium text-blue-700 hover:bg-blue-50 dark:text-blue-300 dark:hover:bg-slate-800 ${focusRing}`}
+          className={`inline-flex min-h-9 max-w-full items-center gap-1.5 rounded-lg px-2 text-sm font-bold text-accent hover:bg-surface ${focusRing}`}
         >
           <span className="[overflow-wrap:anywhere]">Go to {label}</span>
           <ArrowRight aria-hidden className="size-4 shrink-0" />

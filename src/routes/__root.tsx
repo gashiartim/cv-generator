@@ -4,6 +4,7 @@ import {
   Outlet,
   Scripts,
   createRootRoute,
+  useMatches,
 } from '@tanstack/react-router'
 import { TanStackRouterDevtools } from '@tanstack/react-router-devtools'
 import * as React from 'react'
@@ -107,7 +108,20 @@ function RootComponent() {
   )
 }
 
+declare module '@tanstack/react-router' {
+  interface StaticDataRouteOption {
+    /** False on a route with its own bar (the Editor): the site header does not show. */
+    siteHeader?: boolean
+  }
+}
+
+/** True unless a matched route turns the site header off (`staticData.siteHeader: false`). */
+function useShowsSiteHeader(): boolean {
+  return useMatches({ select: (matches) => !matches.some((match) => match.staticData?.siteHeader === false) })
+}
+
 function RootDocument({ children }: { children: React.ReactNode }) {
+  const showsSiteHeader = useShowsSiteHeader()
   return (
     <html lang="en">
       <head>
@@ -115,7 +129,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body className="antialiased">
         <AnalyticsProvider analytics={browserAnalytics}>
-          <SiteHeader />
+          {showsSiteHeader ? <SiteHeader /> : null}
           <RouteFocus>{children}</RouteFocus>
         </AnalyticsProvider>
         <TanStackRouterDevtools position="bottom-right" />

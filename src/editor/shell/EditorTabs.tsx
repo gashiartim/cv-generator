@@ -31,7 +31,7 @@ export function EditorTabs({ view, onChange }: EditorTabsProps) {
   }
 
   return (
-    <div role="tablist" aria-label="Editor view" onKeyDown={onKeyDown} className="grid grid-cols-2 gap-1 rounded-xl bg-slate-200/70 p-1 dark:bg-slate-800">
+    <div role="tablist" aria-label="Editor view" onKeyDown={onKeyDown} className="grid grid-cols-2 gap-1 rounded-full border border-rule bg-tint p-1">
       {VIEWS.map((item) => {
         const selected = item.id === view
         return (
@@ -48,10 +48,10 @@ export function EditorTabs({ view, onChange }: EditorTabsProps) {
             tabIndex={selected ? 0 : -1}
             onClick={() => onChange(item.id)}
             className={[
-              'min-h-10 rounded-lg text-sm font-semibold',
+              'min-h-10 rounded-full text-sm font-bold',
               selected
-                ? `bg-white text-slate-900 shadow-sm ring-1 ring-slate-500 dark:bg-slate-950 dark:text-white dark:ring-slate-400 ${forcedColorsSelectedTextClass}`
-                : 'text-slate-700 hover:bg-white/60 dark:text-slate-300 dark:hover:bg-slate-700',
+                ? `bg-ink text-canvas ${forcedColorsSelectedTextClass}`
+                : 'text-ink-soft hover:bg-surface',
               focusRing,
             ].join(' ')}
           >
