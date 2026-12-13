@@ -9,7 +9,7 @@
 ## Checks run
 
 - [ ] `pnpm test`
-- [ ] `pnpm build` (needs `VITE_SITE_URL`)
+- [ ] `VITE_SITE_URL=http://localhost:3000 pnpm build` (`pnpm build` stops without `VITE_SITE_URL`)
 - [ ] `pnpm exec tsc --noEmit`
 - [ ] `pnpm landing:previews` run again and the images committed (only for a template change)
 

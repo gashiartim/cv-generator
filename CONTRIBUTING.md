@@ -16,7 +16,7 @@ pnpm install
 pnpm dev          # http://localhost:3000
 ```
 
-`pnpm dev` and `pnpm test` need no environment settings. `pnpm build` needs `VITE_SITE_URL` (see the [README](README.md#build-settings)); use any address for a local check, for example `VITE_SITE_URL=http://localhost:3000 pnpm build`.
+`pnpm dev` and `pnpm test` need no environment settings. `pnpm build` stops without `VITE_SITE_URL` (see the [README](README.md#build-settings)), so the check below gives it a local value.
 
 ## The checks
 
@@ -24,7 +24,7 @@ Run these before you open a pull request. They are the automated checks. There i
 
 ```bash
 pnpm test               # all tests, one time
-pnpm build              # vite build, then tsc --noEmit
+VITE_SITE_URL=http://localhost:3000 pnpm build   # vite build, then tsc --noEmit
 pnpm exec tsc --noEmit  # type check only
 ```
 
@@ -110,7 +110,7 @@ The target is WCAG 2.2 AA. Use the shared styles of `src/ui/styles.ts` (they hol
 
 - Keep a pull request small and about one thing.
 - Add or change tests with the code. A bug fix has a test that fails without the fix.
-- `pnpm test`, `pnpm build` and `pnpm exec tsc --noEmit` pass.
+- `pnpm test`, `pnpm build` (with `VITE_SITE_URL`) and `pnpm exec tsc --noEmit` pass.
 - Do not edit `src/routeTree.gen.ts` by hand; it is generated.
 - Fill in the pull request template. Say what you checked by hand: which browser, which steps, which template, with the keyboard or a screen reader.
 - Only the owner merges. A merge to `main` deploys the official instance, so a pull request waits for review.

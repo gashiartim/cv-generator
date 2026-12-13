@@ -23,7 +23,7 @@ An *instance* is one deployed copy of the app with its own site address and sett
 
 ## Features
 
-- **Many CVs**: a CV list with a thumbnail of each CV; rename, duplicate and delete. A delete shows an Undo message (it stays until you close it or delete something else; or Ctrl+Z / Command+Z).
+- **Many CVs**: a CV list with a thumbnail of each CV; rename, duplicate and delete. A delete shows an Undo message (it stays until you close it, delete something else or go to another page; or Ctrl+Z / Command+Z).
 - **One Editor with a true Preview**: contact details and all sections on one screen. The Preview draws the real pages of the PDF (react-pdf + pdf.js), so the download is the same file. Edit and Preview tabs on a phone.
 - **Flexible sections**: Summary, Experience, Education, Skills (in named skill groups), Projects, Languages (with CEFR display), Certifications, Publications and custom sections. Show, hide, reorder (drag or move buttons) and rename each section.
 - **ATS-safe templates**: Modern, Classic and Sidebar (two columns, with an optional photo). Real selectable text in the correct reading order, standard section titles, no text in images, no tables for layout. A test reads each template's PDF text to prove the reading order.
@@ -56,13 +56,13 @@ pnpm dev          # http://localhost:3000
 ```bash
 pnpm dev               # Vite dev server
 pnpm test              # all Vitest tests, one time
-pnpm build             # vite build (prerenders /), then tsc --noEmit
+VITE_SITE_URL=http://localhost:3000 pnpm build   # vite build (prerenders /), then tsc --noEmit
 pnpm preview           # preview the production build
 pnpm start             # run the built server (dist/server/server.js, static files from dist/client)
 pnpm landing:previews  # render the template images of the landing page again (after a template change)
 ```
 
-`pnpm build` needs `VITE_SITE_URL` (see the next section).
+`pnpm build` stops without `VITE_SITE_URL`, so the example gives it a local value (see the next section).
 
 ## Host your own instance
 
@@ -74,11 +74,13 @@ Vite reads these values at build time and puts them in the client code. Set them
 
 | Setting | Needed | Meaning |
 | --- | --- | --- |
-| `VITE_SITE_URL` | Yes, for a production build | The site address of your instance, for example `https://cv.example.com`. `pnpm build` stops with a message when it is missing. `pnpm dev` and `pnpm test` do not need it. |
-| `VITE_SITE_AUTHOR_NAME` | No | The author name in the page metadata. |
-| `VITE_SITE_AUTHOR_URL` | No | The author address in the page metadata. |
+| `VITE_SITE_URL` | Yes, for every build | The site address of your instance: an absolute `http` or `https` URL of the site root, for example `https://cv.example.com`. No path, query, fragment, user name or password (`https://example.org/app` is rejected). A trailing slash is removed. `pnpm build` stops with a message that names the variable when it is missing or empty, in any mode. `pnpm dev` and `pnpm test` need no value (they use `http://localhost:3000`), but a value that is set and not valid stops the dev server too. It sets the canonical link, `og:url` and the JSON-LD url. |
+| `VITE_SITE_AUTHOR_NAME` | No | The author name. Without it, there is no author meta tag and no JSON-LD author. |
+| `VITE_SITE_AUTHOR_URL` | No | The author address. It is used only together with the name. It must be an absolute `http` or `https` URL with no user name or password, or the build stops. |
 | `VITE_UMAMI_SRC` | No | The script address of your Umami server. |
 | `VITE_UMAMI_WEBSITE_ID` | No | The website id of your Umami server. |
+
+`robots.txt` and `sitemap.xml` are generated from `VITE_SITE_URL` at build time. They are not files in `public/`.
 
 Analytics is off unless you set both `VITE_UMAMI_SRC` and `VITE_UMAMI_WEBSITE_ID`. A build with no analytics settings loads no script and makes no analytics request.
 
@@ -91,7 +93,7 @@ docker build \
 docker run --rm -p 3000:3000 craftcv
 ```
 
-Add `--build-arg` lines for the optional settings, for example `--build-arg VITE_SITE_AUTHOR_NAME=...`. The image uses Node 22 and builds with `pnpm build`. It runs `pnpm start` on port 3000.
+The `Dockerfile` has a build argument for each setting and no default. A Docker build without `--build-arg VITE_SITE_URL=...` fails on purpose. Add `--build-arg` lines for the optional settings, for example `--build-arg VITE_SITE_AUTHOR_NAME=...`. The image uses Node 22 and builds with `pnpm build`. It runs `pnpm start` on port 3000.
 
 ### Without Docker
 
@@ -124,20 +126,25 @@ Use the words of [GLOSSARY.md](GLOSSARY.md) in code and text (CV, Editor, Sectio
 
 ```
 src/
-  routes/     TanStack file routes: landing page, CV list, start screen, editor
-  landing/    the landing page (static, no PDF library)
-  cv/         the CV model: data shape, pure change operations, migrations (no React)
-  storage/    saved CVs in IndexedDB behind a small repository interface
-  render/     CV -> PDF: templates, section renderers, theme, fonts
-  preview/    the PDF Preview, thumbnails and the download button
-  hints/      the hint rules (pure)
-  editor/     the Editor screen and its state (autosave, conflicts)
-  cv-list/    the CV list and the start screen
-  backup/     Backup files: format, import and export (pure), and their UI
-  app/        the app edge: browser services (storage, timers, photo, analytics), injected into the UI
+  routes/      TanStack file routes: landing page, CV list, start screen, editor
+  landing/     the landing page (static, no PDF library)
+  cv/          the CV model: data shape, pure change operations, migrations (no React)
+  storage/     saved CVs in IndexedDB behind a small repository interface
+  render/      CV -> PDF: templates, section renderers, theme, fonts
+  preview/     the PDF Preview, thumbnails and the download button
+  hints/       the hint rules (pure)
+  editor/      the Editor screen and its state (autosave, conflicts)
+  cv-list/     the CV list and the start screen
+  backup/      Backup files: format, import and export (pure), and their UI
+  app/         the app edge: browser services (storage, timers, photo, analytics), injected into the UI
   session-ports/, photo-port/  neutral port types shared by the app edge and the editor
-  ui/         shared styles, announcer, status message
-  examples/   the example CV
+  ui/          shared styles, announcer, status message
+  composition/ the one place that puts feature controls into the screens
+  components/  the site header, route focus and error pages
+  utils/       instance settings and SEO
+  examples/    the example CV
+  styles/      the CSS of the app
+  testing/     helpers for the module-boundary tests
 ```
 
 Extension points (details in [CLAUDE.md](CLAUDE.md) and [CONTRIBUTING.md](CONTRIBUTING.md)):
