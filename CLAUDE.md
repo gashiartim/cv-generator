@@ -12,7 +12,7 @@ Package manager: `pnpm`.
 
 ```bash
 pnpm dev                          # Vite dev server on http://localhost:3000
-pnpm build                        # vite build (prerenders /), then tsc --noEmit
+VITE_SITE_URL=https://cv.example.org pnpm build  # vite build (prerenders /), then tsc --noEmit
 pnpm preview                      # Preview the production build
 pnpm start                        # Run the built server (dist/server/server.js, static files from dist/client) with srvx
 pnpm test                         # Run all Vitest tests one time and exit
@@ -24,7 +24,8 @@ pnpm landing:previews             # Render the landing page template images agai
 
 - Tests live next to the code as `*.test.ts(x)` and import test functions from `vitest`. `vitest.config.ts` is separate from `vite.config.ts` (no TanStack Start plugin), uses the node environment and `~/` paths. DOM tests set `// @vitest-environment happy-dom` per file and use Testing Library; component tests get all services as fakes from `testServices()` (`src/app/testing/test-services.ts`).
 - There is no lint script. `pnpm test`, `pnpm build` and `pnpm exec tsc --noEmit` are the automated checks.
-- `Dockerfile` builds with `pnpm build` (pnpm 10.33.0 through corepack, the `packageManager` field; optional build args `VITE_UMAMI_SRC` and `VITE_UMAMI_WEBSITE_ID`) and runs `pnpm start` on port 3000.
+- `Dockerfile` builds with `pnpm build` (pnpm 10.33.0 through corepack, the `packageManager` field; the necessary build arg `VITE_SITE_URL`; optional build args `VITE_SITE_AUTHOR_NAME`, `VITE_SITE_AUTHOR_URL`, `VITE_UMAMI_SRC` and `VITE_UMAMI_WEBSITE_ID`) and runs `pnpm start` on port 3000.
+- Instance settings (GLOSSARY: Instance) are build settings. `VITE_SITE_URL` (the absolute http(s) URL of the site root; a trailing slash is removed) is necessary for a production build: without a valid value `pnpm build` stops with a message that names it. `pnpm dev` and `pnpm test` need none (`http://localhost:3000`). `VITE_SITE_AUTHOR_NAME` is optional: without it there is no author meta tag and no JSON-LD author; `VITE_SITE_AUTHOR_URL` is used only with the name. A value that is set but not valid is an error also in dev.
 
 ## Architecture
 
@@ -53,7 +54,8 @@ Import graph of the source files (module → what it may import):
 - `/editor` — layout route that mounts `BrowserServicesBoundary`, the back link (`BackLinkProvider`) and the header actions of features (`HeaderActionsProvider` with `editorHeaderActions` of `~/composition`). `/editor/` runs `chooseStartCV` (the CV the legacy move just made, else `/cvs`, else `/cvs/new`; it never makes a CV). `/editor/$cvId` is the Editor for one CV.
 - `/builder`, `/builder/*` and `/preview` — old wizard URLs; they redirect to `/editor`.
 - The CV list and the Editor render only a loading state on the server: their data is in the browser. `src/routeTree.gen.ts` is generated; do not edit it.
-- `__root.tsx` renders `SiteHeader`, the `AnalyticsProvider` and `RouteFocus` (`src/components/RouteFocus.tsx`: after a client-side navigation to another path it moves the focus to the `h1` of the new page with `focusPageHeading` of `route-focus.ts`; it follows a heading that shows late, never takes the focus from an element that the page focused, and stops at the first key or pointer press or after 5 s). The heading (`tabindex="-1"`, not in the Tab order) shows a focus ring only for `:focus-visible` (after a key press), none after a pointer click (`app.css`, `focus-styles.test.ts`). A screen whose title depends on data (the CV name, the not-found message) sets it with `useDocumentTitle(pageTitle(…))` of `src/ui/use-document-title.ts`. Each route sets its `head` with `generateSEO` and `seoPresets` (`src/utils/seo.ts`); JSON-LD is on the landing route only (facts only: no ratings or counts).
+- `__root.tsx` renders `SiteHeader`, the `AnalyticsProvider` and `RouteFocus` (`src/components/RouteFocus.tsx`: after a client-side navigation to another path it moves the focus to the `h1` of the new page with `focusPageHeading` of `route-focus.ts`; it follows a heading that shows late, never takes the focus from an element that the page focused, and stops at the first key or pointer press or after 5 s). The heading (`tabindex="-1"`, not in the Tab order) shows a focus ring only for `:focus-visible` (after a key press), none after a pointer click (`app.css`, `focus-styles.test.ts`). A screen whose title depends on data (the CV name, the not-found message) sets it with `useDocumentTitle(pageTitle(…))` of `src/ui/use-document-title.ts`. Each route sets its `head` with `generateSEO(instanceSettings, …)` and `seoPresets` (`src/utils/seo.ts`; the functions take the site address and author as an argument and read no setting); JSON-LD is on the landing route only (facts only: no ratings or counts), with its canonical link `siteAddress(instanceSettings, '/')`.
+- Instance settings: `src/utils/instance-settings.ts` is the pure reader (`readInstanceSettings(env, { requireSiteUrl })`, no import, tests in `instance-settings.test.ts`); `src/utils/instance.ts` is the one app file that reads `import.meta.env` for them (`instanceSettings`), and routes pass it on. In `vite.config.ts`, `vite-plugins/instance-settings.ts` reads the same values and stops a production build, and `vite-plugins/site-files.ts` serves `robots.txt` and `sitemap.xml` (text from `src/utils/site-files.ts`, made for the site address) on the dev server and writes them into `dist/client`. They are not files in `public/`.
 
 ### Landing page (`src/landing`)
 
