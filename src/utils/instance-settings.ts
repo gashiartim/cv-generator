@@ -56,7 +56,7 @@ export function readInstanceSettings(env: InstanceEnv, { requireSiteUrl }: { req
   if (authorUrl === null) {
     return {
       ok: false,
-      message: `VITE_SITE_AUTHOR_URL is not valid: "${rawAuthorUrl}". Set it to an absolute http(s) URL, for example VITE_SITE_AUTHOR_URL=https://example.org, or leave it out.`,
+      message: `VITE_SITE_AUTHOR_URL is not valid: "${rawAuthorUrl}". Set it to an absolute http(s) URL with no user name or password, for example VITE_SITE_AUTHOR_URL=https://example.org, or leave it out.`,
     }
   }
 
@@ -75,8 +75,10 @@ function parseHttpUrl(value: string): URL | null {
   return url.protocol === 'http:' || url.protocol === 'https:' ? url : null
 }
 
+/** An absolute http(s) URL with no user name or password, or null. */
 function httpUrl(value: string): string | null {
-  return parseHttpUrl(value)?.href ?? null
+  const url = parseHttpUrl(value)
+  return url && !url.username && !url.password ? url.href : null
 }
 
 /** The origin of a site-root URL (no credentials, path, query or fragment), or null. The app is served at the root. */

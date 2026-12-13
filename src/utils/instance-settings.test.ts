@@ -77,8 +77,8 @@ describe('readInstanceSettings: author', () => {
     ).toEqual({ name: 'Jane Doe', url: 'https://example.org/' })
   })
 
-  it('rejects an author url that is not an absolute http(s) url', () => {
-    for (const url of ['example.org', 'javascript:alert(1)']) {
+  it('rejects an author url that is not an absolute http(s) url, or that has a user name or password', () => {
+    for (const url of ['example.org', 'javascript:alert(1)', 'https://user:secret@example.org', 'https://user@example.org']) {
       const message = failure({ ...SITE, VITE_SITE_AUTHOR_NAME: 'Jane Doe', VITE_SITE_AUTHOR_URL: url })
       expect(message).toContain('VITE_SITE_AUTHOR_URL is not valid')
     }
