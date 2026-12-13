@@ -1,5 +1,6 @@
 {
-  "name": "tanstack-start-example-basic-react-query",
+  "name": "craftcv",
+  "license": "MIT",
   "packageManager": "pnpm@10.33.0",
   "private": true,
   "sideEffects": false,
