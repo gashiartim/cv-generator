@@ -1,5 +1,67 @@
 @import 'tailwindcss' source('../');
 
+/*
+ * The landing page typeface: Source Serif 4 (SIL Open Font License, see
+ * public/landing/fonts/OFL.txt), a Latin subset served by the app itself
+ * (ADR 0001). Only the landing page uses it, so other pages load no file.
+ */
+@font-face {
+  font-family: 'CraftCV Serif';
+  font-style: normal;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/landing/fonts/source-serif-4-regular.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CraftCV Serif';
+  font-style: italic;
+  font-weight: 400;
+  font-display: swap;
+  src: url('/landing/fonts/source-serif-4-italic.woff2') format('woff2');
+}
+@font-face {
+  font-family: 'CraftCV Serif';
+  font-style: normal;
+  font-weight: 700;
+  font-display: swap;
+  src: url('/landing/fonts/source-serif-4-bold.woff2') format('woff2');
+}
+
+@theme {
+  --font-display: 'CraftCV Serif', ui-serif, Georgia, 'Times New Roman', serif;
+}
+
+/*
+ * Landing page colours: paper and ink. Each text colour has a contrast of at
+ * least 4.5:1 on its background (measured): ink 15.8, ink-soft 6.9, mark 5.9
+ * on paper; in dark mode 15.7, 8.2 and 7.6. The band is the inverted privacy
+ * section.
+ */
+.landing {
+  --paper: #f5f1e8;
+  --ink: #1b1712;
+  --ink-soft: #5a5148;
+  --mark: #a8321c;
+  --rule: #d9d0c1;
+  --band: #1b1712;
+  --band-ink: #f5f1e8;
+  --band-soft: #c7bcab;
+  --band-mark: #f2876b;
+}
+@media (prefers-color-scheme: dark) {
+  .landing {
+    --paper: #12100d;
+    --ink: #efe9dd;
+    --ink-soft: #b3a999;
+    --mark: #f2876b;
+    --rule: #3a332b;
+    --band: #221d17;
+    --band-ink: #efe9dd;
+    --band-soft: #b3a999;
+    --band-mark: #f2876b;
+  }
+}
+
 @layer base {
   *,
   ::after,
@@ -23,9 +85,17 @@
   body {
     @apply text-gray-900 bg-gray-50 dark:bg-gray-950 dark:text-gray-200;
   }
-
-  .using-mouse * {
-    outline: none !important;
+  /*
+   * A page heading takes the focus by script only (after a navigation, or a
+   * closed message; tabindex -1, so it is not in the Tab order). A keyboard
+   * user sees where the focus is (`:focus-visible`: the browser matches it
+   * when the focus moved after a key press); after a pointer click, no ring.
+   */
+  h1[tabindex='-1']:focus:not(:focus-visible) {
+    outline: none;
+  }
+  h1[tabindex='-1']:focus-visible {
+    @apply rounded-sm outline-2 outline-offset-4 outline-blue-600 dark:outline-blue-400;
   }
 }
 
@@ -43,6 +113,18 @@
   @keyframes fadeIn {
     from { opacity: 0; transform: translateY(4px); }
     to   { opacity: 1; transform: translateY(0); }
+  }
+
+  /* The landing page sheets come in one time, only when the user allows motion. */
+  @media (prefers-reduced-motion: no-preference) {
+    .sheet-in {
+      animation: sheetIn 0.7s cubic-bezier(0.2, 0.7, 0.2, 1) both;
+      animation-delay: var(--sheet-delay, 0ms);
+    }
+  }
+
+  @keyframes sheetIn {
+    from { opacity: 0; translate: 0 24px; }
   }
 }
 

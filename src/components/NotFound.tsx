@@ -1,25 +1,21 @@
 import { Link } from '@tanstack/react-router'
+import type { ReactNode } from 'react'
+import { StatusMessage } from '~/ui/StatusMessage'
+import { primaryButtonClass, secondaryButtonClass } from '~/ui/styles'
 
-export function NotFound({ children }: { children?: any }) {
+/** The page for an unknown URL. */
+export function NotFound({ children }: { children?: ReactNode }) {
   return (
-    <div className="space-y-2 p-2">
-      <div className="text-gray-600 dark:text-gray-400">
-        {children || <p>The page you are looking for does not exist.</p>}
-      </div>
-      <p className="flex items-center gap-2 flex-wrap">
-        <button
-          onClick={() => window.history.back()}
-          className="bg-emerald-500 text-white px-2 py-1 rounded-sm uppercase font-black text-sm"
-        >
-          Go back
-        </button>
-        <Link
-          to="/"
-          className="bg-cyan-600 text-white px-2 py-1 rounded-sm uppercase font-black text-sm"
-        >
-          Start Over
+    <StatusMessage title="This page does not exist">
+      {children ?? <p>The address may be wrong, or the page has moved.</p>}
+      <p className="mt-4 flex flex-wrap justify-center gap-2">
+        <Link to="/cvs" className={primaryButtonClass}>
+          Go to your CVs
+        </Link>
+        <Link to="/" className={secondaryButtonClass}>
+          Go to the start page
         </Link>
       </p>
-    </div>
+    </StatusMessage>
   )
 }

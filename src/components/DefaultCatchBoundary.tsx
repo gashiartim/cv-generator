@@ -17,7 +17,8 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
   console.error(error)
 
   return (
-    <div className="min-w-0 flex-1 p-4 flex flex-col items-center justify-center gap-6">
+    <main className="min-w-0 flex-1 p-4 flex flex-col items-center justify-center gap-6">
+      <h1 className="text-lg font-semibold">Something went wrong</h1>
       <ErrorComponent error={error} />
       <div className="flex gap-2 items-center flex-wrap">
         <button
@@ -48,6 +49,6 @@ export function DefaultCatchBoundary({ error }: ErrorComponentProps) {
           </Link>
         )}
       </div>
-    </div>
+    </main>
   )
 }

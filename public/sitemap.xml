@@ -2,42 +2,5 @@
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
   <url>
     <loc>https://craftcv.artimgashi.dev/</loc>
-    <priority>1.0</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/builder/personal</loc>
-    <priority>0.9</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/builder/summary</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/builder/experience</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/builder/education</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/builder/skills</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/builder/certifications</loc>
-    <priority>0.8</priority>
-    <changefreq>weekly</changefreq>
-  </url>
-  <url>
-    <loc>https://craftcv.artimgashi.dev/preview</loc>
-    <priority>0.9</priority>
-    <changefreq>weekly</changefreq>
   </url>
 </urlset>
